@@ -1,0 +1,24 @@
+{
+ "id": "measure-unsolved-doublets",
+ "kind": "measurement",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statistic": "doublets",
+ "params": {},
+ "value": 86,
+ "null": {
+  "shuffles": 999,
+  "tail": "low",
+  "p_value": 0.001
+ },
+ "task": "measure-unsolved-doublets",
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-11-28",
+ "notes": "The doublet deficit is a known community observation: 86 adjacent equal runes in the 12,955 pairs of segments 7-15 = 0.66% against 1/29 = 3.45% (binomial z about -17.4). Dauriel re-derived the count independently (own analysis, 2026-08-15, not published before) and it matched; this record reproduces it in the library. Dauriel's own follow-up work found the deficit at lag 1 only (unsolved-lags), absent from the solved polyalphabetic ciphertext (seg01/seg05/seg16-doublets), uniform over rune identity and position, and with no reset at word or line marks. A collision-retry rule (the key steps on when the next cipher rune would repeat the previous one, q about 0.81) fits the rate; if the pages were made under such a rule, the rule-free searches recorded here could not hit. 999 shuffles cap p at 0.001."
+}
