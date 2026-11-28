@@ -1,0 +1,26 @@
+{
+ "id": "unsolved-repeated-4grams",
+ "kind": "measurement",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statistic": "repeated_ngrams",
+ "params": {
+  "n": 4
+ },
+ "value": 128,
+ "null": {
+  "shuffles": 999,
+  "tail": "high",
+  "p_value": 0.227,
+  "model": "uniform"
+ },
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-11-28",
+ "notes": "From earlier work by Dauriel (own analysis, 2026-08-15): repeated n-grams in segments 7-15 against uniform random runes. This statistic counts every repeat after the first occurrence: 128 repeated 4-grams, p = 0.227 against 999 random sequences. The original counted distinct n-grams seen more than once (127, 6, 1, 0, 0 for n = 4-8) against 5,000 uniform surrogates, all inside the null's 95%. No Kasiski signal, in line with the flat coset IoC (unsolved-periodic-ioc)."
+}
