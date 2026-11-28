@@ -1,0 +1,26 @@
+{
+ "id": "unsolved-unigram-distance",
+ "kind": "measurement",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statistic": "unigram_distance",
+ "params": {
+  "to": "uniform"
+ },
+ "value": 0.001477,
+ "null": {
+  "shuffles": 999,
+  "tail": "high",
+  "p_value": 0.57,
+  "model": "uniform"
+ },
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-11-28",
+ "notes": "From earlier work by Dauriel (own analysis, 2026-08-15): the rune frequencies of segments 7-15 are as flat as uniform random runes: 0.0015 bits from uniform, p = 0.57 against 999 random sequences (the original chi-square test against uniform gave p = 0.55; English rune text is about 0.45 bits from uniform). With IoC about 1.00 this is the 'flat unigrams' half of the cipher-class argument; the doublet deficit (measure-unsolved-doublets) is the other half."
+}
