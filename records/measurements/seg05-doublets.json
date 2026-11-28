@@ -1,0 +1,20 @@
+{
+ "id": "seg05-doublets",
+ "kind": "measurement",
+ "region": {
+  "segment": 5
+ },
+ "statistic": "doublets",
+ "params": {},
+ "value": 9,
+ "null": {
+  "shuffles": 999,
+  "tail": "low",
+  "p_value": 0.21
+ },
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-11-28",
+ "notes": "Control for measure-unsolved-doublets, from earlier work by Dauriel (own analysis, 2026-08-15, not published before): the solved polyalphabetic sections (1: Vigenere DIUINITY, 5: Vigenere FIRFUMFERENFE, 16: totient-prime stream) were transcribed by the same people from the same scans, so a transcription habit of dropping doubled runes would show here too. It does not: 9 doublets in 318 pairs (2.8%), shuffle p = 0.21. Pooled over segments 1, 5 and 16: 27/916 = 2.95% (the original within-word count was 2.91%). Monoalphabetic sections (atbash, shift, plain) are no control: they keep the plaintext's own double rate."
+}
