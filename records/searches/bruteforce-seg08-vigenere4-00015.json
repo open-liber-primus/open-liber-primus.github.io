@@ -1,44 +1,44 @@
 {
- "id": "bruteforce-seg08-vigenere4-00015",
- "kind": "search",
- "region": {
-  "segment": 8
- },
- "family": {
-  "steps": [
-   {
-    "op": "vigenere",
-    "key": {
-     "var": "key"
+  "id": "bruteforce-seg08-vigenere4-00015",
+  "kind": "search",
+  "region": {
+    "segment": 8
+  },
+  "family": {
+    "steps": [
+      {
+        "op": "vigenere",
+        "key": {
+          "var": "key"
+        }
+      }
+    ],
+    "vars": {
+      "key": {
+        "tuples": {
+          "length": 4
+        }
+      }
     }
-   }
+  },
+  "size": 707281,
+  "best": {
+    "index": 648743,
+    "score": -6.254583
+  },
+  "outcome": "dead_end",
+  "best_structure": {
+    "index": 670168,
+    "G": 62.950592
+  },
+  "structure_outcome": "dead_end",
+  "range": [
+    645000,
+    688000
   ],
-  "vars": {
-   "key": {
-    "tuples": {
-     "length": 4
-    }
-   }
-  }
- },
- "size": 707281,
- "best": {
-  "index": 648743,
-  "score": -6.254583
- },
- "outcome": "dead_end",
- "best_structure": {
-  "index": 670168,
-  "G": 62.950592
- },
- "structure_outcome": "dead_end",
- "range": [
-  645000,
-  688000
- ],
- "task": "bruteforce-seg08-vigenere4",
- "author": "<github-handle>",
- "agent": "",
- "model": "",
- "date": "2026-11-29"
+  "task": "bruteforce-seg08-vigenere4",
+  "author": "salemsrfee-crypto",
+  "agent": "Codex desktop",
+  "model": "GPT-6",
+  "date": "2026-11-29"
 }
