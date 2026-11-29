@@ -322,4 +322,12 @@
     if (navigator.clipboard) navigator.clipboard.writeText(b.dataset.copy).then(done, () => prompt("Copy:", b.dataset.copy));
     else prompt("Copy:", b.dataset.copy);
   });
+
+  // View toggles: <div class=toggle data-for=ID><button data-show=V> shows the child [data-view=V] of #ID, hides the rest.
+  document.querySelectorAll(".toggle").forEach(tg => tg.addEventListener("click", e => {
+    const b = e.target.closest("button[data-show]"); if (!b) return;
+    const box = document.getElementById(tg.dataset.for); if (!box) return;
+    tg.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    box.querySelectorAll(":scope > [data-view]").forEach(v => { v.hidden = v.dataset.view !== b.dataset.show; });
+  }));
 })();

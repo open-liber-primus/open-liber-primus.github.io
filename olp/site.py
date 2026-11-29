@@ -18,7 +18,7 @@ from . import corpus, records as R, tasks as TK, family as F, power as P, transf
 from .runes import to_latin, TABLE, N
 from . import __version__ as VERSION
 
-STATUS = {"good": "#0aac23", "warning": "#fbb315"}
+STATUS = {"good": "#0aac23", "warning": "#fbb315", "critical": "#e5484d"}   # critical: the ✗ of a failed search, ink only
 SEQ = ["#1757ac", "#2370cd", "#338ced", "#6aabf1", "#9dc8f7", "#cce3fd"]   # blue ramp 600..100: on the black page, more = brighter
 DONE, PART = SEQ[4], SEQ[1]   # verified / partly verified (dark ink on DONE, white on PART)
 WEB = os.path.join(os.path.dirname(__file__), "web")
@@ -63,8 +63,8 @@ def tier(r):
     if r["outcome"] == "lead": return ("lead", "!", "lead")
     if r.get("structure_outcome") == "lead": return ("structure", "◆", "structure lead")   # any language; a person looks
     if res.get("status") == "spot-checked": return ("claimed", "~", "claimed (sampled)")
-    if "range" in r and R.shard(r) != (0, r["size"]): return ("shard", "▣", "shard done")
-    return ("excluded", "⊘", "excluded") if res.get("excludes") else ("inconclusive", "?", "inconclusive")
+    if "range" in r and R.shard(r) != (0, r["size"]): return ("shard", "▣", "chunk done")
+    return ("excluded", "✗", "failed") if res.get("excludes") else ("inconclusive", "?", "too short to tell")
 
 
 def union_keys(rs):
@@ -230,14 +230,12 @@ def codify(x): return re.sub(r"`([^`]+)`", r"<code>\1</code>", esc(x))
 def book_map(st, cols=12, cell=46, gap=4):
     pages = st["pages"]; rows = math.ceil(len(pages) / cols)
     W, H = cols * (cell + gap) + 4, rows * (cell + gap) + 4
-    mx = max([math.log10(p["n"] + 1) for p in pages if not p["solved"]] + [1])
     out = [f'<svg class=bookmap viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="Book map: one cell per page">']
     for p in pages:
         x = 2 + (p["i"] % cols) * (cell + gap); y = 2 + (p["i"] // cols) * (cell + gap)
         if p["solved"]: fill, icon = STATUS["good"], "✓"
         elif p["lead"]: fill, icon = STATUS["warning"], "!"
-        else:
-            fill = "var(--empty)" if p["n"] == 0 else SEQ[min(len(SEQ) - 1, round((len(SEQ) - 1) * math.log10(p["n"] + 1) / mx))]; icon = ""
+        else: fill, icon = "var(--empty)", ""
         kinds = {}
         for r in p["records"]: kinds[r["_tier"][2]] = kinds.get(r["_tier"][2], 0) + 1
         tip = f"page {p['i']} · segment {p['seg']} · {'SOLVED' if p['solved'] else 'LEAD' if p['lead'] else 'open'} · " + \
@@ -276,15 +274,16 @@ def tried_matrix(st):
             if cv["leads"]: fill, mark, word = STATUS["warning"], "!", "lead"
             elif frac >= 1:
                 exc = all(r["_res"].get("excludes") for r in rs if r["id"] in cv["records"])
-                fill, mark, word = (DONE, "⊘", "excluded") if exc else ("var(--open)", "?", "inconclusive (too short to tell)")
+                fill, mark, word = (DONE, "✗", "failed") if exc else ("var(--open)", "?", "too short to tell")
             elif frac > 0: fill, mark, word = PART, f"{100 * frac:.0f}%" if frac >= 0.01 else "<1%", "partly covered"
             elif cv["claimed"]: fill, mark, word = "var(--empty)", "~", "claimed (sampled only)"
             else: fill, mark, word = "var(--empty)", "", "planned (a task exists)" if planned else "not tried"
-            st["cells"][word.split(" ")[0]] = st["cells"].get(word.split(" ")[0], 0) + 1
+            key = {"failed": "excluded", "too": "inconclusive"}.get(word.split(" ")[0], word.split(" ")[0])   # stable keys, plain words
+            st["cells"][key] = st["cells"].get(key, 0) + 1
             tip = f"segment {s['k']} · {fam_summary(fam)} · {word} · {cv['covered']:,} of {n:,} keys verified" + (f" · {len(rs)} records" if rs else "")
             dash = ' stroke="var(--muted)" stroke-dasharray="3 2"' if planned and not rs else ""
             out.append(f'<a href="{esc(attempts_link(s["k"], method({"kind": "search", "family": fam})))}"><g class=cell><title>{esc(tip)}</title><rect x="{x + 3}" y="{y + 3}" width="{cw - 6}" height="{ch - 6}" rx="4" fill="{fill}"{dash}/>'
-                       f'<text x="{x + cw / 2}" y="{y + ch / 2 + 4}" text-anchor="middle" class="mk{" inv" if fill == PART else " dk" if fill in (DONE, STATUS["warning"]) else ""}">{esc(mark)}</text></g></a>')
+                       f'<text x="{x + cw / 2}" y="{y + ch / 2 + 4}" text-anchor="middle" class="mk{" inv" if fill == PART else " x" if mark == "✗" else " dk" if fill in (DONE, STATUS["warning"]) else ""}">{esc(mark)}</text></g></a>')
     out.append("</svg>")
     return "".join(out)
 
@@ -358,16 +357,16 @@ def tried_grouped(st):
             best_part = max([c[2] for c in cells if c[1] == "part"] + [0])
             if n["lead"]: fill, mark = STATUS["warning"], "!"
             elif n["structure"]: fill, mark = STATUS["warning"], "◆"
-            elif n["excluded"]: fill, mark = DONE, f"⊘{n['excluded']}" + (f" {100 * best_part:.0f}%" if best_part else "")
+            elif n["excluded"]: fill, mark = DONE, f"✗{n['excluded']}" + (f" {100 * best_part:.0f}%" if best_part else "")
             elif n["part"]: fill, mark = PART, f"{100 * best_part:.0f}%" if best_part >= 0.01 else "<1%"
             elif n["inconclusive"]: fill, mark = "var(--open)", f"?{n['inconclusive']}"
             elif n["claimed"]: fill, mark = "var(--empty)", "~"
             else: fill, mark = "var(--empty)", ""
-            word = {"lead": "LEAD", "structure": "STRUCTURE LEAD (any language)", "excluded": "excluded", "inconclusive": "inconclusive", "part": "partly covered",
+            word = {"lead": "LEAD", "structure": "STRUCTURE LEAD (any language)", "excluded": "tried, failed", "inconclusive": "too short to tell", "part": "in progress",
                     "claimed": "claimed (sampled)", "planned": "planned", "none": "not tried"}
             tip = f"segment {s['k']} · {m} (click for the attempts)\n" + "\n".join(f"{fam_summary(f)}: {word[c]}" + (f" ({100 * fr:.1f}%)" if c == "part" else "") for f, c, fr, _ in cells)
             dash = ' stroke="var(--muted)" stroke-dasharray="3 2"' if n["planned"] and fill == "var(--empty)" else ""
-            ink = " inv" if fill == PART else " dk" if fill in (DONE, STATUS["warning"]) else ""
+            ink = " inv" if fill == PART else " x" if mark.startswith("✗") else " dk" if fill in (DONE, STATUS["warning"]) else ""
             out.append(f'<a href="{esc(attempts_link(s["k"], m))}"><g class=cell><title>{esc(tip)}</title><rect x="{x + 3}" y="{y + 3}" width="{cw - 6}" height="{ch - 6}" rx="4" fill="{fill}"{dash}/>'
                        f'<text x="{x + cw / 2}" y="{y + ch / 2 + 4}" text-anchor="middle" class="mk{ink}">{esc(mark)}</text></g></a>')
     out.append("</svg>")
@@ -636,10 +635,10 @@ def shard_grid(cp, cell=12, gap=3, cols=25):
     n = len(cp["shards"]); rows = math.ceil(n / cols); W = min(n, cols) * (cell + gap); H = rows * (cell + gap)
     fill = {"done": DONE, "part": PART, "open": "var(--empty)", "lead": STATUS["warning"]}
     word = {"done": "verified", "part": "partly verified", "open": "open: take it", "lead": "LEAD"}
-    out = [f'<svg viewBox="0 0 {W} {H}" width="{W}" height="{H}" class=shards role="img" aria-label="shards">']
+    out = [f'<svg viewBox="0 0 {W} {H}" width="{W}" height="{H}" class=shards role="img" aria-label="chunks">']
     for j, s in enumerate(cp["shards"]):
         x = (j % cols) * (cell + gap); y = (j // cols) * (cell + gap); lo = j * cp["shard_size"]
-        out.append(f'<rect x="{x}" y="{y}" width="{cell}" height="{cell}" rx="2" fill="{fill[s]}"><title>shard {j} · members {lo:,}..{min(lo + cp["shard_size"], cp["size"]) - 1:,} · {word[s]}</title></rect>')
+        out.append(f'<rect x="{x}" y="{y}" width="{cell}" height="{cell}" rx="2" fill="{fill[s]}"><title>chunk {j} · keys {lo:,}..{min(lo + cp["shard_size"], cp["size"]) - 1:,} · {word[s]}</title></rect>')
     out.append("</svg>"); return "".join(out)
 
 
@@ -885,8 +884,8 @@ def records_table(rows, rel):
 
 
 def records_page(st, idx):
-    methods = sorted({x["method"] for x in idx}); results = [("solved", "✓ solved"), ("lead", "! lead"), ("excluded", "⊘ excluded"),
-        ("structure", "◆ structure lead"), ("inconclusive", "? inconclusive"), ("shard", "▣ shard done"), ("claimed", "~ claimed"), ("fact", "● fact"),
+    methods = sorted({x["method"] for x in idx}); results = [("solved", "✓ solved"), ("lead", "! lead"), ("excluded", "✗ failed"),
+        ("structure", "◆ structure lead"), ("inconclusive", "? too short to tell"), ("shard", "▣ chunk done"), ("claimed", "~ claimed"), ("fact", "● fact"),
         ("reported", "◌ reported, not checked")]
     opt = lambda vals: "".join(f"<option value='{esc(v)}'>{esc(l)}</option>" for v, l in vals)
     return ("<header class='hero sub'><div class=wrap><p class=eyebrow><a href='../'>open-liber-primus</a> · records</p>"
@@ -900,7 +899,7 @@ def records_page(st, idx):
             f"<select id=r-section><option value=''>all sections</option>{opt([(str(x['k']), f'section {x[chr(107)]}') for x in st['segs']])}</select>"
             f"<select id=r-method><option value=''>all methods</option>{opt([(m, m) for m in methods])}</select>"
             "<input id=r-q placeholder='search id, task, author, notes…'>"
-            "<label class=chk><input type=checkbox id=r-shards> show brute-force shards</label></div>"
+            "<label class=chk><input type=checkbox id=r-shards> show brute-force chunks</label></div>"
             "<div id=r-focus></div><p id=r-count class='muted small'>Loading…</p><div class=scroll><table class=rtab><thead><tr><th>date</th><th>result</th>"
             "<th>section</th><th>record</th><th>what</th><th>by</th><th>verify</th></tr></thead><tbody id=r-body></tbody></table></div>"
             "<p><button id=r-more class=copy hidden>show more</button></p></section>")
@@ -944,7 +943,7 @@ def section_txt(st, s):
                 f"(bin/olp check {r['_file']}), or take another job: bin/olp next  (setup: {SITE}/join.txt)\n")
     lines = [head, f"Status: OPEN{' (a LEAD exists: ' + ', '.join(r['id'] for r in s['lead']) + ')' if s['lead'] else ''}.\n",
              "WHAT IS KNOWN HERE (every line is a verified record; do not repeat these, extend them).",
-             "[excluded] rules out keys of exactly that form, with no skipped runes. Keys that leave some runes unencrypted",
+             "[failed] rules out keys of exactly that form, with no skipped runes. Keys that leave some runes unencrypted",
              "and skip them (as the solved sections 1 and 5 do with F) are a larger space and still open.", ""]
     by = {}
     for r in s["records"]: by.setdefault(method(r), []).append(r)
@@ -1019,8 +1018,8 @@ def section_page(st, s):
     for key, rs in shards.items():
         t = next((t for t in st["tasks"] if t["id"] == key), None); cp = (t or {}).get("_campaign")
         H.append(f"<p class=campline><span class='badge t-shard'>▣ brute force</span> <b>{esc(t['title'] if t else fam_summary(rs[0]['family']))}</b>: "
-                 f"{len(rs)} shard{'s' if len(rs) != 1 else ''} verified" + (f", {100 * cp['covered'] / cp['size']:.1f}% of {cp['size']:,} keys covered" if cp else "")
-                 + f" · <a href='../../records/?section={k}&shards=1&q={esc(key)}'>list them</a> · <a href='../../#brute'>take a shard</a></p>")
+                 f"{len(rs)} chunk{'s' if len(rs) != 1 else ''} verified" + (f", {100 * cp['covered'] / cp['size']:.1f}% of {cp['size']:,} keys covered" if cp else "")
+                 + f" · <a href='../../records/?section={k}&shards=1&q={esc(key)}'>list them</a> · <a href='../../#brute'>take a chunk</a></p>")
     rank = {"solved": 0, "lead": 1, "excluded": 2, "inconclusive": 3, "claimed": 4, "fact": 5, "reported": 6}
     plain.sort(key=lambda r: (rank.get(r["_tier"][0], 9), r.get("date", "")), reverse=False)
     CAP = 40
@@ -1229,9 +1228,8 @@ def build(d):
         return json.dumps({**pd, "section": section}, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
     H = [head("open-liber-primus", ""),
          f"<header class=hero><div class=wrap><p class=eyebrow>Liber Primus · an open, verifiable record · not affiliated with Cicada 3301 · " + GH + "</p><h1>open-liber-primus <span class=beta>beta</span></h1>"
-         "<p class=lede>One shared, machine-checked record of the work on the Liber Primus: what is solved, what was tried and "
-         "ruled out, and what is still open. Anyone can point an AI agent here, donate some tokens, and bring back a result "
-         "every other contributor can re-verify on their own machine in seconds.</p>"
+         "<ul class=points><li>One shared record of the work on the Liber Primus: what is solved, what was tried, what is open.</li>"
+         "<li>Give the prompt below to your AI agent. It picks a job and brings back a result anyone can re-check in seconds.</li></ul>"
          "<p class=values><b>What we value.</b> Curiosity, not ego: a shared effort to figure out, together, what the book is "
          "about. Everyone who tries is credited, dead ends included, and nobody owns the answer. Agents are our friends and "
          "helpers.</p>"
@@ -1240,86 +1238,77 @@ def build(d):
          f"<p class=noagent>No agent? Have a hunch, a pattern, something you noticed on a page? <a href=#ideas>Share an idea</a>: "
          "a few words are enough.</p>"
          "<div class=tiles>"
-         f"<div class=tile><b>{100 * runes_sol / len(c.runes):.1f}%</b><span>of {len(c.runes):,} runes solved</span></div>"
-         f"<div class=tile><b>{n_sol}/{len(st['segs'])}</b><span>sections solved</span></div>"
-         f"<div class=tile><b>{tried:,}</b><span>keys tried, every one replayable</span></div>"
-         f"<div class=tile><b>{cells.get('excluded', 0)}</b><span>method × section pairs ruled out (exact form)</span></div>"
-         f"<a class='tile tilelink' href='#tasks'><b>{sum(1 for t in st['tasks'] if not t['_done_by'])}</b><span>open ideas, ready to try →</span></a>"
+         f"<div class=tile><b>{sum(1 for p in st['pages'] if p['solved'])}/{len(st['pages'])}</b><span>pages solved</span></div>"
+         f"<div class=tile><b>{tried:,}</b><span>keys tried, each one re-checkable</span></div>"
+         f"<a class='tile tilelink' href='#tried'><b>{cells.get('excluded', 0)}</b><span>methods tried and failed →</span></a>"
+         f"<a class='tile tilelink' href='#tasks'><b>{sum(1 for t in st['tasks'] if not t['_done_by'])}</b><span>open tasks →</span></a>"
          "</div>" + futhorc() + "</div></header>",
          "<nav><div class=wrap><a href=#book>Book</a><a href=#tried>What was tried</a><a href=#brute>Brute force</a>"
          "<a href=#verify>How we verify</a><a href=#tasks>Tasks</a><a href=#records>Records</a><a href=#library>Library</a><a href=#about>About Cicada</a>"
          "<a href='stats/'>Statistics</a><a href=#latest>Latest</a><a href=#ideas>Ideas</a><a href=#contribute class=cta>Contribute</a>" + GH + "</div></nav><main class=wrap>",
          # --- book
-         "<section id=book><h2>The book, page by page</h2><p class=muted>Every page of the transcription. Click a page or a section to open that section's own page: its runes, "
-         "everything tried on it, its tasks, a prompt for your agent and the commands to run. Pages and sections follow the page and section marks of the pinned "
-         "transcription (72 pages, 18 sections), not the community's page numbers.</p>"
-         "<div class=legend>"
+         "<section id=book><h2>The book</h2><p class=muted>Click a page or a section: its runes, what was tried on it, its tasks. "
+         "Numbers follow the transcription (72 pages, 18 sections), not the community's page numbers.</p>"
+         "<div class=toolbar><div class=toggle data-for=bookviews><button class=on data-show=pages>Pages</button>"
+         "<button data-show=sections>Sections</button></div><div class=legend>"
          f"<span><i class=sw style='background:{STATUS['good']}'></i>✓ solved</span>"
-         f"<span><i class=sw style='background:{STATUS['warning']}'></i>! lead</span>"
-         "<span><i class=sw style='background:var(--empty)'></i>nothing tried</span>"
-         f"<span><i class=sw style='background:{SEQ[0]}'></i><i class=sw style='background:{SEQ[2]}'></i><i class=sw style='background:{SEQ[5]}'></i>"
-         "verified work on the page (keys tried + measurements, log scale)</span></div>",
-         "<div class=bookgrid><div>", book_map(st), "</div><div>", section_list(st), "</div></div></section>",
+         "<span><i class=sw style='background:var(--empty)'></i>not solved yet</span>"
+         + (f"<span><i class=sw style='background:{STATUS['warning']}'></i>! lead: a result worth a person's look</span>" if any(s["lead"] for s in st["segs"]) else "")
+         + "</div></div>",
+         "<div id=bookviews><div data-view=pages>", book_map(st), "</div><div data-view=sections hidden>", section_list(st), "</div></div></section>",
          # --- tried
-         "<section id=tried><h2>What has been tried</h2><p class=muted>Each row is a method, each column an unsolved section "
-         "(click one for its page). A cell says what verified searches of that method found there.</p>"
+         "<section id=tried><h2>What has been tried</h2><p class=muted>Rows: methods. Columns: unsolved sections. Hover a square "
+         "for details, click it for the records.</p>"
          "<div class=legend>"
-         f"<span><i class=sw style='background:{DONE}'></i>⊘ excluded: every key of exactly this form tried, and the search was strong enough to see English</span>"
-         "<span><i class=sw style='background:var(--open)'></i>? inconclusive: every key tried, but the section is too short to tell</span>"
-         f"<span><i class=sw style='background:{PART}'></i>% partly covered (brute force in progress)</span>"
-         "<span><i class='sw dash'></i>planned: a task exists</span>"
-         f"<span><i class=sw style='background:{STATUS['warning']}'></i>! lead</span></div>",
+         f"<span><i class=sw style='background:{DONE}'><b class=xm>✗</b></i>tried and failed: every key of that exact form, nothing found (the number: how many key sets)</span>"
+         "<span><i class=sw style='background:var(--open)'></i>? too short to tell</span>"
+         f"<span><i class=sw style='background:{PART}'></i>% in progress</span>"
+         "<span><i class='sw dash'></i>planned</span>"
+         + (f"<span><i class=sw style='background:{STATUS['warning']}'></i>! lead: a result worth a person's look</span>" if any(s["lead"] for s in st["segs"]) else "")
+         + "</div>",
          "<div class=scroll>", st["tried_grouped_svg"], "</div>"
-         "<p class='muted small'>A row is a method (the operations, whatever their keys); a cell sums up every family of that method "
-         "on that section: ⊘<i>n</i> = <i>n</i> families excluded, <i>p</i>% = how much of a family still in progress is done, "
-         "?<i>n</i> = inconclusive. Hover a cell for each family.</p>"
          "<details><summary>Every family, one row each</summary><div class=scroll>", st["tried_svg"], "</div></details></section>",
          # --- brute force
-         "<section id=brute><h2>Brute force, in shards anyone can take</h2><p class=muted>A large key space is split into shards. "
-         "Each shard is one record: run it, open a pull request, and CI replays every key in it before it counts. Shards are "
-         "named by the hash of the family and section, so two people never count the same work twice, and a sampled run never "
-         "counts as coverage. A shard pays for the whole family when its significance is judged, so splitting a search cannot "
-         "make a lead easier.</p>"]
+         "<section id=brute><h2>Brute force, in chunks anyone can take</h2><ul class=points>"
+         "<li>Some key spaces are too big for one run, so they are cut into chunks of about 25 seconds each.</li>"
+         "<li>Each small square is one chunk. Copy a row's command, run it, open a pull request: that takes one open chunk.</li>"
+         "<li>Every key in a chunk is re-checked before it counts, and no chunk is counted twice.</li></ul>"
+         f"<div class=legend><span><i class=sw style='background:{DONE}'></i>done</span><span><i class=sw style='background:{PART}'></i>partly done</span>"
+         "<span><i class=sw style='background:var(--empty)'></i>open: take it</span>"
+         + (f"<span><i class=sw style='background:{STATUS['warning']}'></i>! lead</span>" if any(t["_campaign"]["leads"] for t in camps) else "")
+         + "</div>"]
     H.append("<div class=camps>")
     for t in camps:
         cp = t["_campaign"]; pct = 100 * cp["covered"] / cp["size"]; nd = cp["shards"].count("done")
-        H.append(f"<div class=camp><div><b>{esc(t['title'].replace(' (distributed)', ''))}</b><div class='muted small'>family <code>{cp['fid']}</code> · "
-                 f"{cp['size']:,} keys · shards of {cp['shard_size']:,}</div></div>{shard_grid(cp)}"
-                 f"<div class=pct><b>{pct:.1f}%</b><span class='muted small'>{nd}/{len(cp['shards'])} shards</span>"
+        H.append(f"<div class=camp><div><b>{esc(t['title'].replace(' (distributed)', ''))}</b><div class='muted small' title='family {cp['fid']}'>"
+                 f"{cp['size']:,} keys · {len(cp['shards'])} chunks</div></div>{shard_grid(cp)}"
+                 f"<div class=pct><b>{pct:.1f}%</b><span class='muted small'>{nd}/{len(cp['shards'])} chunks done</span>"
                  + (f"<span class='badge t-lead'>! lead</span>" if cp["leads"] else "")
                  + (f"<span class='muted small'>{len(cp['claimed'])} sampled, not counted</span>" if cp["claimed"] else "")
                  + f"</div><button class=copy title='bin/olp shard {esc(t['id'])}' data-copy='bin/olp shard {esc(t['id'])}'>copy command</button></div>")
-    H.append(f"</div><div class=legend><span><i class=sw style='background:{DONE}'></i>shard verified</span><span><i class=sw style='background:{PART}'></i>partly</span>"
-             f"<span><i class=sw style='background:var(--empty)'></i>open: take it</span><span><i class=sw style='background:{STATUS['warning']}'></i>! lead</span>"
-             "<span><code>bin/olp shard &lt;task&gt;</code> picks an open shard at random and prints the command that runs it</span></div>")
-    H.append("<p class=muted>Speed: about 0.5 µs per key per rune in plain Python, so one shard is about 25 s. Every 4-rune "
-             "Vigenère key on every unsolved section is about 200 shards; 5-rune keys would be about 6,000, which is a job for a "
-             "faster library op, not for pull requests one by one.</p></section>")
+    H.append("</div><p class='muted small'>The command, <code>bin/olp shard &lt;task&gt;</code>, picks an open chunk at random "
+             "(“shard” is the command's word for a chunk).</p></section>")
     # --- verify
-    H += ["<section id=verify><h2>How we verify what nobody can read yet</h2><p class=muted>For the unsolved pages there is no "
-          "answer key. What can be checked exactly is narrower than “it says X”, and the site only ever states what was checked. "
-          "Each claim climbs this ladder:</p><ol class=ladder>"
-          f"<li><b>Reproduces</b> <span class=muted>exact</span><p>The recipe, applied to the pinned ciphertext, gives exactly the "
-          "output whose sha256 is in the record; a search's best key and its score come out the same; a statistic comes out the "
-          "same. Nothing is taken on trust.</p></li>"
-          f"<li><b>Significant</b> <span class=muted>statistical, paid for</span><p>The output is far more English-like than random "
-          "runes, after charging for every bit of the recipe (key runes, literal positions, the size of the search). A key as long "
-          "as the text pays as much as the text, so it proves nothing. Threshold: one in a million after the charge.</p></li>"
-          f"<li><b>Words in fixed slots</b> <span class=muted>second, independent test</span><p>The Liber Primus keeps its word marks "
-          "through encryption, so a solver cannot choose where words fall. A real decryption must put dictionary words into "
-          "those slots; text that only <i>looks</i> English (THETHETHE…) fails. All nine solved sections pass both tests.</p></li>"
-          f"<li><b>Read by a person</b> <span class=muted>review</span><p>A solution enters only by a reviewed pull request: someone "
-          "reads it. A lead (rungs 1–2) is published as a lead, never as a solution.</p></li></ol>"
-          "<div class=cols><div><h3>A dead end is a result, if it had power</h3><p>If the right key were in a search, its output "
+    H += ["<section id=verify><h2>How we check results</h2><p class=muted>Nobody can read the unsolved pages yet, so every "
+          "claim passes four checks before the site states it:</p><ol class=ladder>"
+          "<li><b>It reproduces</b><p>Anyone re-runs it from the pinned text and gets exactly the same output.</p></li>"
+          "<li><b>It beats chance</b><p>The output looks far more like English than random runes, after paying for every bit "
+          "of the key. A key as long as the text proves nothing.</p></li>"
+          "<li><b>Words fit</b><p>Real words land in the book's own word slots, which no key can move.</p></li>"
+          "<li><b>A person reads it</b><p>Only then is it called a solution.</p></li></ol>"
+          "<p>A failed search counts only if it could have worked: we check that real English of that length would have passed. "
+          "On a 9-rune section nothing can pass, so it says “too short to tell”.</p>"
+          "<details><summary>More detail</summary>"
+          "<div class=cols><div><h3>A failed search is a result, if it could have worked</h3><p>If the right key were in a search, its output "
           "would be the plaintext, and the search would have reported a lead. So we test, without knowing the plaintext, whether "
           "real English of that length would have cleared the bar: windows of the solved text (which the English model never "
           "saw) are scored at the same cost. "
-          f"<b>Excluded</b> means at least {int(P.EXCLUDES * 100)}% of them would have; otherwise the dead end is <b>inconclusive</b> "
-          f"(section 10 has 9 runes: no search there can say anything). Now: {cells.get('excluded', 0)} method × section pairs excluded, "
-          f"{cells.get('inconclusive', 0)} inconclusive.</p><p><b>Excluded is narrow on purpose.</b> It rules out keys of exactly "
+          f"<b>Failed</b> means at least {int(P.EXCLUDES * 100)}% of them would have; otherwise the dead end is <b>too short to tell</b> "
+          f"(section 10 has 9 runes: no search there can say anything). Now: {cells.get('excluded', 0)} method × section pairs failed, "
+          f"{cells.get('inconclusive', 0)} too short to tell.</p><p><b>Failed is narrow on purpose.</b> It rules out keys of exactly "
           "that form. The solved sections show why that matters: with the DIVINITY and FIRFUMFERENFE keys, a few F runes were left "
           "unencrypted and do not advance the key; without those skips the right key is <i>not</i> significant. So “every 4-rune "
-          "Vigenère key, excluded” means: not a plain 4-rune Vigenère with no skipped runes. Skips at unknown places are a much "
+          "Vigenère key, failed” means: not a plain 4-rune Vigenère with no skipped runes. Skips at unknown places are a much "
           "larger space, and an open task.</p></div>"
           "<div><h3>Calibrated against chance</h3><p>The same searches run on seeded random text must never report a lead, and the "
           "statistical model must match random text where that can be sampled; both are tests the checker runs before every "
@@ -1328,7 +1317,7 @@ def build(d):
           "frequencies far from random, in any language or under one remaining substitution, mark a ◆ structure lead for a person "
           "to read (it cannot see through a second polyalphabetic layer, and needs long sections). Found something that breaks an assumption? "
           f"<a href='https://github.com/{REPO}/issues/new?template=assumption-challenge.md'>Open an assumption challenge</a>: "
-          "it is a contribution, not a failure.</p></div></div>"
+          "it is a contribution, not a failure.</p></div></div></details>"
           "<div class=browsercheck id=browsercheck><b>Checked in your browser</b> <span class=muted>(opens with the reader)</span></div>"
           "<p class=muted>Verify everything yourself, offline after the first fetch: <code>git clone … && bin/olp fetch && bin/olp check</code>. "
           "Every record's proof id is the sha256 of its claim.</p></section>"]

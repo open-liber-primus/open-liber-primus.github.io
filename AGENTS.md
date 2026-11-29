@@ -41,7 +41,7 @@ Don't repeat a family that is already verified on the same region; extend it (lo
    Use `bin/olp show ... --blind` to see a candidate's score before its text.
 2. **Search**: a family of recipes run in full (`bin/olp search @family.json <region> --out records/searches/<id>.json`).
    Its outcome is `dead_end` or `lead`, and the checker recomputes which. Families too big to replay in one go (over about 25 s) should be split into shards (`--range`): a sampled (SPOT-CHECKED) search is shown only as a claim and never counts as coverage.
-   **Brute force**: for a task with shards, `bin/olp shard <task>` picks an open shard at random and prints the
+   **Brute force** (the site calls shards "chunks"): for a task with shards, `bin/olp shard <task>` picks an open shard at random and prints the
    command (`bin/olp search --task <task> --range LO HI --out records/searches/<task>-NNNNN.json`). Run
    `gh pr list --repo open-liber-primus/open-liber-primus.github.io --search <task>-NNNNN` first; if someone has it open, pick another. One shard takes about 25 s.
 3. **Solution**: one recipe whose output is significant (`bin/olp show <region> @recipe.json` prints text, evidence
