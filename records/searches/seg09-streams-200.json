@@ -1,0 +1,61 @@
+{
+ "id": "seg09-streams-200",
+ "kind": "search",
+ "region": {
+  "segment": 9
+ },
+ "family": {
+  "steps": [
+   {
+    "op": "stream",
+    "name": {
+     "var": "s"
+    },
+    "skip": {
+     "var": "skip"
+    },
+    "mode": {
+     "var": "m"
+    }
+   }
+  ],
+  "vars": {
+   "s": {
+    "values": [
+     "primes",
+     "totient_primes",
+     "fibonacci",
+     "naturals"
+    ]
+   },
+   "skip": {
+    "range": [
+     0,
+     199
+    ]
+   },
+   "m": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   }
+  }
+ },
+ "size": 1600,
+ "best": {
+  "index": 907,
+  "score": -6.337589
+ },
+ "outcome": "dead_end",
+ "best_structure": {
+  "index": 37,
+  "G": 52.30282
+ },
+ "structure_outcome": "dead_end",
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-11-29",
+ "notes": "olp's version of an attempt by Leo-Y-Zhang, github.com/Leo-Y-Zhang/LiberPrimusAnalysis at commit 0b90716, docs/FINDINGS.md, 'Attacks already run' (September 2026); their section p8-14 (1729 runes) is segment 9 here. They report sequence keys at offsets 0..199, both signs, on the raw ciphertext as noise. Here: stream (primes, totient_primes, fibonacci, naturals; skip 0..199; sub or add), 1,600 members: dead end. It extends seg09-streams (skip 0..9). Not covered: their other sequences (n^2, Lucas, phi(n), pi digits, ...), which olp's stream library lacks. The chain form is seg09-chain-streams."
+}
