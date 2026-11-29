@@ -979,17 +979,29 @@ def task_status(t, st):
     return "ready", "READY"
 
 
-def records_table(rows, rel):
-    """A static table of record-index rows (the /records/ page renders the same columns in the browser)."""
-    H = ["<div class=scroll><table class=rtab><thead><tr><th>date</th><th>result</th><th>section</th><th>record</th><th>what</th>"
-         "<th>by</th><th>verify</th></tr></thead><tbody>"]
+def records_list(rows, rel=""):
+    """The front page's records: one collapsed line each, newest first, searchable (the /records/ page has everything,
+    brute-force chunks included). A line opens to the full description, the notes and the command that re-checks it."""
+    results = [(k, l) for k, l in (("solved", "✓ solved"), ("lead", "! lead"), ("excluded", "✗ failed"), ("structure", "◆ structure lead"),
+               ("inconclusive", "? too short to tell"), ("claimed", "~ claimed"), ("fact", "● fact"), ("reported", "◌ reported"))
+               if any(x["result"] == k for x in rows)]
+    opt = lambda vals: "".join(f"<option value='{esc(v)}'>{esc(l)}</option>" for v, l in vals)
+    H = ["<div class='toolbar rectools'><input id=r2-q type=search placeholder='Search records…' aria-label='Search records'>"
+         f"<select id=r2-result aria-label=Result><option value=''>any result</option>{opt(results)}</select>"
+         f"<select id=r2-when aria-label=When>{opt([('20', 'newest 20'), ('7', 'last 7 days'), ('30', 'last 30 days'), ('all', 'all')])}</select>"
+         "<span id=r2-count class='muted small'></span></div><div id=r2-list>"]
     for x in rows:
         sec = ", ".join(f"<a href='{rel}s/{k}/'>{k}</a>" for k in x["sections"][:3]) + ("…" if len(x["sections"]) > 3 else "")
-        H.append(f"<tr><td class=nowrap>{esc(x['date'])}</td><td><span class='badge t-{x['result']}'>{x['mark']} {esc(x['label'])}</span></td>"
-                 f"<td>{sec}</td><td><code>{esc(x['id'])}</code></td><td>{esc(x['summary'])}"
-                 + (f"<div class=note>{esc(x['notes'])}</div>" if x["notes"] else "")
-                 + f"</td><td class=nowrap>{esc(x['author'])}</td><td><button class=copy data-copy='bin/olp check {esc(x['file'])}'>copy</button></td></tr>")
-    return "".join(H) + "</tbody></table></div>"
+        short = x["summary"] if len(x["summary"]) <= 90 else x["summary"][:88] + "…"
+        text = " ".join(str(x[k]) for k in ("id", "summary", "notes", "author", "label", "method")).lower() + " " + " ".join(f"section {k}" for k in x["sections"])
+        H.append(f"<details class=rec data-result='{esc(x['result'])}' data-date='{esc(x['date'])}' data-text='{esc(text)}'><summary>"
+                 f"<span class='badge t-{x['result']}'>{x['mark']} {esc(x['label'])}</span><code>{esc(x['id'])}</code>"
+                 f"<span class=rshort>{esc(short)}</span><span class='muted small nowrap'>section {sec} · {esc(x['date'])}</span></summary>"
+                 f"<div class=rbody><p>{esc(x['summary'])}</p>" + (f"<p class=note>{esc(x['notes'])}{'…' if len(x['notes']) >= 400 else ''}</p>" if x["notes"] else "")
+                 + f"<p class='muted small'>by {esc(x['author'])} · proof <code>{esc(x['proof'])}</code> · <code>{esc(x['file'])}</code> "
+                 f"<button class=copy data-copy='bin/olp check {esc(x['file'])}'>copy check command</button></p></div></details>")
+    H.append("</div><p id=r2-none class=muted hidden>No record matches.</p>")
+    return "".join(H)
 
 
 def records_page(st, idx):
@@ -1434,11 +1446,11 @@ def build(d):
     H.append(tasks_section(st))
     # --- records
     idx = record_index(st)
-    H.append("<section id=records><h2>Records</h2><p class=muted>Every contribution is one JSON file in <code>records/</code>; the "
-             "proof id is the sha256 of its claim, and records are never edited, only added. The latest are below; "
-             f"<a href='records/'><b>all {len(idx):,} records, filterable →</b></a> · for agents and scripts: "
-             "<a href='records/index.json'>records/index.json</a>, <code>records/s/&lt;section&gt;.json</code>, "
-             "or <code>bin/olp records</code> in a clone.</p>" + records_table([x for x in idx if not x["shard"]][:15], "") + "</section>")
+    H.append("<section id=records><h2>Records</h2><ul class=points>"
+             "<li>Every result is a record: one file, verified by the checker, never edited, only added.</li>"
+             "<li>Newest first. Click one to see what it did, its notes, and the command that re-checks it.</li>"
+             f"<li>Everything, brute-force chunks included: <a href='records/'><b>all {len(idx):,} records →</b></a> · as data: "
+             "<a href='records/index.json'>index.json</a></li></ul>" + records_list([x for x in idx if not x["shard"]]) + "</section>")
     H.append(library())
     # --- about Cicada: community, videos, background
     H.append("<section id=about><h2>About Cicada 3301: the community, the story, the talks</h2><p class=muted>This project only keeps the verifiable record; the "

@@ -244,3 +244,12 @@ h4.tgroup{margin:1.2rem 0 .3rem;color:var(--accent);font-size:1rem}
 .taskmap .edge{stroke:var(--muted);stroke-width:1.1;fill:none}.taskmap .edge.soft{stroke-dasharray:4 3}.taskmap .edge.far{stroke-opacity:.35}
 .taskmap .rowline{stroke:var(--line);stroke-width:1}
 .taskmap .dim{opacity:.15}.taskmap a:hover rect{stroke:var(--accent);stroke-width:2}
+/* front-page records: one collapsed line each */
+.rectools input[type=search]{background:var(--raised);border:1px solid var(--line);color:var(--text);border-radius:4px;padding:.35rem .6rem;font:inherit;min-width:14rem}
+.rectools select{background:var(--raised);border:1px solid var(--line);color:var(--text);border-radius:4px;padding:.3rem .4rem;font:inherit;font-size:14px}
+details.rec{border-bottom:1px solid var(--line);padding:.4rem .2rem}
+details.rec summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .6rem;list-style:none}
+details.rec summary::-webkit-details-marker{display:none}
+details.rec summary code{font-size:13px}.rshort{flex:1 1 18rem;color:var(--text);font-size:14.5px}
+details.rec[open] summary code{color:var(--accent)}
+details.rec .rbody{padding:.3rem 0 .5rem;max-width:62rem}details.rec .rbody p{margin:.35rem 0}

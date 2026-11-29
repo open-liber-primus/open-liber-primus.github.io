@@ -373,5 +373,25 @@
       if (x) { if (x.hidden) { q.value = ""; fs.value = ""; ff.value = ""; apply(); } x.open = true; x.scrollIntoView({ block: "center" }); } };
     window.addEventListener("hashchange", open); open();
   }
+
+  // Front-page records: search, result, and how recent (newest 20 by default; the list is already newest first).
+  const rl = document.getElementById("r2-list");
+  if (rl) {
+    const recs = [...rl.querySelectorAll("details.rec")], rq = $("#r2-q"), rr = $("#r2-result"), rw = $("#r2-when");
+    function show() {
+      const words = rq.value.toLowerCase().split(/\s+/).filter(Boolean), w = rw.value;
+      const since = /^\d+$/.test(w) && w !== "20" ? new Date(Date.now() - w * 864e5).toISOString().slice(0, 10) : "";
+      let n = 0, total = 0;
+      for (const x of recs) {
+        let ok = words.every(k => x.dataset.text.includes(k)) && (!rr.value || x.dataset.result === rr.value) && (!since || x.dataset.date >= since);
+        if (ok) total++;
+        if (ok && w === "20" && n >= 20) ok = false;
+        x.hidden = !ok; if (ok) n++;
+      }
+      $("#r2-count").textContent = n < total ? `${n} of ${total} matching` : `${n} records`;
+      $("#r2-none").hidden = n > 0;
+    }
+    [rq, rr, rw].forEach(x => x.addEventListener("input", show)); show();
+  }
 })();
 
