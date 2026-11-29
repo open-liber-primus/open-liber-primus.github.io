@@ -1,0 +1,42 @@
+{
+ "id": "seg09-reverse-vigenere2",
+ "kind": "search",
+ "region": {
+  "segment": 9
+ },
+ "family": {
+  "steps": [
+   {
+    "op": "reverse"
+   },
+   {
+    "op": "vigenere",
+    "key": {
+     "var": "key"
+    }
+   }
+  ],
+  "vars": {
+   "key": {
+    "tuples": {
+     "length": 2
+    }
+   }
+  }
+ },
+ "size": 841,
+ "best": {
+  "index": 137,
+  "score": -6.338223
+ },
+ "outcome": "dead_end",
+ "best_structure": {
+  "index": 17,
+  "G": 32.015818
+ },
+ "structure_outcome": "dead_end",
+ "author": "salemsrfee-crypto",
+ "agent": "Codex desktop",
+ "model": "GPT-6",
+ "date": "2026-11-29"
+}
