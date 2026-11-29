@@ -9,6 +9,11 @@ labels: task-proposal
 
 **What would count as done** (a statistic value? every member of a search family? a significant decryption?):
 
+**Field** (Analysis, Cryptography, Brute force, Solving, or a new one such as Visual, Transcription, History):
+
+**Builds on / leads to** (other tasks it needs first, ones it is best done after, ones it would unlock; a big idea can be
+several small tasks that build on each other):
+
 **Prior art** (links, Discord threads, earlier attempts):
 
 A maintainer turns accepted proposals into `tasks/<id>.json`; ideas that do not fit the current tools are still welcome:
