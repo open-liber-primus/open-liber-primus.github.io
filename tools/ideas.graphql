@@ -1,7 +1,0 @@
-query($owner: String!, $name: String!, $cat: ID!) {
-  repository(owner: $owner, name: $name) {
-    discussions(first: 100, categoryId: $cat, orderBy: {field: CREATED_AT, direction: DESC}) {
-      nodes { number title url createdAt locked upvoteCount bodyText author { login } labels(first: 10) { nodes { name } } comments { totalCount } }
-    }
-  }
-}

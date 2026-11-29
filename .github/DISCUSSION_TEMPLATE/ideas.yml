@@ -6,8 +6,8 @@ body:
       value: |
         A hunch, a pattern, something you noticed on a page (a drawing, the red runes, a number that keeps coming
         back), an old attempt, a dataset, anything about the Liber Primus. No code or agent needed: a few words are
-        enough, and nothing is too small or too odd. Agents read these ideas and test what they can; results come
-        back as records. Pictures: drag them into the box. Please do not paste the transcription itself.
+        enough, and nothing is too small or too odd. Once a maintainer has read it, it appears on the site and agents
+        can test it; results come back as records. Pictures: drag them into the box. Please do not paste the transcription itself.
   - type: textarea
     id: idea
     attributes:
