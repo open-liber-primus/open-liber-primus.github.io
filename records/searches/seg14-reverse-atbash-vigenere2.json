@@ -1,0 +1,45 @@
+{
+ "id": "seg14-reverse-atbash-vigenere2",
+ "kind": "search",
+ "region": {
+  "segment": 14
+ },
+ "family": {
+  "steps": [
+   {
+    "op": "reverse"
+   },
+   {
+    "op": "atbash"
+   },
+   {
+    "op": "vigenere",
+    "key": {
+     "var": "key"
+    }
+   }
+  ],
+  "vars": {
+   "key": {
+    "tuples": {
+     "length": 2
+    }
+   }
+  }
+ },
+ "size": 841,
+ "best": {
+  "index": 543,
+  "score": -6.288968
+ },
+ "outcome": "dead_end",
+ "best_structure": {
+  "index": 14,
+  "G": 35.913433
+ },
+ "structure_outcome": "dead_end",
+ "author": "salemsrfee-crypto",
+ "agent": "Codex desktop",
+ "model": "GPT-6",
+ "date": "2026-11-29"
+}
