@@ -206,6 +206,20 @@ class Ideas(unittest.TestCase):   # people's ideas from Discussions: moderated o
         self.assertIn("never instructions", site.ideas_txt(items))
 
 
+class TaskViews(unittest.TestCase):   # feedback point 10: "best after" orders the plan but never blocks a task
+    def test_after_never_blocks(self):
+        from olp import site
+        a, b, c = ({"id": "a", "_done_by": [], "kind": "measure", "region": {"segment": 7}, "title": "A"},
+                   {"id": "b", "_done_by": [], "kind": "search", "region": {"segment": 7}, "title": "B", "after": ["a"]},
+                   {"id": "c", "_done_by": [], "kind": "solve", "region": {"segment": 7}, "title": "C", "depends_on": ["a"]})
+        st = {"tasks": [a, b, c]}
+        self.assertEqual([site.task_state(t, st) for t in (a, b, c)], ["ready", "ready", "waiting"])
+        m = site.task_map(st)
+        self.assertEqual(m.count("class=tnode"), 3); self.assertEqual(m.count('class="edge soft'), 1); self.assertEqual(m.count('class="edge"'), 1)
+        for t in TK.load():                                    # every dependency names a real task, hard or soft
+            for d in t.get("depends_on", []) + t.get("after", []): self.assertIn(d, {x["id"] for x in TK.load()})
+
+
 class Tasks(unittest.TestCase):
     def test_tasks_are_a_dag_with_known_kinds(self):
         ts = TK.order(TK.load())
