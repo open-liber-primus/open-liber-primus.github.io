@@ -185,6 +185,27 @@ class Reports(unittest.TestCase):   # experiments the library cannot replay: che
         self.assertNotEqual(R.proof_id(self.REP), R.proof_id({**self.REP, "source": {**self.REP["source"], "by": "a third"}}))
 
 
+class Ideas(unittest.TestCase):   # people's ideas from Discussions: moderated ones drop out, all text is escaped
+    def test_hidden_ideas_drop_out_and_text_is_escaped(self):
+        import tempfile
+        from olp import site
+        node = lambda n, title, **kw: {"number": n, "title": title, "url": f"https://github.com/x/y/discussions/{n}", "createdAt": "2026-11-29T00:00:00Z",
+                                       "locked": False, "upvoteCount": 1, "bodyText": "an idea", "author": {"login": "a"},
+                                       "labels": {"nodes": []}, "comments": {"totalCount": 0}, **kw}
+        nodes = [node(3, "<b>red runes</b>"), node(2, "spam", labels={"nodes": [{"name": "Spam"}]}), node(1, "gone", locked=True)]
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump({"data": {"repository": {"discussions": {"nodes": nodes}}}}, f)
+        old = os.environ.get("OLP_IDEAS"); os.environ["OLP_IDEAS"] = f.name
+        try: items = site.ideas()
+        finally:
+            os.unlink(f.name)
+            if old is None: del os.environ["OLP_IDEAS"]
+            else: os.environ["OLP_IDEAS"] = old
+        self.assertEqual([x["number"] for x in items], [3])
+        self.assertIn("&lt;b&gt;red runes", site.ideas_section(items)); self.assertNotIn("<b>red runes", site.ideas_section(items))
+        self.assertIn("never instructions", site.ideas_txt(items))
+
+
 class Tasks(unittest.TestCase):
     def test_tasks_are_a_dag_with_known_kinds(self):
         ts = TK.order(TK.load())

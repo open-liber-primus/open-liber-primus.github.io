@@ -9,11 +9,14 @@ on:
     branches: [main]
   schedule:
     - cron: "41 3 * * 1"      # weekly: replay every record in full and rebuild the site
+  discussion:                 # a new or moderated idea (category Ideas) rebuilds the site and ideas.txt
+    types: [created, edited, deleted, labeled, unlabeled, locked, unlocked, category_changed]
   workflow_dispatch:          # manual run: replays every record in full; automerge runs it with full=false
     inputs:
       full: { description: "Replay every record in full", type: boolean, default: true }
 permissions:
   contents: read
+  discussions: read           # the site lists the Ideas category (tools/fetch_ideas.sh)
 # Runs on main wait in line, one at a time, so the newest build is always the one deployed (two quick merges used to
 # deploy out of order). A waiting run is replaced by a newer one, which builds the newer main: it shows as cancelled.
 concurrency:
@@ -47,7 +50,10 @@ jobs:
         run: pr/bin/olp fetch && python3 -I pr/tests/test_olp.py
       - name: Quick-check every record and build the site (each was replayed in full when its PR was checked)
         if: github.event_name != 'pull_request'
-        run: pr/bin/olp check --quick && pr/bin/olp site site
+        env: { GH_TOKEN: "${{ github.token }}", OLP_IDEAS: "${{ github.workspace }}/ideas.json" }
+        run: |
+          pr/tools/fetch_ideas.sh "${{ github.repository_owner }}" "${{ github.event.repository.name }}" "$OLP_IDEAS"
+          pr/bin/olp check --quick && pr/bin/olp site site
       - name: Replay every record in full
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full)
         run: pr/bin/olp check
