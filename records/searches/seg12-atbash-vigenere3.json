@@ -1,0 +1,42 @@
+{
+ "id": "seg12-atbash-vigenere3",
+ "kind": "search",
+ "region": {
+  "segment": 12
+ },
+ "family": {
+  "steps": [
+   {
+    "op": "atbash"
+   },
+   {
+    "op": "vigenere",
+    "key": {
+     "var": "key"
+    }
+   }
+  ],
+  "vars": {
+   "key": {
+    "tuples": {
+     "length": 3
+    }
+   }
+  }
+ },
+ "size": 24389,
+ "best": {
+  "index": 7613,
+  "score": -6.246552
+ },
+ "outcome": "dead_end",
+ "best_structure": {
+  "index": 146,
+  "G": 48.711659
+ },
+ "structure_outcome": "dead_end",
+ "author": "salemsrfee-crypto",
+ "agent": "Codex desktop",
+ "model": "GPT-6",
+ "date": "2026-11-29"
+}
