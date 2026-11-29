@@ -1,0 +1,53 @@
+{
+ "id": "seg13-chain-shift",
+ "kind": "search",
+ "region": {
+  "segment": 13
+ },
+ "family": {
+  "steps": [
+   {
+    "op": "difference",
+    "mode": {
+     "var": "d"
+    }
+   },
+   {
+    "op": "shift",
+    "k": {
+     "var": "k"
+    }
+   }
+  ],
+  "vars": {
+   "d": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   },
+   "k": {
+    "range": [
+     0,
+     28
+    ]
+   }
+  }
+ },
+ "size": 58,
+ "best": {
+  "index": 36,
+  "score": -6.368426
+ },
+ "outcome": "dead_end",
+ "best_structure": {
+  "index": 0,
+  "G": 80.479429
+ },
+ "structure_outcome": "dead_end",
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-11-29",
+ "notes": "olp's version of an attempt by Leo-Y-Zhang, github.com/Leo-Y-Zhang/LiberPrimusAnalysis at commit 0b90716, docs/FINDINGS.md, 'Attacks already run' (September 2026); their sections p27-32 and p33-39 (3113 runes) are segments 13 and 14 here, split at another place. Their fingerprint table tests the chain cipher c_i = c_(i-1) + p_i + k with a constant k (k = 1 matches the doublet rate) and the ciphertext autokey c_i = p_i +/- c_(i-1). Here: difference (sub or add), then shift k = 0..28, 58 members: dead end. Same family on segments 7-9 and 11-15."
+}
