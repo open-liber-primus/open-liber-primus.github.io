@@ -21,12 +21,12 @@ for line in diff.splitlines():
         bad.append(f"{path}: {os.path.getsize(full):,} bytes is too large (records: 64 KB, other files: 1 MB)")
     if path.startswith("records/"):
         if st != "A": bad.append(f"{path}: records are append-only ({st})")
-        elif not re.fullmatch(r"records/(solutions|searches|measurements)/[A-Za-z0-9][A-Za-z0-9._-]*\.json", path):
+        elif not re.fullmatch(r"records/(solutions|searches|measurements|reports)/[A-Za-z0-9][A-Za-z0-9._-]*\.json", path):
             bad.append(f"{path}: record files are records/<kind>/<id>.json with letters, digits, '.', '_', '-' only")
         else: added.append(path)
     elif path.split("/")[0] in ("olp", "tests", "corpus", "tools", ".github", "bin") or path == "olp_cli.py": lib.append(path)
 existing = {}
-for d in ("solutions", "searches", "measurements"):
+for d in ("solutions", "searches", "measurements", "reports"):
     dd = os.path.join(ROOT, "records", d)
     for f in (os.listdir(dd) if os.path.isdir(dd) else []):
         if f.endswith(".json") and f"records/{d}/{f}" not in added: existing[proof_id(json.load(open(os.path.join(dd, f), encoding="utf-8")))] = f"records/{d}/{f}"

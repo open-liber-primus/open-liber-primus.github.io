@@ -72,7 +72,7 @@ svg text{fill:var(--text);font-family:var(--sans)}.pn{font-size:13px;fill:var(--
 .badge{display:inline-block;font:650 12.5px/1.5 var(--sans);border-radius:3px;padding:.02rem .5rem;border:1px solid var(--line);white-space:nowrap}
 .t-solved{background:var(--good);color:var(--ink);border-color:transparent}.t-lead{background:var(--warn);color:var(--ink);border-color:transparent}
 .t-excluded,.t-shard{background:var(--blue);color:var(--ink);border-color:transparent}
-.t-inconclusive,.t-claimed,.t-open{background:var(--open);color:var(--text);border-color:transparent}
+.t-inconclusive,.t-claimed,.t-reported,.t-open{background:var(--open);color:var(--text);border-color:transparent}
 .t-fact{background:transparent;color:var(--text)}
 .note{color:var(--muted);font-size:14px;margin-top:.2rem}
 

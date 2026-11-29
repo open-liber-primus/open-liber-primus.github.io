@@ -166,6 +166,25 @@ class Difference(unittest.TestCase):   # issue #27: known answers, and an autoke
         out = T.apply([{"op": "difference"}], c, list(range(a, b)))
         self.assertEqual(R.output_hash(out), rec("records/solutions/seg04-plain.json")["output_sha256"])
 
+class Reports(unittest.TestCase):   # experiments the library cannot replay: checked for form, shown, never counted
+    REP = {"id": "report-test", "kind": "report", "region": {"segments": [7, 15]}, "author": "someone",
+           "method": "era PRNG streams as keys", "claim": "dead_end", "result": "best run at chance",
+           "source": {"by": "someone-else", "url": "https://github.com/example/repo", "commit": "627fa7c"}}
+
+    def test_form_is_checked_and_nothing_is_counted(self):
+        self.assertEqual(R.check(self.REP)["status"], "reported")
+        for bad in ({"claim": "solved"}, {"method": " "}, {"result": "x" * (R.MAX_TEXT + 1)},
+                    {"source": {"url": "https://github.com/example/repo"}}, {"source": {"by": "x", "url": "ftp://x"}},
+                    {"source": {"by": "x", "url": "https://x", "commit": "XYZ"}}, {"source": {"by": "x", "url": "https://x", "pr": 1}},
+                    {"extra": 1}):
+            self.assertEqual(R.check({**self.REP, **bad})["status"], "rejected", bad)
+        # a report never satisfies a task or covers keys, even with a task's region and family
+        task = {"kind": "search", "region": self.REP["region"], "family": {"steps": [], "vars": {}}}
+        self.assertFalse(TK.satisfies(task, {**self.REP, "family": task["family"]}, "reported"))
+        self.assertEqual(TK.coverage(task, [(self.REP, R.check(self.REP))])["covered"], 0)
+        self.assertNotEqual(R.proof_id(self.REP), R.proof_id({**self.REP, "source": {**self.REP["source"], "by": "a third"}}))
+
+
 class Tasks(unittest.TestCase):
     def test_tasks_are_a_dag_with_known_kinds(self):
         ts = TK.order(TK.load())

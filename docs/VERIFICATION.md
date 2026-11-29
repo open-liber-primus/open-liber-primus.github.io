@@ -5,7 +5,7 @@ are fetched by URL and refused unless their sha256 matches. The English model (`
 rune-trigram counts derived from public-domain books; `tools/build_english.py` rebuilds it.
 
 **Recipes are data.** A recipe is a list of steps from a fixed vocabulary (`olp/transforms.py`: atbash, shift,
-vigenere, stream, reverse; plus a `literal` rule for runes left unencrypted). Nothing a contributor submits is executed
+vigenere, stream, difference, reverse; plus a `literal` rule for runes left unencrypted). Nothing a contributor submits is executed
 as code. Adding an op is a library change, reviewed by a person and tested.
 
 **Significance.** `score` is the mean log2-probability per rune under the trigram model. Its null distribution for
@@ -56,6 +56,13 @@ size and statistic without replaying every key, and a manual "full" run of the w
 
 **Measurements.** The statistic is recomputed exactly. A shuffle null, if claimed, is recomputed with a seed derived
 from the record, so the claimed p-value cannot steer its own check.
+
+**Reports: what was tried but cannot be replayed.** A report (`records/reports/`) records an experiment as its
+author describes it: method, claimed outcome, result and source (who ran it, where it is published, at which commit).
+The checker checks only its form and recomputes nothing, so a report has its own tier ("reported, not checked"). It
+never counts as coverage, never closes a task, is never merged automatically and is never a solution. Reports keep
+other people's work visible and credited, and they show what to port next. Once an op can express the experiment,
+a search or measurement re-runs it, and that record is the evidence.
 
 **Proof id.** sha256 of the record's verifiable fields in canonical JSON. Anyone can recompute it and re-run
 `bin/olp check` locally; no server is involved.

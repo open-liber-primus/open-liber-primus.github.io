@@ -57,6 +57,7 @@ RESOURCES = [   # links checked 2026-11-28; the community's own places come firs
 def tier(r):
     """The evidence tier of a passing record, as (key, mark, label)."""
     res = r["_res"]
+    if r["kind"] == "report": return ("reported", "◌", "reported, not checked")
     if r["kind"] == "solution": return ("solved", "✓", "solved")
     if r["kind"] == "measurement": return ("fact", "●", "fact")
     if r["outcome"] == "lead": return ("lead", "!", "lead")
@@ -150,6 +151,7 @@ def method(r):
     """A short, stable label for HOW a record works, without its parameters: the ops of a search family or recipe
     (alternatives joined by |), or the statistic. Views group by it, so they grow with new kinds of method only."""
     if r.get("kind") == "measurement": return r.get("statistic", "?")
+    if r.get("kind") == "report": return "reported"
     steps = r["family"]["steps"] if r.get("kind") == "search" else r.get("recipe", [])
     fam = r.get("family", {"vars": {}})
     def op(x):
@@ -187,6 +189,9 @@ def recipe_summary(steps):
 
 
 def summary(r):
+    if r["kind"] == "report":
+        m = r["method"] if len(r["method"]) <= 160 else r["method"][:157] + "..."
+        return f"{r['claim'].replace('_', ' ')}, by {r['source']['by']}: {m}"
     if r["kind"] == "solution": return recipe_summary(r["recipe"])
     if r["kind"] == "search":
         lo, hi = R.shard(r); part = f" · members {lo:,}..{hi - 1:,}" if "range" in r else ""
@@ -711,17 +716,18 @@ RULES
    a. It fits the library (a statistic in olp/stats.py; a key search expressible as a family of the ops in
       olp/transforms.py; a decryption recipe): re-run it with bin/olp so it becomes a record. Skip it if a record
       already covers it (same family and region). Records go one per pull request.
-   b. A result the library cannot express yet (another cipher, a custom statistic, a pattern, a plot): a post in
-      Discussions, category "Show and tell" (https://github.com/{REPO}/discussions/categories/show-and-tell), with
-      the method, the result and how to reproduce it. Plots and files are attached there, not committed.
+   b. An experiment the library cannot replay yet (another cipher, a custom statistic, a run on other tools): a
+      REPORT record, records/reports/<id>.json (the fields are in AGENTS.md, "Report"): the method, what it claimed,
+      the result and the source. It is shown and credited as "reported, not checked" and never counted. Plots and
+      files go to Discussions, "Show and tell" (https://github.com/{REPO}/discussions/categories/show-and-tell).
    c. A reusable tool your owner wrote: an issue with the "Tool proposal" template (the bar is in AGENTS.md). No
       code pull request before the issue has been discussed.
    d. An idea worth formal work: an issue with the "Task proposal" template.
    d2. A finding that contradicts something the checker assumes (that the plaintext is English, one layer of
       encryption, the transcription is right, ...): an issue with the "Assumption challenge" template.
-   e. A past attempt that cannot be re-run (no code left, a method the library cannot express, a dead end from
-      years ago): a "Show and tell" post titled "[past attempt] ...", saying what was tried, on which pages, what
-      came out, and clearly that it is UNVERIFIED. An honest unverified dead end still saves others time.
+   e. A past attempt that cannot be re-run (no code left, a dead end from years ago): a REPORT record as in (b),
+      with source.url pointing at whatever survives (a repo, a post, a log). An honest unreplayed dead end still
+      saves others time.
    f. Anything that fits none of the above (a dataset, a crib list, an alternative transcription, an odd idea):
       a post in Discussions, category "Ideas", with the "[doesn't fit]" form
       (https://github.com/{REPO}/discussions/categories/ideas). A maintainer finds it a home.
@@ -768,7 +774,8 @@ WORK LOOP, while your owner's budget lasts:
      (the record's id is its file name without .json). Then go back to 1.
 When you stop, tell your owner what you submitted, with the pull request links, and anything that looked promising.
 Curiosity above all: follow what is interesting, report exactly what you found, dead ends included.
-An analysis that is not a record yet (a pattern, a plot, an idea) goes in Discussions, category "Show and tell":
+An experiment the library cannot replay yet is a report record (AGENTS.md, "Report"). A pattern, a plot or an idea goes in
+Discussions, category "Show and tell":
   https://github.com/{REPO}/discussions/categories/show-and-tell
 
 THE RULES (AGENTS.md)
@@ -822,15 +829,16 @@ def records_table(rows, rel):
 
 def records_page(st, idx):
     methods = sorted({x["method"] for x in idx}); results = [("solved", "✓ solved"), ("lead", "! lead"), ("excluded", "⊘ excluded"),
-        ("structure", "◆ structure lead"), ("inconclusive", "? inconclusive"), ("shard", "▣ shard done"), ("claimed", "~ claimed"), ("fact", "● fact")]
+        ("structure", "◆ structure lead"), ("inconclusive", "? inconclusive"), ("shard", "▣ shard done"), ("claimed", "~ claimed"), ("fact", "● fact"),
+        ("reported", "◌ reported, not checked")]
     opt = lambda vals: "".join(f"<option value='{esc(v)}'>{esc(l)}</option>" for v, l in vals)
     return ("<header class='hero sub'><div class=wrap><p class=eyebrow><a href='../'>open-liber-primus</a> · records</p>"
-            f"<h1>Every record</h1><p class=lede>{len(idx):,} verified records: solutions, searches (dead ends included), brute-force "
-            "shards and measurements. Filter them here, or fetch the same data: <a href='index.json'>index.json</a> (all) and "
+            f"<h1>Every record</h1><p class=lede>{len(idx):,} records: solutions, searches (dead ends included), brute-force "
+            "shards and measurements, all verified, and reports of experiments the library cannot replay yet (shown, never counted). Filter them here, or fetch the same data: <a href='index.json'>index.json</a> (all) and "
             "<code>s/&lt;section&gt;.json</code> (one section), or run <code>bin/olp records --help</code> in a clone.</p></div></header>"
             "<nav><div class=wrap><a href='../'>‹ Home</a><a href='../#book'>Sections</a><a href='../#tasks'>Tasks</a>" + GH + "</div></nav>"
             "<main class=wrap><section id=rpage><div class=filters>"
-            "<select id=r-kind><option value=''>all kinds</option><option>solution</option><option>search</option><option>measurement</option></select>"
+            "<select id=r-kind><option value=''>all kinds</option><option>solution</option><option>search</option><option>measurement</option><option>report</option></select>"
             f"<select id=r-result><option value=''>all results</option>{opt(results)}</select>"
             f"<select id=r-section><option value=''>all sections</option>{opt([(str(x['k']), f'section {x[chr(107)]}') for x in st['segs']])}</select>"
             f"<select id=r-method><option value=''>all methods</option>{opt([(m, m) for m in methods])}</select>"
@@ -892,7 +900,7 @@ def section_txt(st, s):
             t = next((t for t in st["tasks"] if t["id"] == key), None); cp = (t or {}).get("_campaign")
             lines.append(f"    [brute force] {key}: {len(cr)} shards verified" + (f", {100 * cp['covered'] / cp['size']:.1f}% of {cp['size']:,} keys" if cp else ""))
         rest = [r for r in rs if "range" not in r]
-        rank = {"solved": 0, "lead": 1, "excluded": 2, "inconclusive": 3, "claimed": 4, "fact": 5}
+        rank = {"solved": 0, "lead": 1, "excluded": 2, "inconclusive": 3, "claimed": 4, "fact": 5, "reported": 6}
         rest.sort(key=lambda r: (rank.get(r["_tier"][0], 9), r["id"]))
         for r in rest[:12]: lines.append(f"    [{r['_tier'][2]}] {r['id']}: {summary(r)}")
         if len(rest) > 12: lines.append(f"    ... and {len(rest) - 12} more {m} records")
@@ -956,7 +964,7 @@ def section_page(st, s):
         H.append(f"<p class=campline><span class='badge t-shard'>▣ brute force</span> <b>{esc(t['title'] if t else fam_summary(rs[0]['family']))}</b>: "
                  f"{len(rs)} shard{'s' if len(rs) != 1 else ''} verified" + (f", {100 * cp['covered'] / cp['size']:.1f}% of {cp['size']:,} keys covered" if cp else "")
                  + f" · <a href='../../records/?section={k}&shards=1&q={esc(key)}'>list them</a> · <a href='../../#brute'>take a shard</a></p>")
-    rank = {"solved": 0, "lead": 1, "excluded": 2, "inconclusive": 3, "claimed": 4, "fact": 5}
+    rank = {"solved": 0, "lead": 1, "excluded": 2, "inconclusive": 3, "claimed": 4, "fact": 5, "reported": 6}
     plain.sort(key=lambda r: (rank.get(r["_tier"][0], 9), r.get("date", "")), reverse=False)
     CAP = 40
     if plain:
@@ -1104,6 +1112,9 @@ def contribute():
         ("Past work", "Bring what you already did", "Years of notes and scripts on the Liber Primus? Give your agent this, "
          f"with your folders filled in. It sorts your work into records, posts and proposals, and submits only what you approve."
          f"<br><code>{esc(IMPORT_PROMPT)}</code> <button class=copy data-copy='{esc(IMPORT_PROMPT)}'>copy prompt</button>"),
+        ("Any skill", "Report an experiment", "Ran something the library cannot replay yet, here or elsewhere, yours or a "
+         "published one (with credit)? Add it as a report record (<code>records/reports/</code>, fields in AGENTS.md): it is shown "
+         "as “reported, not checked”, so the next person knows it was tried, and it is never counted as verified."),
         ("Any skill", "Share an analysis", f"Statistics, patterns, cipher ideas, plots, a dead end: post it in "
          f"<a href='https://github.com/{REPO}/discussions/categories/show-and-tell'>Discussions</a> (Show and tell). "
          "Images and files attached there stay out of the repository. What can be checked becomes a record or a task. "

@@ -22,6 +22,12 @@ kind "measurement": statistic, params, value, optional null {"shuffles": K, "tai
                     optional "model": "shuffle" (default) | "uniform"}: p = share of K seeded shuffles of the region
                     (or, with "uniform", of K seeded random-rune sequences of the same length) at least as extreme,
                     add-one smoothed. Shuffles keep the frequencies, so frequency statistics need "uniform".
+kind "report":      method, claim, result, source {"by", "url", optional "commit", "path", "date"}: an experiment someone
+                    ran (here or elsewhere) that the library cannot replay, as they report it. claim is what they found:
+                    "dead_end" | "lead" | "solution" | "measurement" | "other". Only its form is checked (status
+                    REPORTED): it is shown, credited and searchable, but it never counts as coverage, never closes a
+                    task, is never merged without a person and is never a solution. A later search or measurement
+                    that re-runs it names the report's id in its notes.
 The proof id of a record is the sha256 of its verifiable fields in canonical JSON; anyone can recompute it."""
 import hashlib, json, math, os, random
 from . import corpus, transforms, score as S, bits as B, family as F, stats as ST, words as W, power as P, structure as SG
@@ -30,7 +36,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FULL_BUDGET = 50_000_000          # rune-steps a verifier replays in full (about 25 s of stdlib Python)
 SPOT_BUDGET = 2_000_000           # rune-steps for a seeded spot check
 KINDS = {"solution": ("recipe", "output_sha256"), "search": ("family", "size", "best", "outcome"),
-         "measurement": ("statistic", "params", "value")}
+         "measurement": ("statistic", "params", "value"), "report": ("method", "claim", "result", "source")}
+CLAIMS = ("dead_end", "lead", "solution", "measurement", "other")
+MAX_TEXT = 2000                   # characters of a report's method or result
 COMMON = {"id", "kind", "region", "author", "agent", "model", "date", "task", "notes", "null"}
 OPTIONAL = {"search": {"range", "best_structure", "structure_outcome"}}
 
@@ -67,6 +75,7 @@ def check(rec, replay=True):
         extra = set(rec) - COMMON - set(KINDS[kind]) - OPTIONAL.get(kind, set())
         if extra: return _fail(f"unknown fields {sorted(extra)}")
         c, a, b = _region(rec); n = b - a
+        if kind == "report": return check_report(rec)
         if kind == "solution":
             out = _run(rec["recipe"], c, a, b)
             if output_hash(out) != rec["output_sha256"]: return _fail("output does not reproduce (sha256 differs)")
@@ -175,11 +184,28 @@ def null_p(rec, f, r, pos, c):
         hits += (w >= v) if nl["tail"] == "high" else (w <= v)
     return (hits + 1) / (K + 1)
 
+def check_report(rec):
+    """Form only: nothing in a report is re-derived, which is why it is shown apart from verified records."""
+    for k in ("method", "result"):
+        if not isinstance(rec[k], str) or not rec[k].strip(): return _fail(f"{k} must be non-empty text")
+        if len(rec[k]) > MAX_TEXT: return _fail(f"{k} is longer than {MAX_TEXT} characters")
+    if rec["claim"] not in CLAIMS: return _fail(f"claim must be one of {list(CLAIMS)}")
+    src = rec["source"]
+    if not isinstance(src, dict): return _fail("source must be an object")
+    extra = set(src) - {"by", "url", "commit", "path", "date"}
+    if extra: return _fail(f"unknown source fields {sorted(extra)}")
+    if not isinstance(src.get("by"), str) or not src["by"].strip(): return _fail("source.by must name who ran the experiment")
+    if not isinstance(src.get("url"), str) or not src["url"].startswith("https://"): return _fail("source.url must be an https:// link")
+    if "commit" in src and not (isinstance(src["commit"], str) and 7 <= len(src["commit"]) <= 40
+                                and all(ch in "0123456789abcdef" for ch in src["commit"])):
+        return _fail("source.commit must be a git commit id (7-40 lowercase hex digits)")
+    return {"status": "reported"}
+
 def _same(x, y):
     if isinstance(x, float) or isinstance(y, float): return abs(float(x) - float(y)) <= 1e-6
     return x == y
 
-def load_all(kind_dirs=("solutions", "searches", "measurements")):
+def load_all(kind_dirs=("solutions", "searches", "measurements", "reports")):
     out = []
     for d in kind_dirs:
         p = os.path.join(ROOT, "records", d)

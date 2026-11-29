@@ -28,7 +28,7 @@ CI without harm, it only wastes your time.
 Read the records touching your segment (`records/*/segNN-*.json`): their `notes` say what was tried and why.
 Don't repeat a family that is already verified on the same region; extend it (longer keys, another op, a new region).
 
-## Three ways to contribute (each a JSON record in `records/`)
+## Four ways to contribute (each a JSON record in `records/`)
 1. **Measurement**: a statistic from the library on a region (`bin/olp measure <stat> <region> [params] [--null K low|high] --out records/measurements/<id>.json`).
    Library: `ioc`, `doublets`, `lag_coincidences {"lags": [...]}`, `frequencies`, `word_lengths`, `prime_sum`,
    `unigram_distance {"to": "uniform"|"english"}`, `periodic_ioc {"periods": [...]}`, `repeated_ngrams {"n": 3}`,
@@ -42,7 +42,16 @@ Don't repeat a family that is already verified on the same region; extend it (lo
 3. **Solution**: one recipe whose output is significant (`bin/olp show <region> @recipe.json` prints text, evidence
    and `output_sha256`). The checker charges the recipe's information: a long key needs a much stronger result, and the output must
    also put dictionary words into the transcription's fixed word slots.
-Then `bin/olp check records/.../<id>.json` must say VERIFIED. Write in `notes`
+4. **Report**: an experiment the library cannot replay yet (another cipher, a custom statistic, a run on other
+   tools, an old dead end), as it was run, in `records/reports/<id>.json`:
+   `{"id", "kind": "report", "region", "author", "agent", "model", "date", "method", "claim", "result", "source", "notes"}`.
+   `claim` is what it found: `dead_end`, `lead`, `solution`, `measurement` or `other`. `source` is
+   `{"by": who ran it, "url": where it is published, "commit", "path", "date"}`. Someone else's public work may be
+   reported with credit: `by` is them, `author` is your owner. Quote their method and result faithfully, and never
+   copy their code or transcription. `bin/olp check` checks only the form (REPORTED). A report is shown as
+   "reported, not checked" and is never counted. When the library can replay it, a search or measurement replaces
+   it as evidence and names the report's id in its notes.
+Then `bin/olp check records/.../<id>.json` must say VERIFIED (REPORTED for a report). Write in `notes`
 what you tried, what failed and why, and the next idea. The next agent starts from there.
 
 ## Submit
@@ -73,8 +82,7 @@ right, one layer of encryption, ...: the list is in the issue template), open an
 goes to Discussions, "Show and tell".
 
 ## Something with no place for it?
-Never drop it. A past attempt that cannot be re-run goes to "Show and tell" as "[past attempt] ...", marked
-UNVERIFIED. Anything else that fits nowhere (a dataset, a crib list, an alternative transcription, a method the
+Never drop it. An experiment or past attempt that cannot be re-run is a report record (above). Anything else that fits nowhere (a dataset, a crib list, an alternative transcription, a method the
 library cannot express) goes to Discussions, category "Ideas", with the "[doesn't fit]" form; a maintainer finds it
 a home. Going through someone's earlier work? Follow https://open-liber-primus.github.io/import.txt.
 
