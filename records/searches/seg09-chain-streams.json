@@ -1,0 +1,73 @@
+{
+ "id": "seg09-chain-streams",
+ "kind": "search",
+ "region": {
+  "segment": 9
+ },
+ "family": {
+  "steps": [
+   {
+    "op": "difference",
+    "mode": {
+     "var": "d"
+    }
+   },
+   {
+    "op": "stream",
+    "name": {
+     "var": "s"
+    },
+    "skip": {
+     "var": "skip"
+    },
+    "mode": {
+     "var": "m"
+    }
+   }
+  ],
+  "vars": {
+   "d": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   },
+   "s": {
+    "values": [
+     "primes",
+     "totient_primes",
+     "fibonacci",
+     "naturals"
+    ]
+   },
+   "skip": {
+    "range": [
+     0,
+     199
+    ]
+   },
+   "m": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   }
+  }
+ },
+ "size": 3200,
+ "best": {
+  "index": 111,
+  "score": -6.321532
+ },
+ "outcome": "dead_end",
+ "best_structure": {
+  "index": 2491,
+  "G": 64.369561
+ },
+ "structure_outcome": "dead_end",
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-11-29",
+ "notes": "olp's version of an attempt by Leo-Y-Zhang, github.com/Leo-Y-Zhang/LiberPrimusAnalysis at commit 0b90716, docs/FINDINGS.md, 'Attacks already run' (September 2026); their section p8-14 (1729 runes) is segment 9 here. They report sequence keys at offsets 0..199, both signs, on the chain increments (c_i - c_(i-1)) as noise. Here: difference (sub or add), then stream (primes, totient_primes, fibonacci, naturals; skip 0..199; sub or add), 3,200 members: dead end. Not covered: their other sequences (n^2, Lucas, phi(n), pi digits, ...), which olp's stream library lacks, and their mod-28 form (c_i - c_(i-1) - 1) mod 28. Same family on segments 7-9 and 11-15."
+}
