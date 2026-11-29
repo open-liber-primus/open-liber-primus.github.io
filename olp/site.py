@@ -1156,7 +1156,7 @@ def section_page(st, s):
              "its sha256 before showing a rune" + (" and the plaintext of the verified solution" if s["solved"] else "") + ".</p><div class=ptabs>"
              + "".join(f"<a class=pg href='#page-{i}'>page {i}</a>" for i in pg) + "</div><div id=reader class='reader wide'></div></section>")
     H.append("<section id=tried><h2>What has been tried here</h2><p class=muted>Every record touching this section: solutions and "
-             "leads first, brute-force shards as one line per campaign. Each is verified by <code>bin/olp check</code>; notes are the "
+             "leads first, brute-force chunks as one line per task. Each is verified by <code>bin/olp check</code>; notes are the "
              "contributor's own words.</p>")
     shards, plain = {}, []
     for r in s["records"]:
@@ -1244,9 +1244,22 @@ def page_data(st):
                      "proof": R.proof_id(r)[:16], "notes": r.get("notes", ""), "agent": r.get("agent", ""), "model": r.get("model", "")})
     return {"source": {"url": src["url"], "sha256": src["sha256"], "rune_hash": R.output_hash(c.runes), "n": len(c.runes)},
             "runes": [[g, lat[0], pr, list(lat)] for g, pr, lat in TABLE],
-            "pages": [p["span"] for p in st["pages"]], "page_seg": [p["seg"] for p in st["pages"]],
+            "pages": [p["span"] for p in st["pages"]], "page_seg": [p["seg"] for p in st["pages"]], "images": page_images(len(st["pages"])),
             "segments": [s["span"] for s in st["segs"]], "lines": c.line_start, "words": sorted(c.word_start),
             "plain": plain, "records": recs}
+
+
+def page_images(n):
+    """Per page: the Uncovering Cicada wiki's image of it, as links only (olp/data/page_images.json, written by
+    tools/page_images.py). The reader loads the picture from the wiki; nothing is hosted here."""
+    f = os.path.join(R.ROOT, "olp", "data", "page_images.json")
+    d = json.load(open(f, encoding="utf-8"))["pages"] if os.path.isfile(f) else {}
+    out = []
+    for i in range(n):
+        x = d.get(str(i))
+        out.append(None if not x else {"theirs": x["theirs"], "file": x["file"],
+                                       "thumb": x["url"].replace("/revision/latest", "/revision/latest/scale-to-width-down/700")})
+    return out
 
 
 def number_sections(page):

@@ -102,7 +102,16 @@
       const meta = el("div", "muted small", `${r.author || ""} · ${r.date || ""} · proof ${r.proof} · verify: bin/olp check ${r.file}`);
       it.append(meta); if (r.notes) it.append(el("div", "note", r.notes)); list.append(it);
     }
-    R.replaceChildren(head, text, key, ...(D.section == null ? [list] : []));   // a section page lists its records below
+    // The page as published, loaded from the Uncovering Cicada wiki (not hosted here), beside the runes to compare.
+    const im = (D.images || [])[i]; let body = text;
+    if (im) {
+      const fig = el("figure", "pimg"), a = el("a"); a.href = im.file; a.target = "_blank"; a.rel = "noopener";
+      const img = el("img"); img.loading = "lazy"; img.src = im.thumb; img.alt = `Page ${i} as published (their page ${im.theirs})`;
+      img.onerror = () => { img.remove(); a.textContent = "open the page image on the Uncovering Cicada wiki"; };
+      a.append(img); fig.append(a, el("figcaption", "muted small", `The original page: Uncovering Cicada wiki, their page ${im.theirs}.jpg (click for full size). Shown from the wiki, not hosted here.`));
+      body = el("div", "pagepair"); body.append(text, fig);
+    }
+    R.replaceChildren(head, body, key, ...(D.section == null ? [list] : []));   // a section page lists its records below
   }
 
   // On a section page (D.section set) the reader shows that section's pages; a page of another section is a link there.

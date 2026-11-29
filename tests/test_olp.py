@@ -221,6 +221,16 @@ class TaskViews(unittest.TestCase):   # feedback point 10: "best after" orders t
             for d in t.get("depends_on", []) + t.get("after", []): self.assertIn(d, {x["id"] for x in TK.load()})
 
 
+class PageImages(unittest.TestCase):   # links to the wiki's page images: their page 50 has no runes, so it is skipped
+    def test_mapping(self):
+        sys.path.insert(0, os.path.join(ROOT, "tools")); import page_images as PI
+        self.assertEqual([PI.theirs(p) for p in (14, 15, 64, 65, 69, 70, 71)], [None, 0, 49, 51, 55, 56, 57])
+        from olp import site
+        im = site.page_images(len(corpus.load().page_start))
+        self.assertEqual(sum(1 for x in im if x), 57); self.assertIsNone(im[14]); self.assertEqual(im[70]["theirs"], 56)
+        self.assertTrue(all(x["thumb"].startswith("https://static.wikia.nocookie.net/") for x in im if x))
+
+
 class Tasks(unittest.TestCase):
     def test_tasks_are_a_dag_with_known_kinds(self):
         ts = TK.order(TK.load())

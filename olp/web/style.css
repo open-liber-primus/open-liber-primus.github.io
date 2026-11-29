@@ -261,3 +261,8 @@ details.rec .rbody{padding:.3rem 0 .5rem;max-width:62rem}details.rec .rbody p{ma
 #t-list.box details.task:last-child,#r2-list.box details.rec:last-child{border-bottom:0}
 details.note>summary{cursor:pointer;color:var(--accent2);font-size:13px}details.note[open]>summary{margin-bottom:.2rem}
 .chunkrow{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1rem;margin:.4rem 0}#t-list .legend{margin:.3rem 0 .6rem}
+/* the original page image (from the Uncovering Cicada wiki) beside the runes */
+.pagepair{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:1.4rem;align-items:start}
+@media (max-width:900px){.pagepair{grid-template-columns:1fr}}
+.pimg{margin:0;position:sticky;top:4rem}.pimg img{width:100%;height:auto;border-radius:4px;background:#fff;display:block}
+.pimg figcaption{margin-top:.4rem}
