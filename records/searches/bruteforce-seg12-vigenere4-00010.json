@@ -1,0 +1,44 @@
+{
+ "id": "bruteforce-seg12-vigenere4-00010",
+ "kind": "search",
+ "region": {
+  "segment": 12
+ },
+ "family": {
+  "steps": [
+   {
+    "op": "vigenere",
+    "key": {
+     "var": "key"
+    }
+   }
+  ],
+  "vars": {
+   "key": {
+    "tuples": {
+     "length": 4
+    }
+   }
+  }
+ },
+ "size": 707281,
+ "best": {
+  "index": 503443,
+  "score": -6.213948
+ },
+ "outcome": "dead_end",
+ "best_structure": {
+  "index": 502646,
+  "G": 57.430894
+ },
+ "structure_outcome": "dead_end",
+ "range": [
+  480000,
+  528000
+ ],
+ "task": "bruteforce-seg12-vigenere4",
+ "author": "salemsrfee-crypto",
+ "agent": "Codex desktop",
+ "model": "GPT-6",
+ "date": "2026-11-29"
+}
