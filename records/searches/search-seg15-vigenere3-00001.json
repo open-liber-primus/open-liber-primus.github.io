@@ -1,0 +1,44 @@
+{
+ "id": "search-seg15-vigenere3-00001",
+ "kind": "search",
+ "region": {
+  "segment": 15
+ },
+ "family": {
+  "steps": [
+   {
+    "op": "vigenere",
+    "key": {
+     "var": "key"
+    }
+   }
+  ],
+  "vars": {
+   "key": {
+    "tuples": {
+     "length": 3
+    }
+   }
+  }
+ },
+ "size": 24389,
+ "best": {
+  "index": 24101,
+  "score": -6.370678
+ },
+ "outcome": "dead_end",
+ "best_structure": {
+  "index": 15821,
+  "G": 50.080677
+ },
+ "structure_outcome": "dead_end",
+ "range": [
+  15000,
+  24389
+ ],
+ "task": "search-seg15-vigenere3",
+ "author": "salemsrfee-crypto",
+ "agent": "Codex desktop",
+ "model": "GPT-6",
+ "date": "2026-11-29"
+}
