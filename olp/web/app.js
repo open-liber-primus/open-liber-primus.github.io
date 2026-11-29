@@ -137,7 +137,7 @@
       const sc = el("td"); x.sections.slice(0, 3).forEach((k, i) => { if (i) sc.append(", "); const a = el("a", null, String(k)); a.href = `../s/${k}/`; sc.append(a); });
       if (x.sections.length > 3) sc.append("…"); tr.append(sc);
       const id = el("td"); id.append(el("code", null, x.id)); tr.append(id);
-      const w = el("td", null, x.summary); if (x.task) w.append(el("div", "muted small", "task " + x.task)); if (x.notes) w.append(el("div", "note", x.notes)); tr.append(w);
+      const w = el("td", null, x.summary); if (x.task) w.append(el("div", "muted small", "task " + x.task)); if (x.notes) { const d = el("details", "note"); d.append(el("summary", null, "notes"), x.notes); w.append(d); } tr.append(w);
       tr.append(cell("td", "nowrap", x.author));
       const v = el("td"); const btn = el("button", "copy", "copy"); btn.dataset.copy = "bin/olp check " + x.file; v.append(btn); tr.append(v);
       return tr;
@@ -364,13 +364,9 @@
       document.querySelectorAll(".taskmap line[data-to]").forEach(l => l.classList.toggle("dim", !(shown.has(l.dataset.to) && shown.has(l.dataset.from))));
     }
     [q, fs, ff, fg].forEach(x => x.addEventListener("input", apply)); apply();
-    $("#t-mode").addEventListener("click", e => {
-      const b = e.target.closest("button[data-mode]"); if (!b) return;
-      $("#t-mode").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
-      tl.className = b.dataset.mode; items.forEach(x => { x.open = b.dataset.mode === "cards"; });
-    });
     const open = () => { const m = /^#task-(.+)$/.exec(location.hash); const x = m && document.getElementById("task-" + decodeURIComponent(m[1]));
-      if (x) { if (x.hidden) { q.value = ""; fs.value = ""; ff.value = ""; apply(); } x.open = true; x.scrollIntoView({ block: "center" }); } };
+      if (x) { if (x.hidden) { q.value = ""; fs.value = ""; ff.value = ""; apply(); } x.open = true;
+        tl.scrollTop = x.offsetTop - 8; tl.scrollIntoView({ block: "start" }); } };
     window.addEventListener("hashchange", open); open();
   }
 

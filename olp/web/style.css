@@ -253,3 +253,10 @@ details.rec summary::-webkit-details-marker{display:none}
 details.rec summary code{font-size:13px}.rshort{flex:1 1 18rem;color:var(--text);font-size:14.5px}
 details.rec[open] summary code{color:var(--accent)}
 details.rec .rbody{padding:.3rem 0 .5rem;max-width:62rem}details.rec .rbody p{margin:.35rem 0}
+/* every long list scrolls in its own box, so the page stays short */
+.box{position:relative;max-height:min(34rem,65vh);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:4px;background:#0d0d0c}
+.box.tall{max-height:75vh}
+.box th{position:sticky;top:0;z-index:1;background:var(--raised)}
+#t-list.box,#r2-list.box{padding:0 .7rem}
+#t-list.box details.task:last-child,#r2-list.box details.rec:last-child{border-bottom:0}
+details.note>summary{cursor:pointer;color:var(--accent2);font-size:13px}details.note[open]>summary{margin-bottom:.2rem}

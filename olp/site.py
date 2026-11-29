@@ -405,7 +405,7 @@ def submissions_section():
          "<div class=tlbar><button class='copy tlbtn on' id=tl-recent>Recent</button><button class='copy tlbtn' id=tl-all>All</button>"
          "<span id=tl-info class='muted small'></span></div><div id=timeline class=timeline tabindex=0 aria-label='Timeline of merged pull requests'></div>"]
     if not subs: return "".join(H) + "<p class=muted>None yet.</p></section>"
-    H.append("<div class=scroll><table class=subs><tr><th>date</th><th>pull request</th><th>by</th><th>records added</th></tr>")
+    H.append("<div class='scroll box'><table class=subs><tr><th>date</th><th>pull request</th><th>by</th><th>records added</th></tr>")
     for x in subs:
         recs = ", ".join(f"<code>{esc(r)}</code>" for r in x["records"][:4]) + (f" and {len(x['records']) - 4} more" if len(x["records"]) > 4 else "")
         H.append(f"<tr><td class=nowrap>{esc(x['date'])}</td><td><a href='https://github.com/{REPO}/pull/{x['pr']}'>#{x['pr']}</a> "
@@ -752,15 +752,15 @@ def tasks_section(st):
          f"<select id=t-state aria-label=Status><option value=''>any status</option>{opt([(k, f'{v.split(':')[0]} ({count[k]})') for k, v in STATES.items()])}</select>"
          f"<select id=t-field aria-label=Field><option value=''>any field</option>{opt([(f, f) for f in fields])}</select>"
          f"<select id=t-group aria-label='Group by'>{opt([('', 'no grouping'), ('state', 'group by status'), ('field', 'group by field'), ('region', 'group by section')])}</select>"
-         "<div class=toggle id=t-mode><button class=on data-mode=list>List</button><button data-mode=cards>Cards</button></div>"
          "<span id=t-count class='muted small'></span></div>",
          "<div class=taglegend>" + "".join(f"<span><b class='tag f-{esc(f.replace(' ', '-').lower())}'>{esc(f)}</b> {esc(FIELDS.get(f, ''))}</span>" for f in fields if f in FIELDS)
          + "".join(f"<span><b class='stag s-{k}'>{esc(v.split(':')[0])}</b>{esc(v.split(':', 1)[1]) if ':' in v else ''}</span>" for k, v in STATES.items()) + "</div>",
-         "<details class=mapbox open><summary>Map of all tasks</summary><div class=explain><b>This map shows every task:</b> one row per section, one column per "
+         "<div id=t-list class='list box'>"]
+    MAP = ("<details class=mapbox><summary>Map of all tasks: how they build on each other</summary><div class=explain><b>This map shows every task:</b> one row per section, one column per "
          "kind of work. An arrow points from a task to one that builds on it (solid: needed first; dashed: best done after). "
          f"Colours: <i class=sw style='background:{STATUS['good']}'></i> completed, <i class=sw style='background:{PART}'></i> in progress, "
          "<i class='sw ready'></i> ready, <i class=sw style='background:var(--empty)'></i> waiting. The filters above fade what they hide; click a task to open it.</div>"
-         "<div class=scroll>" + task_map(st) + "</div></details><div id=t-list class=list>"]
+         "<div class=scroll>" + task_map(st) + "</div></details>")
     order = {"ready": 0, "progress": 1, "waiting": 2, "done": 3}
     for t in sorted(ts, key=lambda t: (order[task_state(t, st)], "shard_size" not in t, t["kind"] == "solve", t["id"])):
         stt = task_state(t, st); fs = task_fields(t)
@@ -784,7 +784,7 @@ def tasks_section(st):
                  f"<p>{codify(t.get('statement', ''))}</p>{prog}" + ("<p class=rel>" + "<br>".join(rel) + "</p>" if rel else "") + done_by
                  + ("" if t["_done_by"] else f"<button class=copy data-copy='{esc(agent_prompt(t))}'>copy agent prompt</button> ")
                  + f"<a class='muted small' href='t/{esc(t['id'])}/agent.txt'>instructions for agents</a> · <code class=small>{esc(t['id'])}</code></div></details>")
-    H.append("</div><p id=t-none class=muted hidden>No task matches. <a href=#ideas>Suggest one as an idea</a>, or "
+    H.append("</div>" + MAP + "<p id=t-none class=muted hidden>No task matches. <a href=#ideas>Suggest one as an idea</a>, or "
              f"<a href='https://github.com/{REPO}/issues/new?template=task-proposal.md'>propose a task</a>; tasks can be chunked and build on each other.</p></section>")
     return "".join(H)
 
@@ -1001,7 +1001,7 @@ def records_list(rows, rel=""):
     H = ["<div class='toolbar rectools'><input id=r2-q type=search placeholder='Search records…' aria-label='Search records'>"
          f"<select id=r2-result aria-label=Result><option value=''>any result</option>{opt(results)}</select>"
          f"<select id=r2-when aria-label=When>{opt([('20', 'newest 20'), ('7', 'last 7 days'), ('30', 'last 30 days'), ('all', 'all')])}</select>"
-         "<span id=r2-count class='muted small'></span></div><div id=r2-list>"]
+         "<span id=r2-count class='muted small'></span></div><div id=r2-list class=box>"]
     for x in rows:
         sec = ", ".join(f"<a href='{rel}s/{k}/'>{k}</a>" for k in x["sections"][:3]) + ("…" if len(x["sections"]) > 3 else "")
         short = x["summary"] if len(x["summary"]) <= 90 else x["summary"][:88] + "…"
@@ -1023,7 +1023,7 @@ def records_page(st, idx):
     opt = lambda vals: "".join(f"<option value='{esc(v)}'>{esc(l)}</option>" for v, l in vals)
     return ("<header class='hero sub'><div class=wrap><p class=eyebrow><a href='../'>open-liber-primus</a> · records</p>"
             f"<h1>Every record</h1><p class=lede>{len(idx):,} records: solutions, searches (dead ends included), brute-force "
-            "shards and measurements, all verified, and reports of experiments the library cannot replay yet (shown, never counted). Filter them here, or fetch the same data: <a href='index.json'>index.json</a> (all) and "
+            "chunks and measurements, all verified, and reports of experiments the library cannot replay yet (shown, never counted). Filter them here, or fetch the same data: <a href='index.json'>index.json</a> (all) and "
             "<code>s/&lt;section&gt;.json</code> (one section), or run <code>bin/olp records --help</code> in a clone.</p></div></header>"
             "<nav><div class=wrap><a href='../'>‹ Home</a><a href='../#book'>Sections</a><a href='../#tasks'>Tasks</a>" + GH + "</div></nav>"
             "<main class=wrap><section id=rpage><div class=filters>"
@@ -1033,7 +1033,7 @@ def records_page(st, idx):
             f"<select id=r-method><option value=''>all methods</option>{opt([(m, m) for m in methods])}</select>"
             "<input id=r-q placeholder='search id, task, author, notes…'>"
             "<label class=chk><input type=checkbox id=r-shards> show brute-force chunks</label></div>"
-            "<div id=r-focus></div><p id=r-count class='muted small'>Loading…</p><div class=scroll><table class=rtab><thead><tr><th>date</th><th>result</th>"
+            "<div id=r-focus></div><p id=r-count class='muted small'>Loading…</p><div class='scroll box tall'><table class=rtab><thead><tr><th>date</th><th>result</th>"
             "<th>section</th><th>record</th><th>what</th><th>by</th><th>verify</th></tr></thead><tbody id=r-body></tbody></table></div>"
             "<p><button id=r-more class=copy hidden>show more</button></p></section>")
 
@@ -1061,8 +1061,8 @@ def section_list(st):
         rows.append(f"<tr><td><a href='s/{s['k']}/'><b>Section {s['k']}</b></a></td><td>{state}</td>"
                     f"<td>{'page ' + str(pg[0]) if len(pg) == 1 else f'pages {pg[0]}–{pg[-1]}'}</td><td class=num>{b - a:,}</td>"
                     f"<td class=num>{n or ''}</td></tr>")
-    return ("<table class=seclist><tr><th>section</th><th>state</th><th>pages</th><th class=num>runes</th><th class=num>records</th></tr>"
-            + "".join(rows) + "</table><p class='muted small'>Each section has its own page: its runes, everything tried on it, "
+    return ("<div class='scroll box'><table class=seclist><tr><th>section</th><th>state</th><th>pages</th><th class=num>runes</th><th class=num>records</th></tr>"
+            + "".join(rows) + "</table></div><p class='muted small'>Each section has its own page: its runes, everything tried on it, "
             "its tasks, a prompt for your agent and the commands to run.</p>")
 
 
@@ -1157,7 +1157,7 @@ def section_page(st, s):
     plain.sort(key=lambda r: (rank.get(r["_tier"][0], 9), r.get("date", "")), reverse=False)
     CAP = 40
     if plain:
-        H.append("<div class=scroll><table><thead><tr><th>result</th><th>record</th><th>what</th><th>by</th><th>verify</th></tr></thead><tbody>")
+        H.append("<div class='scroll box'><table><thead><tr><th>result</th><th>record</th><th>what</th><th>by</th><th>verify</th></tr></thead><tbody>")
         for r in plain[:CAP]:
             H.append(f"<tr><td>{badge(r)}</td><td><code>{esc(r['id'])}</code></td><td>{esc(summary(r))}"
                      + (f"<div class=note>{esc(r['notes'])}</div>" if r.get("notes") else "")
