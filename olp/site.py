@@ -747,6 +747,7 @@ def tasks_section(st):
     H = ["<section id=tasks><h2>Tasks</h2><ul class=points>"
          "<li>Jobs anyone can point an agent at. Each one ends in a record that the checker verifies.</li>"
          "<li>Search, filter, or click a task to open it: what it is, what it needs, what it unlocks, the prompt to copy.</li>"
+         "<li>Brute-force tasks are cut into chunks of about 25 s: open one, copy its command, and you have taken a chunk.</li>"
          "<li>Not into ciphers? Analysis tasks are statistics, and <a href=#ideas>Ideas</a> takes any observation, no code needed.</li></ul>",
          "<div class='toolbar tasktools'><input id=t-q type=search placeholder='Search tasks…' aria-label='Search tasks'>"
          f"<select id=t-state aria-label=Status><option value=''>any status</option>{opt([(k, f'{v.split(':')[0]} ({count[k]})') for k, v in STATES.items()])}</select>"
@@ -761,15 +762,28 @@ def tasks_section(st):
          f"Colours: <i class=sw style='background:{STATUS['good']}'></i> completed, <i class=sw style='background:{PART}'></i> in progress, "
          "<i class='sw ready'></i> ready, <i class=sw style='background:var(--empty)'></i> waiting. The filters above fade what they hide; click a task to open it.</div>"
          "<div class=scroll>" + task_map(st) + "</div></details>")
-    order = {"ready": 0, "progress": 1, "waiting": 2, "done": 3}
+    order = {"progress": 0, "ready": 1, "waiting": 2, "done": 3}       # work under way first: chunks waiting to be taken
     for t in sorted(ts, key=lambda t: (order[task_state(t, st)], "shard_size" not in t, t["kind"] == "solve", t["id"])):
         stt = task_state(t, st); fs = task_fields(t)
         need = t.get("depends_on", []); after = t.get("after", []); unl = unlocks.get(t["id"], [])
         link = lambda i: f"<a href='#task-{esc(i)}' class=tlink>{esc(by_id[i]['title'] if i in by_id else i)}</a>" + (" ✓" if i in by_id and by_id[i]["_done_by"] else "")
-        prog = ""
+        prog, rowpct = "", ""
         if "_campaign" in t:
             cp = t["_campaign"]; pc = 100 * cp["covered"] / cp["size"]
-            prog = f"<div class=bar small><span style='width:{pc:.3f}%'></span></div><span class='muted small'>{pc:.1f}% of {cp['size']:,} keys covered</span>"
+            if "shard_size" in t:
+                nd = cp["shards"].count("done"); rowpct = f"<span class='muted small'>{pc:.1f}% done</span>"
+                prog = (f"<p class='muted small'>Too big for one run, so it is cut into {len(cp['shards'])} chunks of about 25 s each. "
+                        "Each square is one chunk; copy the command, run it, open a pull request: that takes one open chunk. Every key "
+                        "is re-checked before it counts, and no chunk counts twice.</p>"
+                        f"<div class=chunkrow>{shard_grid(cp)}<span class='muted small'><b>{pc:.1f}%</b> · {nd}/{len(cp['shards'])} chunks done"
+                        + (f" · {len(cp['claimed'])} sampled, not counted" if cp["claimed"] else "") + "</span></div>"
+                        f"<div class=legend><span><i class=sw style='background:{DONE}'></i>done</span><span><i class=sw style='background:{PART}'></i>partly done</span>"
+                        "<span><i class=sw style='background:var(--empty)'></i>open: take it</span>"
+                        + (f"<span><i class=sw style='background:{STATUS['warning']}'></i>! lead</span>" if cp["leads"] else "") + "</div>"
+                        + ("" if t["_done_by"] else f"<p><button class=copy data-copy='bin/olp shard {esc(t['id'])}'>copy command</button> "
+                           f"<code class=small>bin/olp shard {esc(t['id'])}</code> picks an open chunk at random (“shard” is the command's word for a chunk).</p>"))
+            else:
+                prog = f"<div class=bar small><span style='width:{pc:.3f}%'></span></div><span class='muted small'>{pc:.1f}% of {cp['size']:,} keys covered</span>"
         rel = []
         if need: rel.append("<b>Needs first:</b> " + ", ".join(link(i) for i in need))
         if after: rel.append("<b>Best after:</b> " + ", ".join(link(i) for i in after))
@@ -780,7 +794,7 @@ def tasks_section(st):
                  f"data-region='{esc(region_label(t['region']))}' data-text='{esc(text)}'><summary>"
                  f"<b class='stag s-{stt}'>{esc(STATES[stt].split(':')[0])}</b><span class=ttitle>{esc(t['title'])}</span>"
                  + "".join(f"<b class='tag f-{esc(f.replace(' ', '-').lower())}'>{esc(f)}</b>" for f in fs)
-                 + f"<span class='muted small'>{esc(region_label(t['region']))}</span></summary><div class=tbody>"
+                 + f"<span class='muted small'>{esc(region_label(t['region']))}</span>{rowpct}</summary><div class=tbody>"
                  f"<p>{codify(t.get('statement', ''))}</p>{prog}" + ("<p class=rel>" + "<br>".join(rel) + "</p>" if rel else "") + done_by
                  + ("" if t["_done_by"] else f"<button class=copy data-copy='{esc(agent_prompt(t))}'>copy agent prompt</button> ")
                  + f"<a class='muted small' href='t/{esc(t['id'])}/agent.txt'>instructions for agents</a> · <code class=small>{esc(t['id'])}</code></div></details>")
@@ -1152,7 +1166,7 @@ def section_page(st, s):
         t = next((t for t in st["tasks"] if t["id"] == key), None); cp = (t or {}).get("_campaign")
         H.append(f"<p class=campline><span class='badge t-shard'>▣ brute force</span> <b>{esc(t['title'] if t else fam_summary(rs[0]['family']))}</b>: "
                  f"{len(rs)} chunk{'s' if len(rs) != 1 else ''} verified" + (f", {100 * cp['covered'] / cp['size']:.1f}% of {cp['size']:,} keys covered" if cp else "")
-                 + f" · <a href='../../records/?section={k}&shards=1&q={esc(key)}'>list them</a> · <a href='../../#brute'>take a chunk</a></p>")
+                 + f" · <a href='../../records/?section={k}&shards=1&q={esc(key)}'>list them</a> · <a href='../../#tasks'>take a chunk</a></p>")
     rank = {"solved": 0, "lead": 1, "excluded": 2, "inconclusive": 3, "claimed": 4, "fact": 5, "reported": 6}
     plain.sort(key=lambda r: (rank.get(r["_tier"][0], 9), r.get("date", "")), reverse=False)
     CAP = 40
@@ -1287,7 +1301,7 @@ def contribute():
     ways = [
         ("No code · 5 minutes", "Bring an idea", "Something from the Discord, a paper, a hunch. Open an issue with the “Task proposal” "
          "template; once it is written down precisely it becomes a task anyone can run."),
-        ("One command · about 30 s", "Run a brute-force shard", "Copy a command from <a href=#brute>Brute force</a>, run it, open a "
+        ("One command · about 30 s", "Run a brute-force chunk", "Open a brute-force task in <a href=#tasks>Tasks</a>, copy its command, run it, open a "
          "pull request with the file it writes. CI replays it."),
         ("Your agent's tokens", "Join the search", "Give this to an agent that can run commands (Claude Code, Codex, …) on a "
          "machine with <code>git</code>, <code>python3</code> and <code>gh</code> signed in to your GitHub. It sets itself up "
@@ -1350,7 +1364,6 @@ def build(d):
     st = state(); c = st["corpus"]; os.makedirs(d, exist_ok=True)
     n_sol = sum(1 for s in st["segs"] if s["solved"]); runes_sol = sum(s["span"][1] - s["span"][0] for s in st["segs"] if s["solved"])
     tried = union_keys(st["ok"])
-    camps = [t for t in st["tasks"] if "_campaign" in t and "shard_size" in t]
     tiers = {}
     for r in st["ok"]: tiers[r["_tier"][0]] = tiers.get(r["_tier"][0], 0) + 1
     cells = st["cells"]
@@ -1376,7 +1389,7 @@ def build(d):
          f"<a class='tile tilelink' href='#tried'><b>{cells.get('excluded', 0)}</b><span>methods tried and failed →</span></a>"
          f"<a class='tile tilelink' href='#tasks'><b>{sum(1 for t in st['tasks'] if not t['_done_by'])}</b><span>open tasks →</span></a>"
          "</div>" + futhorc() + "</div></header>",
-         "<nav><div class=wrap><a href=#book>Book</a><a href=#tried>What was tried</a><a href=#brute>Brute force</a>"
+         "<nav><div class=wrap><a href=#book>Book</a><a href=#tried>What was tried</a>"
          "<a href=#verify>How we verify</a><a href=#tasks>Tasks</a><a href=#records>Records</a><a href=#library>Library</a><a href=#about>About Cicada</a>"
          "<a href='stats/'>Statistics</a><a href=#latest>Latest</a><a href=#ideas>Ideas</a><a href=#contribute class=cta>Contribute</a>" + GH + "</div></nav><main class=wrap>",
          # --- book
@@ -1401,26 +1414,7 @@ def build(d):
          + "</div>",
          "<div class=scroll>", st["tried_grouped_svg"], "</div>"
          "<details><summary>Every family, one row each</summary><div class=scroll>", st["tried_svg"], "</div></details></section>",
-         # --- brute force
-         "<section id=brute><h2>Brute force, in chunks anyone can take</h2><ul class=points>"
-         "<li>Some key spaces are too big for one run, so they are cut into chunks of about 25 seconds each.</li>"
-         "<li>Each small square is one chunk. Copy a row's command, run it, open a pull request: that takes one open chunk.</li>"
-         "<li>Every key in a chunk is re-checked before it counts, and no chunk is counted twice.</li></ul>"
-         f"<div class=legend><span><i class=sw style='background:{DONE}'></i>done</span><span><i class=sw style='background:{PART}'></i>partly done</span>"
-         "<span><i class=sw style='background:var(--empty)'></i>open: take it</span>"
-         + (f"<span><i class=sw style='background:{STATUS['warning']}'></i>! lead</span>" if any(t["_campaign"]["leads"] for t in camps) else "")
-         + "</div>"]
-    H.append("<div class=camps>")
-    for t in camps:
-        cp = t["_campaign"]; pct = 100 * cp["covered"] / cp["size"]; nd = cp["shards"].count("done")
-        H.append(f"<div class=camp><div><b>{esc(t['title'].replace(' (distributed)', ''))}</b><div class='muted small' title='family {cp['fid']}'>"
-                 f"{cp['size']:,} keys · {len(cp['shards'])} chunks</div></div>{shard_grid(cp)}"
-                 f"<div class=pct><b>{pct:.1f}%</b><span class='muted small'>{nd}/{len(cp['shards'])} chunks done</span>"
-                 + (f"<span class='badge t-lead'>! lead</span>" if cp["leads"] else "")
-                 + (f"<span class='muted small'>{len(cp['claimed'])} sampled, not counted</span>" if cp["claimed"] else "")
-                 + f"</div><button class=copy title='bin/olp shard {esc(t['id'])}' data-copy='bin/olp shard {esc(t['id'])}'>copy command</button></div>")
-    H.append("</div><p class='muted small'>The command, <code>bin/olp shard &lt;task&gt;</code>, picks an open chunk at random "
-             "(“shard” is the command's word for a chunk).</p></section>")
+         ]
     # --- verify
     H += ["<section id=verify><h2>How we check results</h2><p class=muted>Nobody can read the unsolved pages yet, so every "
           "claim passes four checks before the site states it:</p><ol class=ladder>"
