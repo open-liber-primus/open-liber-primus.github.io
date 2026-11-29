@@ -24,8 +24,8 @@
  },
  "shard_size": 28000,
  "statement": "All 29^4 = 707,281 keys, split into shards of 28,000 that anyone can take with `bin/olp shard`. Done when every shard is a verified record (or one is a lead).",
- "depends_on": [
+ "proposed_by": "olp-baseline",
+ "after": [
   "search-seg09-vigenere3"
- ],
- "proposed_by": "olp-baseline"
+ ]
 }

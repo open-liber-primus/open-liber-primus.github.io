@@ -642,29 +642,6 @@ def shard_grid(cp, cell=12, gap=3, cols=25):
     out.append("</svg>"); return "".join(out)
 
 
-def dep_matrix(st, cell=16):
-    ts = st["tasks"]; n = len(ts); lab = 240
-    W, H = lab + n * cell + 10, lab + n * cell + 10
-    out = [f'<svg class=matrix viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="Task dependency matrix">']
-    for i, t in enumerate(ts):
-        y = lab + i * cell
-        out.append(f'<text x="{lab - 6}" y="{y + cell - 3}" text-anchor="end" class="ml">{esc(t["id"])}</text>')
-        out.append(f'<text transform="translate({lab + i * cell + cell - 3},{lab - 6}) rotate(-90)" class="ml">{esc(t["id"])}</text>')
-        for j in range(n):
-            x = lab + j * cell
-            if j == i:
-                done = bool(t["_done_by"]); fill = STATUS["good"] if done else "var(--open)"
-                tip = f"{t['id']}: {t['title']} · {'DONE by ' + ', '.join(t['_done_by'][:3]) + ('…' if len(t['_done_by']) > 3 else '') if done else 'open'}"
-                out.append(f'<g><title>{esc(tip)}</title><rect x="{x + 1}" y="{y + 1}" width="{cell - 2}" height="{cell - 2}" rx="2" fill="{fill}"/>'
-                           + (f'<text x="{x + cell / 2}" y="{y + cell - 3}" text-anchor="middle" class="mi">✓</text>' if done else "") + "</g>")
-            elif j > i and t["id"] in ts[j].get("depends_on", []):
-                out.append(f'<g><title>{esc(ts[j]["id"] + " uses " + t["id"])}</title><rect x="{x + 3}" y="{y + 3}" width="{cell - 6}" height="{cell - 6}" rx="2" fill="{SEQ[3]}"/></g>')
-            elif j > i:
-                out.append(f'<rect x="{x + cell / 2 - 1}" y="{y + cell / 2 - 1}" width="2" height="2" fill="var(--grid)"/>')
-    out.append("</svg>")
-    return "".join(out)
-
-
 def badge(r): k, m, w = r["_tier"]; return f"<span class='badge t-{k}'>{m} {esc(w)}</span>"
 
 
@@ -678,6 +655,138 @@ GH = (f"<a class=gh href='https://github.com/{REPO}' title='The repository on Gi
       ".16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55"
       ".38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z'/></svg></a>")
 JOIN_PROMPT = f"Read {SITE}/join.txt and follow it to join the open-liber-primus search on the Liber Primus."
+
+
+FIELDS = {   # what kind of work a task is: shown as tags, with these descriptions; a task may add its own in "fields"
+    "Analysis": "measure the ciphertext: statistics, patterns, numbers",
+    "Cryptography": "try a whole family of keys or ciphers",
+    "Brute force": "a huge key space cut into chunks anyone can take",
+    "Solving": "decrypt a section: the goal itself",
+}
+STATES = {"ready": "ready: can start now", "progress": "in progress: some chunks done",
+          "waiting": "waiting: needs another task first", "done": "completed"}
+
+
+def task_fields(t):
+    f = {"measure": ["Analysis"], "search": ["Cryptography"], "solve": ["Solving"]}.get(t["kind"], [])
+    if "shard_size" in t: f = f + ["Brute force"]
+    return f + [x for x in t.get("fields", []) if x not in f]
+
+
+def task_state(t, st):
+    done = {x["id"] for x in st["tasks"] if x["_done_by"]}
+    if t["_done_by"]: return "done"
+    if any(d not in done for d in t.get("depends_on", [])): return "waiting"
+    cp = t.get("_campaign")
+    if cp and "shard_size" in t and 0 < cp["covered"] < cp["size"]: return "progress"
+    return "ready"
+
+
+def region_label(r):
+    if "segment" in r: return f"section {r['segment']}"
+    if "segments" in r: return f"sections {r['segments'][0]}–{r['segments'][1]}"
+    return json.dumps(r)
+
+
+def short_label(t):
+    """A few words for the map: the task's title without its region."""
+    x = re.sub(r",?\s*(segments?|sections?)\s*[\d–-]+(\s*\(distributed\))?$", "", t["title"]).strip()
+    return x if len(x) <= 26 else x[:24] + "…"
+
+
+def task_map(st):
+    """Every task, one row per region, one column per kind of work, so the whole plan fits on one screen. Arrows go from a
+    task to the tasks that build on it: solid = needed first (depends_on), dashed = suggested order (after)."""
+    ts = st["tasks"]; cols = ["Analysis", "Cryptography", "Brute force", "Solving"]
+    col = lambda t: 2 if "shard_size" in t else cols.index(task_fields(t)[0]) if task_fields(t)[0] in cols else 0
+    rows = sorted({R.canon(t["region"]) for t in ts}, key=lambda r: (0 if "segments" in json.loads(r) else 1, json.loads(r).get("segment", -1)))
+    cw, rh, lab, nw, nh = 190, 26, 110, 172, 20
+    pos, slot = {}, {}
+    for t in sorted(ts, key=lambda t: t["id"]):
+        i = rows.index(R.canon(t["region"])); j = col(t)
+        k = slot.get((i, j), 0); slot[(i, j)] = k + 1; pos[t["id"]] = (i, j, k)
+    height = [rh * max([slot.get((i, j), 1) for j in range(len(cols))]) for i in range(len(rows))]
+    top = [30 + sum(height[:i]) for i in range(len(rows))]
+    W = lab + cw * len(cols) + 10; H = 30 + sum(height) + 6
+    fill = {"done": STATUS["good"], "progress": PART, "ready": "var(--raised)", "waiting": "var(--empty)"}
+    out = [f'<svg class=taskmap viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="Task map: every task by section and kind of work">',
+           '<defs><marker id=arr viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8z" fill="var(--muted)"/></marker></defs>']
+    for j, c in enumerate(cols):
+        out.append(f'<text x="{lab + j * cw + nw / 2}" y="18" text-anchor="middle" class="ax">{esc(c)}</text>')
+    for i, r in enumerate(rows):
+        out.append(f'<text x="{lab - 10}" y="{top[i] + rh / 2 + 4}" text-anchor="end" class="ax">{esc(region_label(json.loads(r)))}</text>')
+        if i: out.append(f'<line x1="{lab - 100}" x2="{W - 10}" y1="{top[i] - 0.5}" y2="{top[i] - 0.5}" class=rowline />')
+    xy = lambda tid: (lab + pos[tid][1] * cw, top[pos[tid][0]] + pos[tid][2] * rh + (rh - nh) / 2)
+    ids = {t["id"] for t in ts}
+    for t in ts:
+        for d, soft in [(d, False) for d in t.get("depends_on", [])] + [(d, True) for d in t.get("after", [])]:
+            if d not in ids: continue
+            (x1, y1), (x2, y2) = xy(d), xy(t["id"])
+            far = pos[d][0] != pos[t["id"]][0]
+            if pos[d][1] == pos[t["id"]][1]: x1, x2 = x1 - nw + 4, x2 + 4          # same column: a short hook on the left
+            out.append(f'<line data-from="{esc(d)}" data-to="{esc(t["id"])}" x1="{x1 + nw}" y1="{y1 + nh / 2}" x2="{x2 - 2}" y2="{y2 + nh / 2}" '
+                       f'class="edge{" soft" if soft else ""}{" far" if far else ""}" marker-end="url(#arr)"/>')
+    for t in ts:
+        x, y = xy(t["id"]); stt = task_state(t, st)
+        ink = " dk" if stt in ("done",) else " inv" if stt == "progress" else ""
+        out.append(f'<a href="#task-{esc(t["id"])}" class=tnode data-id="{esc(t["id"])}"><g><title>{esc(t["title"])} · {esc(STATES[stt])}</title>'
+                   f'<rect x="{x}" y="{y}" width="{nw}" height="{nh}" rx="4" fill="{fill[stt]}" class="st-{stt}"/>'
+                   f'<text x="{x + 7}" y="{y + 14}" class="tl{ink}">{"✓ " if stt == "done" else ""}{esc(short_label(t))}</text></g></a>')
+    out.append("</svg>")
+    return "".join(out)
+
+
+def tasks_section(st):
+    ts = st["tasks"]; by_id = {t["id"]: t for t in ts}
+    unlocks = {}
+    for t in ts:
+        for d in t.get("depends_on", []) + t.get("after", []): unlocks.setdefault(d, []).append(t["id"])
+    fields = list(FIELDS) + sorted({f for t in ts for f in task_fields(t)} - set(FIELDS))
+    count = {k: sum(1 for t in ts if task_state(t, st) == k) for k in STATES}
+    opt = lambda vals: "".join(f"<option value='{esc(v)}'>{esc(l)}</option>" for v, l in vals)
+    H = ["<section id=tasks><h2>Tasks</h2><ul class=points>"
+         "<li>Jobs anyone can point an agent at. Each one ends in a record that the checker verifies.</li>"
+         "<li>Search, filter, or click a task to open it: what it is, what it needs, what it unlocks, the prompt to copy.</li>"
+         "<li>Not into ciphers? Analysis tasks are statistics, and <a href=#ideas>Ideas</a> takes any observation, no code needed.</li></ul>",
+         "<div class='toolbar tasktools'><input id=t-q type=search placeholder='Search tasks…' aria-label='Search tasks'>"
+         f"<select id=t-state aria-label=Status><option value=''>any status</option>{opt([(k, f'{v.split(':')[0]} ({count[k]})') for k, v in STATES.items()])}</select>"
+         f"<select id=t-field aria-label=Field><option value=''>any field</option>{opt([(f, f) for f in fields])}</select>"
+         f"<select id=t-group aria-label='Group by'>{opt([('', 'no grouping'), ('state', 'group by status'), ('field', 'group by field'), ('region', 'group by section')])}</select>"
+         "<div class=toggle id=t-mode><button class=on data-mode=list>List</button><button data-mode=cards>Cards</button></div>"
+         "<span id=t-count class='muted small'></span></div>",
+         "<div class=taglegend>" + "".join(f"<span><b class='tag f-{esc(f.replace(' ', '-').lower())}'>{esc(f)}</b> {esc(FIELDS.get(f, ''))}</span>" for f in fields if f in FIELDS)
+         + "".join(f"<span><b class='stag s-{k}'>{esc(v.split(':')[0])}</b>{esc(v.split(':', 1)[1]) if ':' in v else ''}</span>" for k, v in STATES.items()) + "</div>",
+         "<details class=mapbox open><summary>Map of all tasks</summary><div class=explain><b>This map shows every task:</b> one row per section, one column per "
+         "kind of work. An arrow points from a task to one that builds on it (solid: needed first; dashed: best done after). "
+         f"Colours: <i class=sw style='background:{STATUS['good']}'></i> completed, <i class=sw style='background:{PART}'></i> in progress, "
+         "<i class='sw ready'></i> ready, <i class=sw style='background:var(--empty)'></i> waiting. The filters above fade what they hide; click a task to open it.</div>"
+         "<div class=scroll>" + task_map(st) + "</div></details><div id=t-list class=list>"]
+    order = {"ready": 0, "progress": 1, "waiting": 2, "done": 3}
+    for t in sorted(ts, key=lambda t: (order[task_state(t, st)], "shard_size" not in t, t["kind"] == "solve", t["id"])):
+        stt = task_state(t, st); fs = task_fields(t)
+        need = t.get("depends_on", []); after = t.get("after", []); unl = unlocks.get(t["id"], [])
+        link = lambda i: f"<a href='#task-{esc(i)}' class=tlink>{esc(by_id[i]['title'] if i in by_id else i)}</a>" + (" ✓" if i in by_id and by_id[i]["_done_by"] else "")
+        prog = ""
+        if "_campaign" in t:
+            cp = t["_campaign"]; pc = 100 * cp["covered"] / cp["size"]
+            prog = f"<div class=bar small><span style='width:{pc:.3f}%'></span></div><span class='muted small'>{pc:.1f}% of {cp['size']:,} keys covered</span>"
+        rel = []
+        if need: rel.append("<b>Needs first:</b> " + ", ".join(link(i) for i in need))
+        if after: rel.append("<b>Best after:</b> " + ", ".join(link(i) for i in after))
+        if unl: rel.append("<b>Unlocks:</b> " + ", ".join(link(i) for i in unl))
+        done_by = (f"<p class='muted small'>Completed by {esc(', '.join(t['_done_by'][:4]) + (' …' if len(t['_done_by']) > 4 else ''))}.</p>" if t["_done_by"] else "")
+        text = " ".join([t["id"], t["title"], t.get("statement", ""), region_label(t["region"]), *fs, STATES[stt]]).lower()
+        H.append(f"<details class=task id='task-{esc(t['id'])}' data-id='{esc(t['id'])}' data-state={stt} data-field='{esc('|'.join(fs))}' "
+                 f"data-region='{esc(region_label(t['region']))}' data-text='{esc(text)}'><summary>"
+                 f"<b class='stag s-{stt}'>{esc(STATES[stt].split(':')[0])}</b><span class=ttitle>{esc(t['title'])}</span>"
+                 + "".join(f"<b class='tag f-{esc(f.replace(' ', '-').lower())}'>{esc(f)}</b>" for f in fs)
+                 + f"<span class='muted small'>{esc(region_label(t['region']))}</span></summary><div class=tbody>"
+                 f"<p>{codify(t.get('statement', ''))}</p>{prog}" + ("<p class=rel>" + "<br>".join(rel) + "</p>" if rel else "") + done_by
+                 + ("" if t["_done_by"] else f"<button class=copy data-copy='{esc(agent_prompt(t))}'>copy agent prompt</button> ")
+                 + f"<a class='muted small' href='t/{esc(t['id'])}/agent.txt'>instructions for agents</a> · <code class=small>{esc(t['id'])}</code></div></details>")
+    H.append("</div><p id=t-none class=muted hidden>No task matches. <a href=#ideas>Suggest one as an idea</a>, or "
+             f"<a href='https://github.com/{REPO}/issues/new?template=task-proposal.md'>propose a task</a>; tasks can be chunked and build on each other.</p></section>")
+    return "".join(H)
 
 
 def agent_prompt(t):
@@ -1322,29 +1431,7 @@ def build(d):
           "<p class=muted>Verify everything yourself, offline after the first fetch: <code>git clone … && bin/olp fetch && bin/olp check</code>. "
           "Every record's proof id is the sha256 of its claim.</p></section>"]
     # --- tasks
-    H.append("<section id=tasks><h2>Tasks</h2><p class=muted>Formal goals anyone can point an agent at. Ideas from the Discord "
-             "become tasks by pull request. In the matrix, tasks are in dependency order, so every dependency sits above the "
-             "diagonal: a blue mark in row <i>i</i>, column <i>j</i> means task <i>j</i> builds on task <i>i</i>; the diagonal is "
-             "each task's state (✓ done, grey open).</p>")
-    done = {t["id"] for t in st["tasks"] if t["_done_by"]}
-    ready = [t for t in st["tasks"] if t["id"] not in done and all(d in done for d in t.get("depends_on", []))]
-    waiting = [t for t in st["tasks"] if t["id"] not in done and t not in ready]
-    H.append(f"<h3>Ready now ({len(ready)})</h3><p class='muted small'>Open tasks whose prerequisites are all done. Each prompt points your agent at the task's own instructions (<code>t/&lt;task&gt;/agent.txt</code>) and the setup in <code>join.txt</code>, so it can start from nothing. No preference? Use the join prompt at the top: the agent picks a free job itself.</p><div class=cards>")
-    for t in ready:
-        extra = ""
-        if "_campaign" in t:
-            cp = t["_campaign"]; extra = f"<div class=bar small><span style='width:{100 * cp['covered'] / cp['size']:.3f}%'></span></div><span class='muted small'>{100 * cp['covered'] / cp['size']:.1f}% covered</span>"
-        H.append(f"<div class=card><div class=cardhead><span class='kind k-{esc(t['kind'])}'>{esc(t['kind'])}</span><code>{esc(t['id'])}</code></div>"
-                 f"<b>{esc(t['title'])}</b><p>{codify(t['statement'])}</p>{extra}"
-                 + f"<button class=copy data-copy='{esc(agent_prompt(t))}'>copy agent prompt</button></div>")
-    H.append(f"</div><details><summary>Waiting on other tasks ({len(waiting)})</summary><table><tr><th>task</th><th>what</th><th>waits for</th></tr>")
-    for t in waiting:
-        H.append(f"<tr><td><code>{esc(t['id'])}</code></td><td>{esc(t['title'])}</td><td>{esc(', '.join(d for d in t.get('depends_on', []) if d not in done))}</td></tr>")
-    H.append(f"</table></details><details><summary>Already tried and recorded ({len(done)})</summary><table><tr><th>task</th><th>what</th><th>recorded in</th></tr>")
-    for t in st["tasks"]:
-        if t["id"] in done: H.append(f"<tr><td><code>{esc(t['id'])}</code></td><td>{esc(t['title'])}</td><td>{esc(', '.join(t['_done_by'][:4]) + ('…' if len(t['_done_by']) > 4 else ''))}</td></tr>")
-    H.append("</table></details>")
-    H += ["<details><summary>Dependency matrix</summary><div class=scroll>", dep_matrix(st), "</div></details></section>"]
+    H.append(tasks_section(st))
     # --- records
     idx = record_index(st)
     H.append("<section id=records><h2>Records</h2><p class=muted>Every contribution is one JSON file in <code>records/</code>; the "

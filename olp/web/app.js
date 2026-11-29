@@ -330,4 +330,48 @@
     tg.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
     box.querySelectorAll(":scope > [data-view]").forEach(v => { v.hidden = v.dataset.view !== b.dataset.show; });
   }));
+
+  // Tasks: search, filter, group, list or cards; the map fades what the filters hide; a link to a task opens it.
+  const tl = document.getElementById("t-list");
+  if (tl) {
+    const items = [...tl.querySelectorAll("details.task")], q = $("#t-q"), fs = $("#t-state"), ff = $("#t-field"), fg = $("#t-group");
+    const label = { state: x => x.querySelector(".stag").textContent, field: x => x.dataset.field.split("|")[0], region: x => x.dataset.region };
+    const order = items.slice();
+    function apply() {
+      const words = q.value.toLowerCase().split(/\s+/).filter(Boolean); let n = 0;
+      tl.querySelectorAll("h4.tgroup").forEach(h => h.remove());
+      const shown = new Set();
+      for (const x of items) {
+        const ok = words.every(w => x.dataset.text.includes(w)) && (!fs.value || x.dataset.state === fs.value)
+          && (!ff.value || x.dataset.field.split("|").includes(ff.value));
+        x.hidden = !ok; if (ok) { n++; shown.add(x.dataset.id); }
+      }
+      let list = order.slice();
+      if (fg.value) {
+        const key = label[fg.value], groups = new Map();
+        for (const x of list) { const k = key(x); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); }
+        const keys = [...groups.keys()].sort((a, b) => fg.value === "region" ? (parseInt(a.replace(/\D+/, "")) || 0) - (parseInt(b.replace(/\D+/, "")) || 0) : 0);
+        list = [];
+        for (const k of keys) {
+          const vis = groups.get(k).filter(x => !x.hidden).length; if (!vis) { list.push(...groups.get(k)); continue; }
+          const h = document.createElement("h4"); h.className = "tgroup"; h.textContent = `${k} (${vis})`; list.push(h, ...groups.get(k));
+        }
+      }
+      list.forEach(x => tl.appendChild(x));
+      $("#t-count").textContent = `${n} of ${items.length} tasks`;
+      $("#t-none").hidden = n > 0;
+      document.querySelectorAll(".taskmap .tnode").forEach(a => a.classList.toggle("dim", !shown.has(a.dataset.id)));
+      document.querySelectorAll(".taskmap line[data-to]").forEach(l => l.classList.toggle("dim", !(shown.has(l.dataset.to) && shown.has(l.dataset.from))));
+    }
+    [q, fs, ff, fg].forEach(x => x.addEventListener("input", apply)); apply();
+    $("#t-mode").addEventListener("click", e => {
+      const b = e.target.closest("button[data-mode]"); if (!b) return;
+      $("#t-mode").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+      tl.className = b.dataset.mode; items.forEach(x => { x.open = b.dataset.mode === "cards"; });
+    });
+    const open = () => { const m = /^#task-(.+)$/.exec(location.hash); const x = m && document.getElementById("task-" + decodeURIComponent(m[1]));
+      if (x) { if (x.hidden) { q.value = ""; fs.value = ""; ff.value = ""; apply(); } x.open = true; x.scrollIntoView({ block: "center" }); } };
+    window.addEventListener("hashchange", open); open();
+  }
 })();
+

@@ -1,5 +1,6 @@
 """Tasks: formal goals anyone (or any agent) can be pointed at. A task is data in tasks/<id>.json:
-  id, title, kind ("solve" | "search" | "measure"), region, statement (plain words), depends_on [task ids],
+  id, title, kind ("solve" | "search" | "measure"), region, statement (plain words), depends_on [task ids: needed first,
+  the task waits for them], optional after [task ids: best done after, never blocks], optional fields [extra tags, e.g. "Visual"],
   proposed_by, and for search a fixed family, for measure a statistic + params (+ optional null {shuffles, tail}).
 A task is DONE when a record passes `olp check` and matches it:
   solve   -> a VERIFIED solution on the same region
