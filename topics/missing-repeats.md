@@ -14,7 +14,9 @@ related: autokey, repeating-key, number-streams, alberti-cipher
 
 [figure:fact:neighbours-only]
 
-Others measured the same, independently:
+Solvers have known this for years; the community wiki has said so since 2022, and recent work measures the same:
+
+[quote:wiki-doublets]
 
 [quote:aldegonde-doublets]
 

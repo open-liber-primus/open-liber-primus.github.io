@@ -28,7 +28,7 @@ STYLE = ("<style>.pub text{font-family:Helvetica,Arial,sans-serif;fill:#1a1a1a}.
          f".pub .floor{{stroke:{VERM};stroke-width:2.2}}.pub .ref{{stroke:{GREY};stroke-width:1.2;stroke-dasharray:5 3}}"
          f".pub .refE{{stroke:{ORANGE};stroke-width:1.4;stroke-dasharray:5 3}}.pub .line{{fill:none;stroke:{BLUE};stroke-width:1.2}}"
          f".pub .pt{{fill:{BLUE}}}.pub .hl{{fill:{VERM}}}.pub .bar{{fill:#a6a6a6}}.pub .barH{{fill:{BLUE}}}"
-         f".pub .vout{{fill:{BLUE}}}.pub .vin{{fill:{GREEN}}}.pub .vn{{fill:#6b6b6b;font-weight:400}}.pub g.c:hover .hov{{fill:rgba(0,0,0,.04)}}</style>")
+         f".pub .vout{{fill:#1a1a1a}}.pub .vin{{fill:#1a1a1a;font-weight:400}}.pub .vn{{fill:#5f5f5f;font-weight:400}}.pub g.c:hover .hov{{fill:rgba(0,0,0,.04)}}</style>")
 
 
 def esc(s): return html.escape(str(s), quote=True)
@@ -214,23 +214,30 @@ def kind_figure(kind_id, records):
         ck = ("kind", r["id"])
         if ck not in _CACHE: _CACHE[ck] = CT.run(r, keep=True)
         sims = _CACHE[ck]["sims"]; ok = r["outcome"] != "excluded"
-        beyond = sum(1 for s in sims if (s > r["value"] if r["tail"] == "low" else s < r["value"]))
+        beyond = sum(1 for s in sims if (s <= r["value"] if r["tail"] == "low" else s >= r["value"]))    # as extreme as the real text
         verdict = ("fits" if ok else "ruled out") if k not in CONTROLS else (("fits ✓" if ok else "FAILED") if k in ctrl_ok else ("fits" if ok else "n/a"))
         cols.append({"label": f"section {k}" if len(UNSOLVED) < 5 else str(k), "box": tuple(_q(sims, q) for q in (0.01, 0.25, 0.5, 0.75, 0.99)),
-                     "value": r["value"], "ok": ok, "control": k in CONTROLS, "verdict": verdict,
+                     "value": r["value"], "ok": ok, "control": k in CONTROLS, "verdict": verdict, "beyond": beyond, "tail": r["tail"],
                      "tip": f"section {k}{' (solved: a control)' if k in CONTROLS else ''}: this text {r['value']:g}; {beyond} of {r['draws']} simulated ciphers "
-                            f"of this kind are {'above' if r['tail'] == 'low' else 'below'} it · {'consistent' if ok else 'ruled out'}"})
+                            f"of this kind are as {'low' if r['tail'] == 'low' else 'high'} or {'lower' if r['tail'] == 'low' else 'higher'} · {'fits' if ok else 'ruled out'}"})
     name = {"periodic_ioc": "IoC at the best key length", "ioc": "index of coincidence", "doublets": "repeated neighbours (count)",
             "lag_z": "repeats at the key's periods (z)"}.get(cl["statistic"], cl["statistic"])
     draws = next((q["draws"] for q in recs.values()), 199)
-    un = [c for c in cols if not c["control"]]; nout = sum(1 for c in un if not c["ok"])
-    direction = {"periodic_ioc": "less uneven", "ioc": "less uneven", "doublets": "far fewer repeated neighbours", "lag_z": "no excess repeats"}.get(cl["statistic"], "different")
-    title = f"{cl['name']}: ruled out on {nout} of {len(un)} unsolved sections"
+    un = [c for c in cols if not c["control"]]; out = [c for c in un if not c["ok"]]; nout = len(out)
+    side = "lower" if all(c["tail"] == "low" for c in cols) else "higher"
     used = sorted(ctrl_ok & {c for c in CONTROLS if c in recs})
-    sub = (f"Each real section shows {direction} than all {draws} simulated ciphers" if nout == len(un) else
-           f"Where ruled out, the real section shows {direction} than 99% of {draws} simulated ciphers")
+    if nout == 0:
+        title = f"{cl['name']}: not ruled out by this test"
+        sub = f"On every unsolved section the real value lies within what {draws} simulated ciphers give"
+    else:
+        title = f"{cl['name']}: ruled out on {'all ' + str(len(un)) if nout == len(un) else f'{nout} of {len(un)}'} unsolved sections"
+        worst = max(c["beyond"] for c in out)
+        sub = (f"{'Each' if nout == len(un) else 'Where ruled out, the'} real section's {name} is {side} than "
+               + (f"in all {draws}" if worst == 0 else f"in at least {draws - worst} of {draws}") + " simulated ciphers")
+        sub = sub.replace(f"section's {name}", "section's " + {"doublets": "count of repeated neighbours", "lag_z": "repeat score at the key's periods"}.get(cl["statistic"], name))
     svg = strip(cols, name, "section", title, sub, zero=cl["statistic"] == "doublets",
-                legend=[(SYM_BOX, f"{draws} simulated ciphers (box 25–75%, whiskers 1–99%)"), (SYM_OUT, "real: ruled out"), (SYM_IN, "real: fits")])
+                legend=[(SYM_BOX, f"{draws} simulated ciphers (box 25–75%, whiskers 1–99%)")] + ([(SYM_OUT, "real: ruled out")] if any(not c["ok"] for c in cols) else [])
+                       + ([(SYM_IN, "real: fits")] if any(c["ok"] for c in cols) else []))
     cap = (f"{esc(cl['plain'])} For each section, {draws} such ciphers are drawn at random and applied to English of the section's length; "
            "the box plot shows what they give, the marker shows the real section. The kind is ruled out where the real value lies beyond 99% "
            "of the simulations (p ≤ 0.01). Shaded: solved sections. "
@@ -335,11 +342,14 @@ def fact_figure(fact_id, records):
                          "tip": f"{lab}: this text {q['value']:g}; random runes {ref['random'][1]:.4g} to {ref['random'][2]:.4g}"})
         eng = stat_reference(r["statistic"], r["params"], n)["english"]
         label = {"ioc": "index of coincidence", "entropy": "entropy (bits)", "adjacent_mi": "mutual information (bits)"}[r["statistic"]]
-        return (strip(cols, label, "measurement", {"adjacent_mi": "Neighbouring runes carry no information about each other"}.get(r["statistic"], "Like random runes"),
-                      f"Every value is inside the random range; English would be about {eng:.2g}" if eng is not None else "",
-                      refs=[(eng, "English", "refE")] if eng is not None and r["statistic"] != "entropy" else (),
-                      legend=[(SYM_OUT, "the unsolved pages"), ('<line x1="5" x2="5" y1="-6" y2="6" class="ci"/>', "random runes, 95%"), (SYM_ENG, "English")]),
-                "Markers: the unsolved pages. Bars: the middle 95% of random rune sequences of the same length. Dashed: English.")
+        outside = [c["label"] for c in cols if c["verdict"] == "unlike random"]
+        title = ("Like random runes: " + ("every value inside the random range" if len(cols) > 1 else "inside the random range") if not outside
+                 else f"Unlike random runes at {', '.join(outside)}; like random elsewhere")
+        return (strip(cols, label, "measurement", title, f"English would be about {eng:.2g}, far above this scale" if eng is not None else "",
+                      legend=[(SYM_OUT, "the unsolved pages"), ('<line x1="5" x2="5" y1="-6" y2="6" class="ci"/>', "random runes, 95%")]),
+                "Markers: the unsolved pages. Bars: the middle 95% of random rune sequences of the same length."
+                + (" The missing repeats (see the repeated-neighbours figure) are too few to move mutual information outside the random range."
+                   if r["statistic"] == "adjacent_mi" else ""))
     raise ValueError(f"no figure for fact {fact_id}")
 
 

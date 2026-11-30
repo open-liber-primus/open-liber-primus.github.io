@@ -390,6 +390,16 @@ class Topics(unittest.TestCase):
                                          lambda u: "x doublets are\n suppressed y" if u == "https://raw.githubusercontent.com/a/b/c/d.md" else ""), "FOUND")
         self.assertEqual(TP.check_source({"url": "https://example.org/x", "quote": "not there"}, lambda u: "something else"), "MISSING")
         self.assertEqual(TP.check_source({"where": "check cicada discord, solving cicada section", "quote": "q"}), "MANUAL")
+        api = "https://w.fandom.com/api.php?action=parse&oldid=7&prop=wikitext&format=json"
+        self.assertEqual(TP.check_source({"url": "https://w.fandom.com/wiki/Some_Page?oldid=7", "quote": "fewer doublets"},
+                                         lambda u: json.dumps({"parse": {"wikitext": {"*": "x Fewer  doublets y"}}}) if u == api else ""), "FOUND")
+        facts = {f["id"] for f in json.load(open(os.path.join(R.ROOT, "olp", "data", "facts.json"), encoding="utf-8"))["facts"]}
+        ok_ids = facts | {t["id"] for t in TP.load()}
+        for s in TP.sources().values(): self.assertEqual(TP.source_problems(s, ok_ids), [], s["id"])
+        disc = {"id": "x", "by": "someone", "quote": "q", "date": "2019-01-02", "supports": ["few-doublets"], "where": TP.DISCORD}
+        self.assertEqual(TP.source_problems(disc, ok_ids), [])
+        self.assertIn("Discord", TP.attribution(disc))
+        self.assertTrue(TP.source_problems({**disc, "url": "https://x"}, ok_ids))
         bare = {**ts[0], "status": "ruled out", "body": "No evidence here."}                      # a closed topic must show its evidence
         self.assertTrue(any("needs at least one figure" in x for x in TP.problems(bare, ids, tasks, kinds, facts, tids, closing)))
         html_ = TP.render("## H\n- a **b** [record:x]\n\nsee `c` <script>", lambda k, r: f"<a>{k}:{r}</a>")

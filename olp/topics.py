@@ -27,9 +27,34 @@ FIGURE = re.compile(r"^\[figure:(kind|analysis|fact):([A-Za-z0-9._#-]+)\]$")
 QUOTE = re.compile(r"^\[quote:([A-Za-z0-9._-]+)\]$")
 
 
+def _sources_file(): return json.load(open(os.path.join(ROOT, "olp", "data", "sources.json"), encoding="utf-8"))
+
+
 def sources():
     """Quotes from other people that support a claim: olp/data/sources.json."""
-    return {s["id"]: s for s in json.load(open(os.path.join(ROOT, "olp", "data", "sources.json"), encoding="utf-8"))["sources"]}
+    return {s["id"]: s for s in _sources_file()["sources"]}
+
+
+DISCORD = "check cicada discord, solving cicada section"
+
+
+def source_problems(s, supportable):
+    """Reasons a quote entry is malformed ([] if fine). supportable: fact and topic ids it may support."""
+    bad = [f"missing {k}" for k in ("id", "by", "quote", "date", "supports") if not s.get(k)]
+    if bool(s.get("url")) == bool(s.get("where")): bad.append('give exactly one of "url" (a web page) or "where" (e.g. a Discord post)')
+    if s.get("where") and s["where"] != DISCORD: bad.append(f'"where" must be {DISCORD!r}')
+    if s.get("date") and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", s["date"]): bad.append("date must be YYYY-MM-DD")
+    bad += [f"supports {x!r}, which is no fact or topic" for x in s.get("supports", []) if x not in supportable]
+    return bad
+
+
+def attribution(s, esc=html.escape):
+    """Who, where and when, as HTML; 'independently' only when the source is dated before this project began."""
+    start = _sources_file().get("project_start", "")
+    who = (f"<a href='{esc(s['url'])}' rel=noopener>{esc(s['by'])}</a>" if s.get("url")
+           else f"{esc(s['by'])} on Discord{' #' + esc(s['channel']) if s.get('channel') else ''} ({esc(s['where'])})")
+    when = esc(s.get("date", ""))
+    return who + (f", {when} (independent: before this project began)" if when and when < start else f", {when}")
 
 
 def _norm(t):
@@ -43,7 +68,10 @@ def check_source(s, fetch=None):
     try:
         import urllib.request
         url = re.sub(r"https://github.com/([^/]+/[^/]+)/blob/", r"https://raw.githubusercontent.com/\1/", s["url"])   # the file, not the page
+        wiki = re.match(r"(https://[a-z0-9-]+\.fandom\.com)/wiki/[^?#]+\?oldid=(\d+)$", url)                        # a pinned wiki revision:
+        if wiki: url = f"{wiki.group(1)}/api.php?action=parse&oldid={wiki.group(2)}&prop=wikitext&format=json"   # its source text
         text = fetch(url) if fetch else urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "olp-sources"}), timeout=30).read().decode("utf-8", "replace")
+        if wiki: text = json.loads(text)["parse"]["wikitext"]["*"]
     except Exception: return "UNREACHABLE"
     return "FOUND" if _norm(s["quote"]) in _norm(text) else "MISSING"
 CLOSED = ("ruled out", "partly ruled out")

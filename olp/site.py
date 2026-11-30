@@ -790,8 +790,8 @@ def facts_page(st):
         H.append(f"<section class=fact id='{esc(f['id'])}'><h2>{esc(f['title'])}</h2><p>{_issue_links(plain)}"
                  + (f" <span class=factnum>{esc(_short(head))}</span>" if head else "") + f"</p>"
                  f"<p class=so>→ {_issue_links(f['implies'])}</p>"
-                 + "".join(f"<p class='alsofound small'>Found independently by <a href='{esc(s_['url'])}' rel=noopener>{esc(s_['by'])}</a>: “{esc(s_['quote'])}”</p>"
-                           for s_ in SRC if f['id'] in s_.get('supports', []) and s_.get('url'))
+                 + "".join(f"<p class='alsofound small'>“{esc(s_['quote'])}” — {TP.attribution(s_, esc)}</p>"
+                           for s_ in SRC if f['id'] in s_.get('supports', []))
                  + f"<details class=recs><summary>{len(rs)} record{'s' if len(rs) != 1 else ''}</summary><ul class=factnums>"
                  + "".join(f"<li>{_value_line(r)} <span class='muted small'>· <a href='{gh_file(r['_file'])}'>{esc(r['id'])}</a> · "
                            f"<code>bin/olp check {esc(r['_file'])}</code></span></li>" for r in rs)
@@ -837,9 +837,9 @@ def topic_pages(st):
     ts = TP.load(); by = {r["id"]: r for r in st["ok"]}; tasks = {t["id"]: t for t in st["tasks"]}
     SRC = TP.sources()
     def quote_block(qid):
-        s_ = SRC[qid]; where = (f"<a href='{esc(s_['url'])}' rel=noopener>{esc(s_['by'])}</a>" if s_.get("url") else f"{esc(s_['by'])} ({esc(s_.get('where', ''))})")
-        return (f"<blockquote class=src><p>“{esc(s_['quote'])}”</p><p class=qby>— {where}, found independently · "
-                f"check it: <code>bin/olp sources --check</code></p></blockquote>")
+        s_ = SRC[qid]
+        return (f"<blockquote class=src><p>“{esc(s_['quote'])}”</p><p class=qby>— {TP.attribution(s_, esc)} · "
+                + ("check it: <code>bin/olp sources --check</code>" if s_.get("url") else "checked by hand") + "</p></blockquote>")
     KIND_NAMES = {c["id"]: c["name"] for c in json.load(open(os.path.join(R.ROOT, "olp", "data", "classes.json"), encoding="utf-8"))["classes"]}
     FACT_NAMES = {f["id"]: f["title"] for f in json.load(open(os.path.join(R.ROOT, "olp", "data", "facts.json"), encoding="utf-8"))["facts"]}
     ANALYSIS_NAMES = {"independent-key": "proof: no key independent of the plaintext", "closing": "what closes a branch", "open": "what is still open"}
@@ -1409,9 +1409,9 @@ RULES
    f. A READY TASK: bin/olp next (measurements first; slices of large key searches last, several of one task in one pull
       request).
 
-   h. VERIFY QUOTES: bin/olp sources --check confirms every quote on the site is really at its link. Report any MISSING.
+   g. VERIFY QUOTES: bin/olp sources --check confirms every quote on the site is really at its link. Report any MISSING.
       To add one (someone else's published words supporting a claim), see AGENTS.md, "Quote".
-   g. AN ANALYSIS: an argument that closes a whole branch (like the bound on {SITE}/analyses/). It goes in olp/analyses.py
+   h. AN ANALYSIS: an argument that closes a whole branch (like the bound on {SITE}/analyses/). It goes in olp/analyses.py
       as code: the argument in plain words, the computation from pinned data and records, an ATTACK (simulations that
       try to break it on text where the answer is known) and controls (solved sections it must leave open), with a
       test. A person reads the argument before it is merged. If your attack breaks it, say so: that is a result.

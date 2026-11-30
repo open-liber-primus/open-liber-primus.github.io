@@ -155,11 +155,14 @@ def main(argv):
         return 0
     if cmd == "sources":
         from . import topics as TP
+        import json as _j
+        facts = {f["id"] for f in _j.load(open(os.path.join(R.ROOT, "olp", "data", "facts.json"), encoding="utf-8"))["facts"]}
         bad = 0
         for i, s_ in TP.sources().items():
+            for pr in TP.source_problems(s_, facts | {t["id"] for t in TP.load()}): bad += 1; print(f"BAD         {i}: {pr}")
             st_ = TP.check_source(s_) if "--check" in args else "-"
             bad += st_ in ("MISSING", "UNREACHABLE")
-            print(f"{st_:11s} {i}: {s_['by']}: \"{s_['quote'][:90]}\"  {s_.get('url') or s_.get('where')}")
+            print(f"{st_:11s} {i}: {s_['by']}, {s_.get('date')}: \"{s_['quote'][:90]}\"  {s_.get('url') or s_.get('where')}")
         return 1 if bad else 0
     if cmd in ("topics", "topic"):
         import json as _j
@@ -181,6 +184,10 @@ def main(argv):
             for rid in TP.cited_records(t):
                 res = R.check(by[rid]); bad += res["status"] == "rejected"
                 print(f"{res['status'].upper():13s} {rid}")
+            src = TP.sources()
+            for q in [TP.QUOTE.match(l.strip()).group(1) for l in t["body"].splitlines() if TP.QUOTE.match(l.strip())]:
+                st_ = TP.check_source(src[q]); bad += st_ in ("MISSING", "UNREACHABLE")
+                print(f"{st_:13s} quote {q}")
         return 1 if bad else 0
     if cmd == "analysis":
         from . import analyses as A

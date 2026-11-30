@@ -76,9 +76,10 @@ Don't repeat a family that is already verified on the same region; extend it (lo
    <id> --check` re-runs the records it cites. A person merges topic reports. Checking a topic (re-running it and
    reading whether its conclusions follow) is as useful as writing one: report problems in an issue.
 3f. **Quote** (`olp/data/sources.json`): someone else's published words that support a claim here, exactly as written,
-   with who, the link (pinned to a commit where possible) and which fact or topic it supports. `bin/olp sources
-   --check` fetches every link and confirms each quote is there. A Discord message has no link: give
-   `"where": "check cicada discord, solving cicada section"`, the date and channel; it is checked by hand (MANUAL).
+   with `by`, `date` (YYYY-MM-DD of the post or pinned commit), `url` (pinned to a commit where possible) and
+   `supports` (fact or topic ids). `bin/olp sources --check` fetches every link and confirms each quote is there. A
+   Discord message has no link: give `"where": "check cicada discord, solving cicada section"` instead of `url`
+   (and `"channel"` if known); it is checked by hand (MANUAL).
    Never paraphrase inside a quote; a quote that does not match its source is removed.
 4. **Report**: an experiment the library cannot replay yet (another cipher, a custom statistic, a run on other
    tools, an old dead end), as it was run, in `records/reports/<id>.json`:
