@@ -406,6 +406,25 @@ def last_submissions(limit=None):
     return out
 
 
+def commit_log():
+    """Every commit on main's first-parent line (each merged pull request is one): time, subject, author, pull request
+    number if any and the record files it added. For the commits-per-day chart."""
+    import subprocess
+    try:
+        log = subprocess.run(["git", "-C", R.ROOT, "log", "--first-parent", "--name-status", "--format=%x1e%cI%x1f%an%x1f%s", "HEAD"],
+                             capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.SubprocessError): return []
+    out = []
+    for chunk in log.split("\x1e")[1:]:
+        head, _, files = chunk.partition("\n")
+        d, an, subj = (head.split("\x1f") + ["", "", ""])[:3]
+        m = re.search(r"\(#(\d+)\)$", subj) or re.match(r"Merge pull request #(\d+)", subj)
+        recs = [os.path.splitext(os.path.basename(l.split("\t")[-1]))[0] for l in files.splitlines()
+                if l.startswith("A\t") and l.split("\t")[-1].startswith("records/")]
+        out.append({"time": d, "pr": int(m.group(1)) if m else None, "title": re.sub(r"\s*\(#\d+\)$", "", subj)[:140],
+                    "author": an, "records": recs})
+    return out
+
 def last_commit():
     """Time of the latest commit on main (what the site was built from) in UTC, e.g. 2026-11-30 10:42 UTC; now if git
     is unavailable."""
@@ -443,13 +462,13 @@ def new_tasks(days=7, batch_hours=24):
 def submissions_section():
     subs = sorted(last_submissions(), key=lambda x: -x["pr"])[:12]
     H = ["<section id=latest><h2>Last submissions</h2><p class=muted>Every pull request merged into the record. "
-         "Each point is a pull request (by number); its height is the number of records it added. Recent shows the last 10, "
-         "All every one; drag to move along, click a point for details and the link to GitHub. A pull request that solves a "
-         "section is drawn as a green star: a breakthrough. "
+         "The chart counts commits to main (each merged pull request is one): per day (UTC) over the last 30 days, or per "
+         "year for all of it. Point at a bar for its count; click it for that day's commits and their links. A bar that "
+         "includes a verified solution is green: a breakthrough. "
          "The latest are listed below. "
          f"<a href='https://github.com/{REPO}/pulls?q=is%3Apr+is%3Amerged'>All merged pull requests on GitHub →</a></p>"
-         "<div class=tlbar><button class='copy tlbtn on' id=tl-recent>Recent</button><button class='copy tlbtn' id=tl-all>All</button>"
-         "<span id=tl-info class='muted small'></span></div><div id=timeline class=timeline tabindex=0 aria-label='Timeline of merged pull requests'></div>"]
+         "<div class=tlbar><button class='copy tlbtn on' id=tl-recent>Recent (per day)</button><button class='copy tlbtn' id=tl-all>All (per year)</button>"
+         "<span id=tl-info class='muted small'></span></div><div id=timeline class=timeline tabindex=0 aria-label='Commits to main per day or per year'></div>"]
     if not subs: return "".join(H) + "<p class=muted>None yet.</p></section>"
     H.append("<div class='scroll box'><table class=subs><tr><th>date</th><th>pull request</th><th>by</th><th>records added</th></tr>")
     for x in subs:
@@ -1580,7 +1599,10 @@ def build(d):
     solved_by = {x["id"]: x["sections"] for x in idx if x["result"] == "solved"}    # verified solutions only
     subs = last_submissions()
     for x in subs: x["solved"] = sorted({k for r in x["records"] if r in solved_by for k in solved_by[r]})   # a breakthrough
-    json.dump({"repo": REPO, "submissions": subs}, open(os.path.join(d, "submissions.json"), "w", encoding="utf-8"),
+    commits = commit_log()
+    for x in commits:                                     # a breakthrough comes in a pull request; the seed commit is not one
+        x["solved"] = sorted({k for r in x.pop("records") if r in solved_by for k in solved_by[r]}) if x["pr"] else []
+    json.dump({"repo": REPO, "submissions": subs, "commits": commits}, open(os.path.join(d, "submissions.json"), "w", encoding="utf-8"),
               separators=(",", ":"), ensure_ascii=False)
     rd = os.path.join(d, "records"); os.makedirs(os.path.join(rd, "s"), exist_ok=True)
     def dump(obj, path): json.dump(obj, open(path, "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)

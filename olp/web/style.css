@@ -267,3 +267,6 @@ details.note>summary{cursor:pointer;color:var(--accent2);font-size:13px}details.
 @media (max-width:900px){.pagepair{grid-template-columns:1fr}}
 .pimg{margin:0;position:sticky;top:4rem}.pimg img{width:100%;height:auto;border-radius:4px;background:#fff;display:block}
 .pimg figcaption{margin-top:.4rem}
+.timeline{cursor:default;overflow:hidden;height:190px}.tlsvg .cfill{fill:#6aabf1}.tlsvg .cfill.bt{fill:#0aac23}
+.tlsvg .cbar{cursor:pointer;outline:none}.tlsvg .cbar:hover .cfill,.tlsvg .cbar:focus .cfill{fill:var(--accent)}
+.tlclist{display:flex;flex-direction:column;gap:.15rem;margin:.4rem 0;max-height:220px;overflow:auto}

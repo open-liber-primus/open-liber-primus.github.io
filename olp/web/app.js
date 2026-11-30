@@ -207,95 +207,91 @@
     apply();
   })();
 
-  // Timeline of merged pull requests (front page): x = pull request number, height = records it added.
-  // Recent fits the last 10 (the latest at the right edge), All fits every one; drag to move; click a point for details.
+  // Commits to main (front page): x = time, y = commits. Recent: one bar per UTC day, last 30 days; All: one bar per year.
+  // Point at a bar for its count; click it for that period's commits and links. A period with a verified solution is green.
   if ($("#timeline")) (async () => {
     const box = $("#timeline"), info = $("#tl-info");
     let data;
-    try { data = await (await fetch("submissions.json")).json(); } catch (e) { info.textContent = "Timeline needs http (not a file)."; return; }
-    const subs = data.submissions.map(x => ({ ...x, t: Date.parse(x.time) })).sort((a, b) => a.pr - b.pr);
-    if (!subs.length) { info.textContent = "No submissions yet."; return; }
-    const lo = subs[0].pr - 0.5, hi = subs[subs.length - 1].pr + 0.5, maxR = Math.max(1, ...subs.map(s => s.records.length));
-    const BT = maxR * 1.7;                                                 // breakthroughs (a section solved) sit above everything
-    let pxPerPr = 40;
-    const inner = el("div", "tlinner"); box.append(inner);
-    const PL = 46, PB = 30, PT = 14;                                       // left gutter (y axis), bottom (x axis), top
+    try { data = await (await fetch("submissions.json")).json(); } catch (e) { info.textContent = "The chart needs http (not a file)."; return; }
+    const commits = (data.commits || []).map(c => ({ ...c, t: new Date(c.time) })).sort((a, b) => a.t - b.t);
+    if (!commits.length) { info.textContent = "No commits yet."; return; }
     const svgNS = "http://www.w3.org/2000/svg";
     const S = (tag, attrs, text) => { const e = document.createElementNS(svgNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
-    let moved = false, tip = null;
+    const day = d => d.toISOString().slice(0, 10), MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    let tip = null, mode = "recent";
     function closePop() { if (tip) { tip.remove(); tip = null; } }
-    function pop(s, node) {
-      closePop(); tip = el("div", "tlpop"); tip.setAttribute("role", "dialog");
-      const head = el("div", "tlpophead"); head.append(el("b", null, `#${s.pr} ${s.title}`));
-      const x = el("button", "tlclose", "×"); x.setAttribute("aria-label", "close"); x.onclick = closePop; head.append(x);
-      if ((s.solved || []).length) tip.append(el("div", "tlbtnote", `★ Breakthrough: section ${s.solved.join(", ")} solved (verified)`));
-      tip.append(head, el("div", "muted small", `by ${s.author} · merged ${new Date(s.t).toISOString().slice(0, 16).replace("T", " ")} UTC`));
-      if (s.records.length) {
-        const ul = el("div", "tlrecs"); ul.append(el("span", "muted small", s.records.length > 1 ? "records added:" : "record added:"));
-        for (const r of s.records.slice(0, 6)) { const l = el("a", null, r); l.href = `records/?shards=1&q=${encodeURIComponent(r)}`; ul.append(l); }
-        if (s.records.length > 6) ul.append(el("span", "muted small", `and ${s.records.length - 6} more`));
-        tip.append(ul);
+    function bins() {
+      if (mode === "all") {
+        const y0 = commits[0].t.getUTCFullYear(), y1 = new Date().getUTCFullYear(), out = [];
+        for (let y = y0; y <= y1; y++) out.push({ key: String(y), label: String(y), title: String(y), since: `${y}-01-01`, until: `${y + 1}-01-01`, c: commits.filter(c => c.t.getUTCFullYear() === y) });
+        return out;
       }
-      const gh = el("a", "tlgh", "View on GitHub ↗"); gh.href = `https://github.com/${data.repo}/pull/${s.pr}`; gh.target = "_blank"; gh.rel = "noopener";
+      const end = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate())), out = [];
+      for (let i = 29; i >= 0; i--) {
+        const d = new Date(end - i * 864e5), k = day(d), n = new Date(+d + 864e5);
+        out.push({ key: k, label: `${MON[d.getUTCMonth()]} ${d.getUTCDate()}`, title: `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()} (UTC)`, since: k, until: day(n), c: commits.filter(c => day(c.t) === k) });
+      }
+      return out;
+    }
+    function pop(b, node) {
+      closePop(); tip = el("div", "tlpop"); tip.setAttribute("role", "dialog");
+      const head = el("div", "tlpophead"); head.append(el("b", null, `${b.title}: ${b.c.length} commit${b.c.length === 1 ? "" : "s"}`));
+      const x = el("button", "tlclose", "×"); x.setAttribute("aria-label", "close"); x.onclick = closePop; head.append(x); tip.append(head);
+      const solved = [...new Set(b.c.flatMap(c => c.solved || []))];
+      if (solved.length) tip.append(el("div", "tlbtnote", `★ Breakthrough: section ${solved.join(", ")} solved (verified)`));
+      const ul = el("div", "tlclist");
+      for (const c of b.c.slice().reverse().slice(0, 8)) {
+        const row = el("div", "small"); row.append(el("span", "muted", c.time.slice(11, 16) + " "));
+        if (c.pr) { const a = el("a", null, `#${c.pr}`); a.href = `https://github.com/${data.repo}/pull/${c.pr}`; a.target = "_blank"; a.rel = "noopener"; row.append(a, " "); }
+        row.append(c.title); ul.append(row);
+      }
+      if (b.c.length > 8) ul.append(el("div", "muted small", `and ${b.c.length - 8} more`));
+      tip.append(ul);
+      const gh = el("a", "tlgh", "All of them on GitHub ↗"); gh.href = `https://github.com/${data.repo}/commits/main?since=${b.since}&until=${b.until}`; gh.target = "_blank"; gh.rel = "noopener";
       tip.append(gh); document.body.append(tip);
       const r = node.getBoundingClientRect(), w = tip.offsetWidth;
       tip.style.left = Math.max(8, Math.min(window.scrollX + r.left + r.width / 2 - w / 2, window.scrollX + document.documentElement.clientWidth - w - 8)) + "px";
       tip.style.top = (window.scrollY + r.top - tip.offsetHeight - 10) + "px";
     }
-    document.addEventListener("click", e => { if (tip && !tip.contains(e.target) && !e.target.closest(".tlpt")) closePop(); });
+    document.addEventListener("click", e => { if (tip && !tip.contains(e.target) && !e.target.closest(".cbar")) closePop(); });
     document.addEventListener("keydown", e => { if (e.key === "Escape") closePop(); });
     function draw() {
-      const H = box.clientHeight, W = Math.max(box.clientWidth - PL, (hi - lo) * pxPerPr), ph = H - PB - PT;
-      const top = subs.some(s => (s.solved || []).length) ? BT : maxR;
-      const X = pr => (pr - lo) / (hi - lo) * W, Y = v => PT + ph - v / top * ph;
-      inner.style.width = (W + 8) + "px"; inner.replaceChildren();
-      const g = S("svg", { width: W + 8, height: H, class: "tlsvg" });
-      const ylab = S("svg", { width: PL, height: H, class: "tlylab" });                 // the y axis stays put while panning
-      ylab.append(S("text", { transform: `translate(11,${PT + ph / 2}) rotate(-90)`, "text-anchor": "middle", class: "tlaxt" }, "records"));
-      g.append(S("line", { x1: 0, x2: W, y1: PT + ph, y2: PT + ph, class: "tlaxis" }));
-      for (let v = 0; v <= maxR; v += Math.max(1, Math.ceil(maxR / 4))) {
-        g.append(S("line", { x1: 0, x2: W, y1: Y(v), y2: Y(v), class: "tlgrid" }));
-        ylab.append(S("text", { x: PL - 8, y: Y(v) + 4, "text-anchor": "end", class: "tltick" }, String(v)));
+      closePop();
+      const B = bins(), W = box.clientWidth, H = box.clientHeight, PL = 44, PR = 12, PT = 12, PB = 28, pw = W - PL - PR, ph = H - PT - PB;
+      const max = Math.max(1, ...B.map(b => b.c.length)), step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find(k => max / k <= 4) || 10000;
+      const top = Math.ceil(max / step) * step, Y = v => PT + ph - v / top * ph, slot = pw / B.length, bw = Math.min(slot - 2, 56);
+      const g = S("svg", { width: W, height: H, class: "tlsvg", role: "img", "aria-label": `Commits per ${mode === "all" ? "year" : "day"}` });
+      for (let v = 0; v <= top; v += step) {
+        g.append(S("line", { x1: PL, x2: W - PR, y1: Y(v), y2: Y(v), class: v ? "tlgrid" : "tlaxis" }));
+        g.append(S("text", { x: PL - 8, y: Y(v) + 4, "text-anchor": "end", class: "tltick" }, String(v)));
       }
-      const step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(k => k * pxPerPr >= 34) || 1000;
-      for (let pr = Math.ceil(lo / step) * step; pr <= hi; pr += step) if (pr >= 1) {
-        g.append(S("line", { x1: X(pr), x2: X(pr), y1: PT + ph, y2: PT + ph + 5, class: "tlaxis" }));
-        g.append(S("text", { x: X(pr), y: PT + ph + 18, "text-anchor": "middle", class: "tltick" }, "#" + pr));
-      }
-      for (const s of subs) {
-        const pt = S("g", { class: "tlpt", tabindex: 0, role: "button" });
-        pt.append(S("title", {}, `#${s.pr} ${s.title} · ${s.author} · ${s.records.length} record${s.records.length === 1 ? "" : "s"}`));
-        pt.append(S("rect", { x: X(s.pr) - 10, y: PT, width: 20, height: ph, fill: "transparent" }));
-        const big = (s.solved || []).length, yv = big ? BT * 0.86 : Math.max(s.records.length, 0.15);
-        pt.append(S("line", { x1: X(s.pr), x2: X(s.pr), y1: PT + ph, y2: Y(yv), class: big ? "tlstem bt" : "tlstem" }));
-        if (big) {
-          const cx = X(s.pr), cy = Y(yv), R = 11, r = 4.6;
-          const pts = [...Array(10)].map((_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; return `${(cx + q * Math.cos(a)).toFixed(1)},${(cy + q * Math.sin(a)).toFixed(1)}`; });
-          pt.append(S("polygon", { points: pts.join(" "), class: "tlstar" }));
-          const last = s.pr === subs[subs.length - 1].pr;
-          pt.append(S("text", { x: last ? cx - 15 : cx + 15, y: cy + 4, "text-anchor": last ? "end" : "start", class: "tlbt" }, `section ${s.solved.join(", ")} solved`));
-        } else pt.append(S("circle", { cx: X(s.pr), cy: Y(yv), r: 6, class: "tlhead" }));
-        pt.addEventListener("click", () => { if (!moved) pop(s, pt.querySelector("circle, polygon")); });
-        pt.addEventListener("keydown", e => { if (e.key === "Enter") pop(s, pt.querySelector("circle, polygon")); });
+      g.append(S("text", { transform: `translate(11,${PT + ph / 2}) rotate(-90)`, "text-anchor": "middle", class: "tlaxt" }, "commits"));
+      const every = Math.max(1, Math.ceil(46 / slot));
+      B.forEach((b, i) => {
+        const cx = PL + slot * (i + 0.5), n = b.c.length;
+        if ((B.length - 1 - i) % every === 0) g.append(S("text", { x: cx, y: H - 9, "text-anchor": "middle", class: "tltick" }, b.label));
+        const pt = S("g", { class: "cbar", tabindex: n ? 0 : -1, role: n ? "button" : "presentation" });
+        pt.append(S("title", {}, `${b.title}: ${n} commit${n === 1 ? "" : "s"}`));
+        pt.append(S("rect", { x: PL + slot * i, y: PT, width: slot, height: ph, fill: "transparent" }));   // hit area: the whole column
+        if (n) {
+          const x = cx - bw / 2, y = Y(n), h = PT + ph - y, r = Math.min(4, bw / 2, h);
+          const big = b.c.some(c => (c.solved || []).length);
+          pt.append(S("path", { d: `M${x},${PT + ph}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${PT + ph}Z`, class: big ? "cfill bt" : "cfill" }));
+          if (B.length <= 12) g.append(S("text", { x: cx, y: y - 6, "text-anchor": "middle", class: "tltick" }, String(n)));
+          pt.addEventListener("click", () => pop(b, pt.querySelector("path")));
+          pt.addEventListener("keydown", e => { if (e.key === "Enter") pop(b, pt.querySelector("path")); });
+        }
         g.append(pt);
-      }
-      inner.append(g); box.querySelector(".tlylab")?.remove(); box.prepend(ylab);
-      info.textContent = `${subs.length} merged pull request${subs.length > 1 ? "s" : ""}, #${subs[0].pr} to #${subs[subs.length - 1].pr} · height: records added`;
-    }
-    function fit(a, b) {                                                       // show pull requests a..b across the box
-      pxPerPr = Math.max(4, (box.clientWidth - PL) / Math.max(b - a + 1, 3)); draw();
-      box.scrollLeft = (a - 0.5 - lo) / (hi - lo) * (inner.offsetWidth - 8);   // the sticky y axis covers the gutter
+      });
+      box.replaceChildren(g);
+      const tot = B.reduce((s, b) => s + b.c.length, 0);
+      info.textContent = mode === "all" ? `${commits.length} commits since ${day(commits[0].t)}` : `${tot} commits in the last 30 days (UTC)`;
     }
     function pick(id) { for (const b of document.querySelectorAll(".tlbtn")) b.classList.toggle("on", "#" + b.id === id); }
-    const recent = () => { closePop(); fit(subs[Math.max(0, subs.length - 10)].pr, subs[subs.length - 1].pr); box.scrollLeft = inner.offsetWidth; pick("#tl-recent"); };
-    const whole = () => { closePop(); fit(subs[0].pr, subs[subs.length - 1].pr); pick("#tl-all"); };
-    $("#tl-recent").onclick = recent; $("#tl-all").onclick = whole;
-    let drag = null;                                                         // drag to pan; a drag is not a click
-    box.addEventListener("pointerdown", e => { drag = { x: e.clientX, s: box.scrollLeft }; moved = false; });
-    window.addEventListener("pointermove", e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) moved = true; box.scrollLeft = drag.s - dx; });
-    window.addEventListener("pointerup", () => { drag = null; setTimeout(() => { moved = false; }, 0); });
-    box.addEventListener("scroll", closePop);
-    recent();
+    $("#tl-recent").onclick = () => { mode = "recent"; pick("#tl-recent"); draw(); };
+    $("#tl-all").onclick = () => { mode = "all"; pick("#tl-all"); draw(); };
+    window.addEventListener("resize", draw);
+    draw();
   })();
 
   // Gematria Primus calculator: the same reading rule as olp/runes.py from_latin (longest reading first, qu -> cw, q -> c)
