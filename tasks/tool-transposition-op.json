@@ -8,7 +8,7 @@
       15
     ]
   },
-  "statement": "Reorder the runes of a region: write in rows of width w and read by a column order; take every k-th rune; spiral or diagonal reads of a w-wide grid. Coded in iBotPeaches/cicada_3301 (column key) and cmbsolver/cmbcidada3301 (decimation, scytale); micheloosterhof/aldegonde@8b8d8fb:hypotheses/ reports transposition families as excluded (the flat IoC is unchanged by any reordering, so transposition alone cannot explain the pages, but it can sit under a key).",
+  "statement": "Reorder the runes of a region: write in rows of width w and read by a column order; take every k-th rune; spiral or diagonal reads of a w-wide grid. Coded in iBotPeaches/cicada_3301 (column key) and cmbsolver/cmbcidada3301 (decimation, scytale). A reordering leaves the flat IoC unchanged, so transposition alone cannot explain the pages, but it can sit under a key.",
   "fields": [
     "Cryptography"
   ],

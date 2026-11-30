@@ -28,7 +28,7 @@
   "depends_on": [
     "tool-lag5-echo"
   ],
-  "statement": "Coincidences r_i == r_(i+k) counted only inside words, k = 1-12. Two public projects report lag 5 at 104 of 2,105 within-word pairs (about 4.9%, against 3.4% for random runes); this puts the number in a verified record. Unlocks when tool-lag5-echo lands.",
+  "statement": "Coincidences r_i == r_(i+k) counted only inside words, k = 1-12. murphyaidanbusiness-ux/liberprimus@627fa7c:toolbox/CONSTRAINTS.md reports lag 5 at 104 of 2,105 within-word pairs (4.9%, against 3.4% for random runes), and micheloosterhof/aldegonde@8b8d8fb:hypotheses/negative-control-battery.md a within-word lag-5 rate of 4.9%; this puts the number in a verified record. Unlocks when tool-lag5-echo lands.",
   "fields": [
     "Analysis"
   ],
