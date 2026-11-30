@@ -1,0 +1,57 @@
+{
+  "id": "search-seg08-streams-retry",
+  "title": "The four streams under the collision-retry rule, segment 8 (locked)",
+  "kind": "search",
+  "region": {
+    "segment": 8
+  },
+  "family": {
+    "steps": [
+      {
+        "op": "stream",
+        "name": {
+          "var": "s"
+        },
+        "skip": {
+          "var": "skip"
+        },
+        "mode": {
+          "var": "m"
+        },
+        "retry": {
+          "q": 0.8075
+        }
+      }
+    ],
+    "vars": {
+      "s": {
+        "values": [
+          "primes",
+          "totient_primes",
+          "fibonacci",
+          "naturals"
+        ]
+      },
+      "skip": {
+        "range": [
+          0,
+          199
+        ]
+      },
+      "m": {
+        "values": [
+          "sub",
+          "add"
+        ]
+      }
+    }
+  },
+  "statement": "Prime, totient, Fibonacci and natural streams, skips 0-199, subtract or add (1,600 keys), decoded with the collision-retry rule of #25 (q = 0.8075). Rule-free, a stream almost never comes back into phase after the first retry, so none of the recorded stream dead ends covers this. Unlocks when tool-collision-skip-op lands.",
+  "fields": [
+    "Cryptography"
+  ],
+  "depends_on": [
+    "tool-collision-skip-op"
+  ],
+  "proposed_by": "Dauriel"
+}
