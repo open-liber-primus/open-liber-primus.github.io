@@ -585,7 +585,8 @@ class Library(unittest.TestCase):
             vig = next(m for m in json.load(open(os.path.join(d, "records", "s", "10.json"), encoding="utf-8"))["methods"] if m["method"] == "vigenere")
             vig2 = next(f for f in vig["families"] if f["family"] == "vigenere(key∈29^2)")
             self.assertEqual(vig2["state"], "inconclusive")   # 9 runes: too short to exclude a 2-rune key
-            self.assertIn('href="records/?section=10&amp;method=vigenere&amp;shards=1"', page)            # the chart box opens it
+            tried = open(os.path.join(d, "tried", "index.html"), encoding="utf-8").read()                 # the key-search page
+            self.assertIn('href="../records/?section=10&amp;method=vigenere&amp;shards=1"', tried)       # the chart box opens it
         runes = "".join(r for r, _, _ in __import__("olp.runes", fromlist=["TABLE"]).TABLE)
         self.assertEqual(set(re.findall(f"[{runes}]{{3,}}", page)) - {"ᛚᛁᛒᛖᚱ", "ᛈᚱᛁᛗᚢᛋ"}, set())   # only the title watermark
         c = corpus.load()
