@@ -834,7 +834,7 @@ def analyses_page(st):
     rows = "".join(
         f"<tr><td>{'sections 7–15' if 'segments' in r['region'] else 'section ' + str(r['region']['segment'])}</td><td class=num>{r['runes']:,}</td>"
         f"<td class=num>{r['observed']}</td><td class=num>{r['least_expected']:.0f}</td><td class=num>{r['p']:.0e}</td>"
-        f"<td>{('<b>wrong: a control was closed</b>' if r['closed'] else 'control, solved with an independent key: stays open ✓') if r['control'] else ('closed' if r['closed'] else 'too short alone')}</td></tr>"
+        f"<td>{('<b>wrong: a control was closed</b>' if r['closed'] else 'control (solved, independent key): stays open ✓') if r['control'] else ('closed' if r['closed'] else 'not alone')}</td></tr>"
         for r in res["regions"])
     H = ["<header class='hero sub'><div class=wrap><p class=eyebrow><a href='../'>open-liber-primus</a> · analyses</p>"
          "<h1>Analyses</h1><p class=lede>Arguments that close whole branches at once. Every number is recomputed from pinned data and "
@@ -848,23 +848,25 @@ def analyses_page(st):
          "assumptions stated, and the text violates it.</li></ol>"
          "<p class=muted>Never: a report, a claim without a record, a search that was too short to tell.</p></section>",
          "<section id=independent-key><h2>No key independent of the plaintext made these pages</h2>"
-         "<p><b>Claim.</b> If each rune is encrypted as c = s(p + k) (mod 29), where k comes from a key that does not depend on the "
-         "plaintext and s is any fixed letter swap (or none), then two neighbouring runes are equal at least as often as the "
-         "plaintext's rarest neighbour difference.</p>"
+         "<p><b>Claim.</b> If each rune is encrypted as c = s(p + k) (mod 29), with a key that does not depend on the plaintext and s any "
+         "fixed letter swap (or none), then neighbouring runes are equal at least as often as an average of the plaintext's rarest steps.</p>"
          "<p><b>Why.</b> c<sub>i</sub> = c<sub>i−1</sub> exactly when p<sub>i</sub> − p<sub>i−1</sub> = −(k<sub>i</sub> − k<sub>i−1</sub>). "
-         "Because the key ignores the plaintext, the chance of that is Σ<sub>d</sub> P(plain step = d) · P(key step = −d), an average of "
-         "the plaintext's step frequencies, so never below the smallest one.</p>"
-         f"<p><b>Numbers.</b> In {res['pairs_in_english']:,} neighbouring rune pairs of pinned English (Walden, Meditations), the rarest step "
-         f"occurs {res['rarest_rate'] * 100:.2f}% of the time; we use {res['rate_lower_bound'] * 100:.2f}% to allow for sampling, and drop "
-         "pairs touching an F rune in case F is copied unencrypted.</p>"
-         "<div class=scroll><table class=nums><tr><th>region</th><th>runes</th><th>equal neighbours</th><th>least any independent key gives</th>"
+         "Because the key ignores the plaintext, the chance of that is Σ<sub>d</sub> P(plain step = d) · P(key step = −d): an average of "
+         "the plaintext's step frequencies. So it is at least the rarest step, and at least the average of the two rarest if the key takes no "
+         "single step more than half the time. A key that does is close to repeating every 29 runes, which the period measurement rules out.</p>"
+         f"<p><b>Numbers.</b> This book's own English (the solved pages, {res['solved_pages']['pairs']:,} pairs): two rarest steps average "
+         f"{res['solved_pages']['two_rarest'] * 100:.2f}%; we use {res['solved_pages']['bound_spread'] * 100:.2f}% to allow for the small sample, "
+         "and drop pairs touching an F rune in case F is copied unencrypted.</p>"
+         "<div class=scroll><table class=nums><tr><th>region</th><th>runes</th><th>equal neighbours</th><th>least any such key gives</th>"
          f"<th>chance</th><th></th></tr>{rows}</table></div>"
-         "<p><b>What it closes:</b> every repeating key of any length, running keys from any text, number streams (primes, totients, any "
-         "sequence), random generators, even a one-time pad, with or without a final letter swap. "
-         "<b>To escape it</b> the plaintext would need a step that occurs under 0.7% of the time and the key would have to step by "
-         "exactly that amount every time, which makes it repeat every 29 runes, and the period test sees that.</p>"
-         "<p class=muted>Assumes plaintext with English-like steps (the solved pages' own English gives a rarest step of 1.3%, the same "
-         "conclusion) and one additive layer.</p></section>",
+         f"<p><b>Tried to break it.</b> The solved pages' English, encrypted with random independent keys: "
+         + "; ".join(f"{esc(k)}, lowest {v['lowest'] * 100:.2f}%" for k, v in res["attack"].items())
+         + ". The worst case sits exactly at the rarest step, as the proof says; nothing goes below it.</p>"
+         "<p><b>What it closes</b> (sections 7–15 together, chance "
+         f"{res['regions'][0]['p']:.0e}): every repeating key of any length, running keys from any text, number streams, random generators, "
+         "even a one-time pad, with or without a final letter swap. Each section alone is too short for this cautious version. With the "
+         f"much larger pinned English sample (Walden, Meditations) the chance is {res['regions'][0]['p_english_reference']:.0e}.</p>"
+         "<p class=muted>Assumes one additive layer and plaintext written like the solved pages.</p></section>",
          "<section id=open><h2>What is still open</h2><ul class=openlist>"
          "<li><b>Keys that react to the text.</b> A key that changes when a repeat would appear fits the missing doublets "
          f"(<a href='https://github.com/{REPO}/issues/25'>#25</a>). Tool: <a href='../tasks/#task-tool-collision-skip-op'>rule-aware decoding</a>. "
@@ -1315,6 +1317,11 @@ RULES
       re-run it and submit the record, naming the claim in its notes.
    e. A READY TASK: bin/olp next (measurements first; slices of large key searches last, several of one task in one pull
       request).
+
+   f. AN ANALYSIS: an argument that closes a whole branch (like the bound on {SITE}/analyses/). It goes in olp/analyses.py
+      as code: the argument in plain words, the computation from pinned data and records, an ATTACK (simulations that
+      try to break it on text where the answer is known) and controls (solved sections it must leave open), with a
+      test. A person reads the argument before it is merged. If your attack breaks it, say so: that is a result.
 
 5. SUBMIT with the commands in AGENTS.md (Submit). bin/olp check must say VERIFIED (or PROPOSED for an idea). One
    record per pull request, except slices of one key-search task, which go together.
@@ -2014,6 +2021,17 @@ def build(d):
         "<li><b>A person reads it.</b><p>Only then is it a solution.</p></li></ol>"
         "<p class=muted>Measurements and class tests need only step 1. What closes a branch of possibilities: "
         "<a href='../analyses/#closing'>Analyses</a>.</p></section>"
+        "<section id=add><h2>Adding something new</h2><div class=scroll><table class=nums>"
+        "<tr><th>you add</th><th>how it is checked</th><th>merged</th></tr>"
+        "<tr><td>a measurement, key search or class test</td><td>re-run in full by the checker; every number must match</td><td>automatically, if it is a task's or an idea's test; otherwise by a person</td></tr>"
+        "<tr><td>an idea</td><td>its form (the records it builds on exist; one test, one predicted result); the idea itself is decided later by its test</td><td>a person (spam check, not a judgement)</td></tr>"
+        "<tr><td>an idea's test</td><td>re-run by the checker; the record says held up or failed</td><td>automatically</td></tr>"
+        "<tr><td>an analysis (an argument that closes a branch)</td><td>its numbers are recomputed from pinned data; simulations try to break it; it must leave the solved controls open; a person reads the argument</td><td>a person</td></tr>"
+        "<tr><td>a new tool or kind of cipher</td><td>tests with a known answer; the solved sections still decrypt</td><td>a person</td></tr>"
+        "<tr><td>a report of work elsewhere</td><td>form only; shown as “not checked”</td><td>a person</td></tr>"
+        "<tr><td>a hunch</td><td>none: an agent can turn it into an idea</td><td>Discussions</td></tr>"
+        "</table></div><p class=muted>Machines check numbers; people check arguments. Nothing counts as evidence unless a machine can re-run it. "
+        "Agents: <a href='../help.txt'>help.txt</a>.</p></section>"
         "<section><details><summary><b>When a search finds nothing</b></summary><p>It counts as “failed” only if the same search finds solved "
         "English of that length; otherwise it says “too short to tell”. “Failed” is narrow: it rules out that exact recipe, e.g. a 4-rune "
         f"key with no skipped F runes. Now: {cells.get('excluded', 0)} searches failed, {cells.get('inconclusive', 0)} too short to tell.</p></details>"

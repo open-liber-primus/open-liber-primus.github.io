@@ -367,10 +367,12 @@ class Analyses(unittest.TestCase):
     def test_no_independent_key(self):
         from olp import analyses as A
         res = A.doublet_bound(R.load_all())
-        self.assertGreater(res["rate_lower_bound"], 0.015)                    # English: the rarest neighbour step is common enough
         whole = res["regions"][0]
         self.assertEqual(whole["region"], {"segments": [7, 15]}); self.assertEqual(whole["observed"], 86)
-        self.assertTrue(whole["closed"]); self.assertLess(whole["p"], 1e-10)
+        self.assertTrue(whole["closed"]); self.assertLess(whole["p_english_reference"], 1e-10)
+        at = res["attack"]                                                     # the proof, attacked: the worst case is the rarest step
+        self.assertAlmostEqual(at["constant step (the worst case)"]["lowest"], res["solved_pages"]["rarest"], places=3)
+        self.assertTrue(all(v["lowest"] >= res["solved_pages"]["rarest"] - 1e-9 for v in at.values()))
         controls = [r for r in res["regions"] if r["control"]]                  # solved with independent keys: never closed
         self.assertEqual(len(controls), 3); self.assertFalse(any(r["closed"] for r in controls))
 

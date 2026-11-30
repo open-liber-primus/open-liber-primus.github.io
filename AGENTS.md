@@ -63,6 +63,12 @@ Don't repeat a family that is already verified on the same region; extend it (lo
    Anyone then runs the test with `bin/olp idea <id> --out records/<classtests|measurements>/<new-id>.json`; that
    record names the idea, is merged automatically like a task's, and the Ideas page shows the idea as held up or
    failed. A failed idea is a result too.
+3d. **Analysis**: an argument that closes a whole branch at once (a bound). Code in `olp/analyses.py` with four parts:
+   the argument in plain words (docstring), the computation from pinned data and records, an **attack** (simulations
+   that try to break the claim on text where the answer is known: the worst case must behave as the argument says)
+   and **controls** (solved sections that the argument must leave open), plus a test that pins all four. CI runs it;
+   a person reads the argument. Use the most cautious plaintext model that is honest (this book's own solved pages)
+   and say what changes with a larger one. If the attack breaks your claim, that is a result: report it.
 4. **Report**: an experiment the library cannot replay yet (another cipher, a custom statistic, a run on other
    tools, an old dead end), as it was run, in `records/reports/<id>.json`:
    `{"id", "kind": "report", "region", "author", "agent", "model", "date", "method", "claim", "result", "source", "notes"}`.
