@@ -1,0 +1,99 @@
+{
+ "id": "classtest-seg14-quagmire-1-20-f-skip",
+ "kind": "class_test",
+ "region": {
+  "segment": 14
+ },
+ "cipher": {
+  "steps": [
+   {
+    "op": "substitution",
+    "alphabet": {
+     "var": "s2"
+    }
+   },
+   {
+    "op": "vigenere",
+    "key": {
+     "var": "key"
+    },
+    "literal": {
+     "var": "lit"
+    }
+   },
+   {
+    "op": "substitution",
+    "alphabet": {
+     "var": "s1"
+    }
+   }
+  ],
+  "vars": {
+   "s1": {
+    "permutation": {}
+   },
+   "s2": {
+    "permutation": {}
+   },
+   "key": {
+    "key": {
+     "length": [
+      1,
+      20
+     ]
+    }
+   },
+   "lit": {
+    "values": [
+     {
+      "runes": [
+       "ᚠ"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "statistic": "periodic_ioc",
+ "params": {
+  "periods": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20
+  ]
+ },
+ "reduce": "max",
+ "draws": 199,
+ "tail": "low",
+ "value": 1.022312,
+ "p_value": 0.005,
+ "outcome": "excluded",
+ "simulated": {
+  "min": 1.053305,
+  "max": 2.027599,
+  "mean": 1.309999,
+  "sd": 0.246965
+ },
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-11-30",
+ "notes": "The class: the same Quagmire-type cipher with every F rune left unkeyed. The test: how much the text repeats at each key length (the largest periodic IoC over the lengths tested), on this segment and on 199 encryptions of English (the solved pages) by randomly drawn ciphers of the class. This segment gives 1.022312; the class gives 1.053305 to 2.027599, p = 0.005, so no cipher of this class made it. Assumes English plaintext like the solved pages and the class exactly as written."
+}

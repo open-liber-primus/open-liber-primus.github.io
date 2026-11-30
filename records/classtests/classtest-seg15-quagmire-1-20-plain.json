@@ -1,0 +1,95 @@
+{
+ "id": "classtest-seg15-quagmire-1-20-plain",
+ "kind": "class_test",
+ "region": {
+  "segment": 15
+ },
+ "cipher": {
+  "steps": [
+   {
+    "op": "substitution",
+    "alphabet": {
+     "var": "s2"
+    }
+   },
+   {
+    "op": "vigenere",
+    "key": {
+     "var": "key"
+    },
+    "literal": {
+     "var": "lit"
+    }
+   },
+   {
+    "op": "substitution",
+    "alphabet": {
+     "var": "s1"
+    }
+   }
+  ],
+  "vars": {
+   "s1": {
+    "permutation": {}
+   },
+   "s2": {
+    "permutation": {}
+   },
+   "key": {
+    "key": {
+     "length": [
+      1,
+      20
+     ]
+    }
+   },
+   "lit": {
+    "values": [
+     {}
+    ]
+   }
+  }
+ },
+ "statistic": "periodic_ioc",
+ "params": {
+  "periods": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20
+  ]
+ },
+ "reduce": "max",
+ "draws": 199,
+ "tail": "low",
+ "value": 1.017868,
+ "p_value": 0.005,
+ "outcome": "excluded",
+ "simulated": {
+  "min": 1.750382,
+  "max": 1.829766,
+  "mean": 1.786204,
+  "sd": 0.014723
+ },
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-11-30",
+ "notes": "The class: a repeating key of 1 to 20 runes added between two mixed (shuffled) alphabets, as in Quagmire I-IV. The test: how much the text repeats at each key length (the largest periodic IoC over the lengths tested), on this segment and on 199 encryptions of English (the solved pages) by randomly drawn ciphers of the class. This segment gives 1.017868; the class gives 1.750382 to 1.829766, p = 0.005, so no cipher of this class made it. Assumes English plaintext like the solved pages and the class exactly as written."
+}
