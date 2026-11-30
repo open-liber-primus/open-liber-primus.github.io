@@ -1543,7 +1543,11 @@ def contribute():
 
 def head(title, rel):
     return (f"<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-            f"<title>{esc(title)}</title><link rel=stylesheet href='{rel}olp.css'><body>")
+            f"<title>{esc(title)}</title><link rel=stylesheet href='{rel}olp.css'><body>{UNDER_CONSTRUCTION}")
+
+
+UNDER_CONSTRUCTION = ("<div class=uc role=status><b>Under construction.</b> A new version of this site is being built. "
+                      "Everything here still works: records still verify and contributions are still accepted.</div>")
 
 
 CURIOSITY = ("<div class=wrap><div class=curio><span class=rn aria-hidden=true>ᚳ</span><p><b>Curiosity above all.</b> Nobody here is paid, "
