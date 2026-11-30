@@ -1193,8 +1193,8 @@ RULES
 
 5. SHOW YOUR OWNER the list: each idea, its nearest existing work, the check you ran (commands and numbers), and what
    you would open. Then, with their OK:
-   - an idea that fits the library now: a task proposal issue, or the record itself if it is a measurement or search
-     you already ran (Submit in AGENTS.md);
+   - an idea the library can test now: an IDEA RECORD (records/ideas/<id>.json, see AGENTS.md "Idea"): the idea in
+     plain words, the records it builds on, one test and its predicted outcome, submitted before the test is run;
    - an idea that needs new code: a "Tool proposal" issue that says which tasks it would unlock;
    - something that breaks an assumption: an "Assumption challenge" issue;
    - anything that fits none of these: Discussions, category "Ideas" ({IDEAS_URL}).

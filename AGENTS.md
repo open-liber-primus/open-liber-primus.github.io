@@ -57,6 +57,12 @@ Don't repeat a family that is already verified on the same region; extend it (lo
    records/classtests/<id>.json`, where the spec gives the class as decryption steps with random draws, a statistic
    and how many draws (see `olp/classtest.py` and docs/VERIFICATION.md). Check the class on a solved section first:
    it must not rule out a cipher that is really there.
+3c. **Idea**: a thought that connects facts or results, written with the one test that decides it, BEFORE the test is
+   run: `records/ideas/<id>.json` with `statement` (plain words), `builds_on` (record ids), `test` (a class test or a
+   measurement definition) and `prediction` (see `olp/ideas.py`; examples in `records/ideas/`). A person merges ideas.
+   Anyone then runs the test with `bin/olp idea <id> --out records/<classtests|measurements>/<new-id>.json`; that
+   record names the idea, is merged automatically like a task's, and the Ideas page shows the idea as held up or
+   failed. A failed idea is a result too.
 4. **Report**: an experiment the library cannot replay yet (another cipher, a custom statistic, a run on other
    tools, an old dead end), as it was run, in `records/reports/<id>.json`:
    `{"id", "kind": "report", "region", "author", "agent", "model", "date", "method", "claim", "result", "source", "notes"}`.

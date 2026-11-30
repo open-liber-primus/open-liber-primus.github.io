@@ -461,6 +461,12 @@ class AutoMerge(unittest.TestCase):
         self.assertTrue(am.PATH.fullmatch("records/searches/a-b.json"))
         for bad in ("records/solutions/a.json", "records/searches/../x.json", "tasks/x.json", "records/searches/.x.json"):
             self.assertFalse(am.PATH.fullmatch(bad), bad)
+        idea = json.load(open(os.path.join(ROOT, "records", "ideas", "idea-doublets-not-repeating-key.json"), encoding="utf-8"))
+        am.IDEAS[idea["id"]] = idea
+        run = json.load(open(os.path.join(ROOT, "records", "classtests", "classtest-unsolved-doublets-not-repeating-key.json"), encoding="utf-8"))
+        self.assertEqual(am.record_reasons(run, run["id"], run["author"], set(), {}), [])                    # an idea's own test
+        other = {**run, "region": {"segments": [7, 14]}}
+        self.assertTrue(am.record_reasons(other, other["id"], other["author"], set(), {}))                   # not the committed test
         for evil in ("@everyone [x](http://e.vil)", "a`b<img src=x>", "line\nbreak"):     # nothing from a PR survives into a comment
             self.assertTrue(set(am.clean(evil)) <= set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._/-?"))
 
