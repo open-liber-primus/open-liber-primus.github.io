@@ -178,6 +178,22 @@ class AdjacentMI(unittest.TestCase):   # issue #322: mutual information of neigh
         self.assertLess(mi(u, None, C, {}), 0.12)                                # independent: bias only
         with self.assertRaises(ValueError): mi([0, 1], None, C, {"lag": 0})
 
+class Recurrence(unittest.TestCase):   # issue #324: linear-recurrence key streams
+    def test_known_answers_fibonacci_and_periods(self):
+        z = [0] * 6
+        self.assertEqual(T.apply([{"op": "recurrence", "a": 1, "b": 1, "s0": 0, "s1": 1, "mode": "add"}], z, z), [0, 1, 1, 2, 3, 5])
+        self.assertEqual(T.apply([{"op": "recurrence", "a": 2, "b": 3, "s0": 1, "s1": 1, "mode": "add"}], z, z), [1, 1, 5, 13, 12, 5])
+        a, b = C.span({"segment": 9}); r = C.runes[a:b]; pos = list(range(a, b))
+        self.assertEqual(T.apply([{"op": "recurrence", "a": 1, "b": 1, "s0": 0, "s1": 1}], r, pos),
+                         T.apply([{"op": "stream", "name": "fibonacci"}], r, pos))     # same as the named stream
+        k = T.apply([{"op": "recurrence", "a": 1, "b": 1, "s0": 7, "s1": 20, "mode": "add"}], [0] * 60, [0] * 60)
+        self.assertEqual(k[:46], k[14:])                                                # Pisano period of 29 is 14
+        enc = T.apply([{"op": "recurrence", "a": 5, "b": 11, "s0": 3, "s1": 8, "mode": "add"}], r, pos)
+        self.assertEqual(T.apply([{"op": "recurrence", "a": 5, "b": 11, "s0": 3, "s1": 8}], enc, pos), r)
+        from olp.bits import recipe_bits, L29
+        self.assertAlmostEqual(recipe_bits([{"op": "recurrence", "a": 1, "b": 1, "s0": 0, "s1": 1}], 100),
+                               __import__("math").log2(len(T.OPS)) + 4 * L29 + 1)
+
 class Reports(unittest.TestCase):   # experiments the library cannot replay: checked for form, shown, never counted
     REP = {"id": "report-test", "kind": "report", "region": {"segments": [7, 15]}, "author": "someone",
            "method": "era PRNG streams as keys", "claim": "dead_end", "result": "best run at chance",

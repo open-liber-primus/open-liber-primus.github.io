@@ -11,7 +11,8 @@ COST = {   # the charge of each op in words, shown on the site; keep it next to 
     "atbash": "the op name only", "reverse": "the op name only",
     "shift": "+ log2 29 for k + 1 for the mode", "vigenere": "+ log2 29 per key rune + the key length + 1 for the mode",
     "stream": "+ which stream + the skip + 1 for the mode", "difference": "+ 1 for the mode",
-    "literal": "+ log2 29 per literal rune, or log2(region length) per literal position"}
+    "literal": "+ log2 29 per literal rune, or log2(region length) per literal position",
+    "recurrence": "+ 4 log2 29 for a, b and the two seeds + 1 for the mode"}
 
 def recipe_bits(steps, region_len):
     b = 0.0
@@ -22,6 +23,7 @@ def recipe_bits(steps, region_len):
         elif op == "vigenere": b += _int(len(s["key"])) + len(s["key"]) * L29 + 1
         elif op == "stream": b += math.log2(len(STREAMS)) + _int(s.get("skip", 0)) + 1
         elif op == "difference": b += 1                                    # mode
+        elif op == "recurrence": b += 4 * L29 + 1                               # a, b, s0, s1 and mode
         elif op not in ("atbash", "reverse"): raise ValueError(f"no bit cost for op {op!r}: add its charge here and in COST")
         lit = s.get("literal") or {}
         if lit.get("positions") is not None: b += _int(len(lit["positions"])) + len(lit["positions"]) * math.log2(max(region_len, 2))

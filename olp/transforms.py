@@ -88,10 +88,21 @@ def op_reverse(runes, positions, step):
     """Read the region backwards."""
     return runes[::-1]
 
+def op_recurrence(runes, positions, step):
+    """A key stream from the linear recurrence k_0 = s0, k_1 = s1, k_(n+1) = a*k_n + b*k_(n-1) (mod 29); obeys
+    `literal` like vigenere. a = b = 1, s0 = 0, s1 = 1 is the `fibonacci` stream. With b = 0 it is first order and
+    repeats within 29 terms; any such stream repeats within 29^2 - 1 = 840 terms, too long for periodic IoC to see."""
+    a, b, s0, s1 = (int(step[x]) % N for x in ("a", "b", "s0", "s1"))
+    def g():
+        x, y = s0, s1
+        while True:
+            yield x; x, y = y, (a * y + b * x) % N
+    return _keyed(runes, positions, g, step)
+
 OPS = {"atbash": op_atbash, "shift": op_shift, "vigenere": op_vigenere, "stream": op_stream, "reverse": op_reverse,
-       "difference": op_difference}
+       "difference": op_difference, "recurrence": op_recurrence}
 PARAMS = {"atbash": set(), "shift": {"k", "mode"}, "vigenere": {"key", "mode", "literal"},
-          "stream": {"name", "skip", "mode", "literal"}, "reverse": set(), "difference": {"mode"}}
+          "stream": {"name", "skip", "mode", "literal"}, "reverse": set(), "difference": {"mode"}, "recurrence": {"a", "b", "s0", "s1", "mode", "literal"}}
 
 def apply(steps, runes, positions):
     for s in steps:
