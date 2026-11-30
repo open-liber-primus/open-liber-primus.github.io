@@ -110,7 +110,7 @@
    100
   ]
  },
- "statement": "Calibration for the per-segment periodic IoC tasks: this solved segment's key is DIUINITY, length 8, so the profile shows how far above the rest the true period and its multiples stand on a real Vigenere text of this size. Proposals #308, #321.",
+ "statement": "Calibration for the per-segment periodic IoC tasks on a solved Vigenere segment (key DIUINITY, length 8): does the true period stand out in the raw text? A key that skips F runes (interrupters) is not periodic in the raw text, so its period may not show at all; that is part of what this measures. Proposals #308, #321.",
  "fields": [
   "Analysis"
  ],

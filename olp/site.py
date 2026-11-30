@@ -394,22 +394,27 @@ def last_submissions(limit=None):
     return out
 
 
-def new_tasks(days=7):
-    """How many task files the most recent task-adding commit on main added, if it is under `days` old: (count, date)
-    or None. From git history, so the label is right after every push without anyone updating it."""
+def new_tasks(days=7, batch_hours=24):
+    """The latest batch of tasks on main: task files added within `batch_hours` of the most recent task-adding commit,
+    shown while that commit is under `days` old: (count, date) or None. From git history, so the label is right after
+    every push without anyone updating it."""
     import subprocess, datetime
     try:
-        log = subprocess.run(["git", "-C", R.ROOT, "log", "--first-parent", "--diff-filter=A", "--name-only", "--format=%x1e%cI", "HEAD", "--", "tasks/"],
-                             capture_output=True, text=True, timeout=30).stdout
+        log = subprocess.run(["git", "-C", R.ROOT, "log", "--first-parent", "--diff-filter=A", "--name-only", "--format=%x1e%cI",
+                              "HEAD", "--", "tasks/"], capture_output=True, text=True, timeout=30).stdout
     except (OSError, subprocess.SubprocessError): return None
+    n, latest = 0, None
     for chunk in log.split("\x1e")[1:]:
         when, _, files = chunk.partition("\n")
-        n = sum(1 for l in files.splitlines() if l.startswith("tasks/") and l.endswith(".json"))
-        if not n: continue
+        k = sum(1 for l in files.splitlines() if l.startswith("tasks/") and l.endswith(".json"))
+        if not k: continue
         t = datetime.datetime.fromisoformat(when.strip())
-        age = datetime.datetime.now(t.tzinfo) - t
-        return (n, when.strip()[:10]) if age.days < days else None
-    return None
+        if latest is None:
+            if (datetime.datetime.now(t.tzinfo) - t).days >= days: return None
+            latest = t
+        elif (latest - t).total_seconds() > batch_hours * 3600: break
+        n += k
+    return (n, latest.date().isoformat()) if n else None
 
 
 def submissions_section():
@@ -710,6 +715,13 @@ def region_label(r):
     return json.dumps(r)
 
 
+def section_of(r, st):
+    """A page, page range or span as the section it starts in (for grouping); section regions as they are."""
+    if "segment" in r or "segments" in r: return r
+    a = st["corpus"].span(r)[0]
+    return {"segment": next(s["k"] for s in st["segs"] if s["span"][0] <= a < s["span"][1])}
+
+
 def short_label(t):
     """A few words for the map: the task's title without its region."""
     x = re.sub(r",?\s*(segments?|sections?)\s*[\d–-]+(\s*\(distributed\))?$", "", t["title"]).strip()
@@ -721,11 +733,7 @@ def task_map(st):
     task to the tasks that build on it: solid = needed first (depends_on), dashed = suggested order (after)."""
     ts = st["tasks"]; cols = ["Analysis", "Cryptography", "Brute force", "Solving", "Tool"]
     col = lambda t: 2 if "shard_size" in t else cols.index(task_fields(t)[0]) if task_fields(t)[0] in cols else 0
-    def row(t):   # a page, page range or span sits in the row of the section it starts in, so the map stays one row per section
-        r = t["region"]
-        if "segment" in r or "segments" in r: return R.canon(r)
-        a = st["corpus"].span(r)[0]
-        return R.canon({"segment": next(s["k"] for s in st["segs"] if s["span"][0] <= a < s["span"][1])})
+    row = lambda t: R.canon(section_of(t["region"], st))   # one row per section: pages and spans sit in the section they start in
     rows = sorted({row(t) for t in ts}, key=lambda r: (0 if "segments" in json.loads(r) else 1, json.loads(r).get("segment", -1)))
     cw, rh, lab, nw, nh = 190, 26, 110, 172, 20
     pos, slot = {}, {}
@@ -785,7 +793,7 @@ def tasks_section(st):
     count = {k: sum(1 for t in ts if task_state(t, st) == k) for k in STATES}
     opt = lambda vals: "".join(f"<option value='{esc(v)}'>{esc(l)}</option>" for v, l in vals)
     nt = new_tasks()
-    H = ["<section id=tasks><h2>Tasks" + (f" <span class='tag newtag' title='added {nt[1]}'>{nt[0]} new tasks added!</span>" if nt else "")
+    H = ["<section id=tasks><h2>Tasks" + (f" <span class='tag newtag' title='added {nt[1]}'>{nt[0]} new task{'s' if nt[0] != 1 else ''} added!</span>" if nt else "")
          + "</h2><ul class=points>"
          "<li>Jobs anyone can point an agent at. Each one ends in a record that the checker verifies.</li>"
          "<li>Search, filter, or click a task to open it: what it is, what it needs, what it unlocks, the prompt to copy.</li>"
@@ -805,7 +813,8 @@ def tasks_section(st):
          "<i class='sw ready'></i> ready, <i class=sw style='background:var(--empty)'></i> waiting. The filters above fade what they hide; click a task to open it.</div>"
          "<div class=scroll>" + task_map(st) + "</div></details>")
     order = {"progress": 0, "ready": 1, "waiting": 2, "done": 3}       # work under way first: chunks waiting to be taken
-    for t in sorted(ts, key=lambda t: (order[task_state(t, st)], "shard_size" not in t, t["kind"] == "solve", t["id"])):
+    narrow = lambda t: "segment" not in t["region"] and "segments" not in t["region"]
+    for t in sorted(ts, key=lambda t: (order[task_state(t, st)], t["kind"] == "tool", "shard_size" not in t, t["kind"] == "solve", narrow(t), t["id"])):
         stt = task_state(t, st); fs = task_fields(t)
         need = t.get("depends_on", []); after = t.get("after", []); unl = unlocks.get(t["id"], [])
         link = lambda i: f"<a href='#task-{esc(i)}' class=tlink>{esc(by_id[i]['title'] if i in by_id else i)}</a>" + (" ✓" if i in by_id and by_id[i]["_done_by"] else "")
@@ -831,9 +840,9 @@ def tasks_section(st):
         if after: rel.append("<b>Best after:</b> " + ", ".join(link(i) for i in after))
         if unl: rel.append("<b>Unlocks:</b> " + ", ".join(link(i) for i in unl))
         done_by = (f"<p class='muted small'>Completed by {esc(', '.join(t['_done_by'][:4]) + (' …' if len(t['_done_by']) > 4 else ''))}.</p>" if t["_done_by"] else "")
-        text = " ".join([t["id"], t["title"], t.get("statement", ""), region_label(t["region"]), *fs, STATES[stt]]).lower()
+        text = " ".join([t["id"], t["title"], t.get("statement", ""), region_label(t["region"]), region_label(section_of(t["region"], st)), *fs, STATES[stt]]).lower()
         H.append(f"<details class=task id='task-{esc(t['id'])}' data-id='{esc(t['id'])}' data-state={stt} data-field='{esc('|'.join(fs))}' "
-                 f"data-region='{esc(region_label(t['region']))}' data-text='{esc(text)}'><summary>"
+                 f"data-region='{esc(region_label(section_of(t['region'], st)))}' data-text='{esc(text)}'><summary>"
                  f"<b class='stag s-{stt}'>{esc(STATES[stt].split(':')[0])}</b><span class=ttitle>{esc(t['title'])}</span>"
                  + "".join(f"<b class='tag f-{esc(f.replace(' ', '-').lower())}'>{esc(f)}</b>" for f in fs)
                  + f"<span class='muted small'>{esc(region_label(t['region']))}</span>{rowpct}</summary><div class=tbody>"
@@ -1106,7 +1115,7 @@ def section_prompt(k):
 
 def seg_tasks(st, s):
     a, b = s["span"]; c = st["corpus"]
-    return [t for t in st["tasks"] if (lambda x: x[0] < b and a < x[1])(c.span(t["region"]))]
+    return [t for t in st["tasks"] if t["kind"] != "tool" and (lambda x: x[0] < b and a < x[1])(c.span(t["region"]))]
 
 
 def seg_facts(s):

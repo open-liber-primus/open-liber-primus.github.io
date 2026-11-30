@@ -1,0 +1,205 @@
+{
+ "id": "bruteforce-seg12-streams-interrupter",
+ "title": "Streams with one interrupter rune, skips 0-199, segment 12 (distributed)",
+ "kind": "search",
+ "region": {
+  "segment": 12
+ },
+ "family": {
+  "steps": [
+   {
+    "op": "stream",
+    "name": {
+     "var": "s"
+    },
+    "skip": {
+     "var": "skip"
+    },
+    "mode": {
+     "var": "m"
+    },
+    "literal": {
+     "var": "lit"
+    }
+   }
+  ],
+  "vars": {
+   "s": {
+    "values": [
+     "primes",
+     "totient_primes",
+     "fibonacci",
+     "naturals"
+    ]
+   },
+   "skip": {
+    "range": [
+     0,
+     199
+    ]
+   },
+   "m": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   },
+   "lit": {
+    "values": [
+     {
+      "runes": [
+       "ᚠ"
+      ]
+     },
+     {
+      "runes": [
+       "ᚢ"
+      ]
+     },
+     {
+      "runes": [
+       "ᚦ"
+      ]
+     },
+     {
+      "runes": [
+       "ᚩ"
+      ]
+     },
+     {
+      "runes": [
+       "ᚱ"
+      ]
+     },
+     {
+      "runes": [
+       "ᚳ"
+      ]
+     },
+     {
+      "runes": [
+       "ᚷ"
+      ]
+     },
+     {
+      "runes": [
+       "ᚹ"
+      ]
+     },
+     {
+      "runes": [
+       "ᚻ"
+      ]
+     },
+     {
+      "runes": [
+       "ᚾ"
+      ]
+     },
+     {
+      "runes": [
+       "ᛁ"
+      ]
+     },
+     {
+      "runes": [
+       "ᛄ"
+      ]
+     },
+     {
+      "runes": [
+       "ᛇ"
+      ]
+     },
+     {
+      "runes": [
+       "ᛈ"
+      ]
+     },
+     {
+      "runes": [
+       "ᛉ"
+      ]
+     },
+     {
+      "runes": [
+       "ᛋ"
+      ]
+     },
+     {
+      "runes": [
+       "ᛏ"
+      ]
+     },
+     {
+      "runes": [
+       "ᛒ"
+      ]
+     },
+     {
+      "runes": [
+       "ᛖ"
+      ]
+     },
+     {
+      "runes": [
+       "ᛗ"
+      ]
+     },
+     {
+      "runes": [
+       "ᛚ"
+      ]
+     },
+     {
+      "runes": [
+       "ᛝ"
+      ]
+     },
+     {
+      "runes": [
+       "ᛟ"
+      ]
+     },
+     {
+      "runes": [
+       "ᛞ"
+      ]
+     },
+     {
+      "runes": [
+       "ᚪ"
+      ]
+     },
+     {
+      "runes": [
+       "ᚫ"
+      ]
+     },
+     {
+      "runes": [
+       "ᚣ"
+      ]
+     },
+     {
+      "runes": [
+       "ᛡ"
+      ]
+     },
+     {
+      "runes": [
+       "ᛠ"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "shard_size": 200,
+ "statement": "\"An End\" (segment 16) was a totient-prime stream with an interrupter, and no stream search here has used `literal` yet. The four streams, skips 0-199, subtract or add, with each of the 29 runes in turn as the interrupter (every occurrence copied, using no key): 46,400 keys, in chunks of 200. In a real decryption the interrupter rune stands where plaintext F stands, a quick sanity check on any lead. Proposal #332.",
+ "fields": [
+  "Cryptography"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

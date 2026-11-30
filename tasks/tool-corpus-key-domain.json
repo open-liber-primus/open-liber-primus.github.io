@@ -1,0 +1,17 @@
+{
+ "id": "tool-corpus-key-domain",
+ "title": "Keys taken from the solved text at replay time",
+ "kind": "tool",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statement": "A family domain that builds keys from the pinned transcription when the search runs (for example every word and every adjacent word pair of the solved sections, as they decrypt), so a task can name 838 keys without this repository storing the book's text. Unlocks the #333 family per unsolved segment: words and word pairs (269 + 569), C->F spellings, subtract or add, literal F on or off, about 3,400-4,000 keys each. Proposal #333.",
+ "fields": [
+  "Cryptography"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}
