@@ -107,6 +107,15 @@ def merged_today(repo, login):
     q = f"repo:{repo} is:pr is:merged author:{login} merged:>={since}"
     return gh_json("api", "-X", "GET", "search/issues", "-f", f"q={q}")["total_count"]
 
+_PERM = {}
+def is_maintainer(repo, login):
+    """A maintainer's own pull requests that are not routine get the label but no comment: the reason is in the checks,
+    and a bot comment would only land in their notifications (a label does not notify)."""
+    if login not in _PERM:
+        try: _PERM[login] = gh_json("api", f"repos/{repo}/collaborators/{login}/permission").get("permission") in ("admin", "maintain")
+        except (subprocess.CalledProcessError, ValueError): _PERM[login] = False
+    return _PERM[login]
+
 def verified_shas(repo, n):
     return {c["body"].split(MARK, 1)[1][:40] for c in gh_json("api", f"repos/{repo}/issues/{n}/comments?per_page=100")
             if c["body"].startswith(MARK)}
@@ -149,7 +158,7 @@ def main(argv):
                         "the next sweep looks again.)")
                 if "verified-routine" in labels: sh("gh", "pr", "edit", str(n), "--remove-label", "verified-routine")
                 sh("gh", "pr", "edit", str(n), "--add-label", "needs-person")
-                sh("gh", "pr", "comment", str(n), "--body", body)
+                if not is_maintainer(repo, pr["user"]["login"]): sh("gh", "pr", "comment", str(n), "--body", body)
     if merged and os.environ.get("GITHUB_ACTIONS"):
         sh("gh", "workflow", "run", "check.yml", "--ref", "main", "-f", "full=false")   # merges by the Actions token start no push run
     print(f"{merged} merged")
