@@ -1,0 +1,59 @@
+{
+  "id": "search-seg11-reversed-streams",
+  "title": "The four streams on the section read backwards, segment 11 (distributed)",
+  "kind": "search",
+  "region": {
+    "segment": 11
+  },
+  "shard_size": 2000,
+  "family": {
+    "steps": [
+      {
+        "op": "reverse"
+      },
+      {
+        "op": "stream",
+        "name": {
+          "var": "s"
+        },
+        "skip": {
+          "var": "skip"
+        },
+        "mode": {
+          "var": "m"
+        }
+      },
+      {
+        "op": "reverse"
+      }
+    ],
+    "vars": {
+      "s": {
+        "values": [
+          "primes",
+          "totient_primes",
+          "fibonacci",
+          "naturals"
+        ]
+      },
+      "skip": {
+        "range": [
+          0,
+          999
+        ]
+      },
+      "m": {
+        "values": [
+          "sub",
+          "add"
+        ]
+      }
+    }
+  },
+  "statement": "The key stream applied from the last rune of the section backwards (then read forwards again), skips 0-999, subtract or add. yo-yo-yo-jbo/cicada_tools@717625c:experiments.py codes this for the totient stream but records no outcome; nothing here has covered it. 8,000 keys, in chunks of 2,000.",
+  "fields": [
+    "Cryptography"
+  ],
+  "depends_on": [],
+  "proposed_by": "Dauriel"
+}

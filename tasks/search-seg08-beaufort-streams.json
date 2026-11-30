@@ -1,0 +1,69 @@
+{
+  "id": "search-seg08-beaufort-streams",
+  "title": "Atbash and Beaufort forms of the four streams, segment 8 (distributed)",
+  "kind": "search",
+  "region": {
+    "segment": 8
+  },
+  "shard_size": 2000,
+  "family": {
+    "steps": [
+      {
+        "op": "atbash"
+      },
+      {
+        "op": "stream",
+        "name": {
+          "var": "s"
+        },
+        "skip": {
+          "var": "skip"
+        },
+        "mode": {
+          "var": "m"
+        }
+      },
+      {
+        "op": "shift",
+        "k": {
+          "var": "b"
+        },
+        "mode": "add"
+      }
+    ],
+    "vars": {
+      "s": {
+        "values": [
+          "primes",
+          "totient_primes",
+          "fibonacci",
+          "naturals"
+        ]
+      },
+      "skip": {
+        "range": [
+          0,
+          999
+        ]
+      },
+      "m": {
+        "values": [
+          "sub",
+          "add"
+        ]
+      },
+      "b": {
+        "values": [
+          0,
+          1
+        ]
+      }
+    }
+  },
+  "statement": "Atbash, then a stream key, then a shift of 0 or 1. With b = 1 and mode add this is the Beaufort cipher p = k - c, which no task so far covers; b = 0 is the stream key on the inverted gematria. Both were tried elsewhere: sequence keys on atbash(c) at offsets 0-199 (Leo-Y-Zhang/LiberPrimusAnalysis@0b90716:docs/FINDINGS.md), prime, totient, Fibonacci and natural keys in Vigenere and Beaufort senses (micheloosterhof/aldegonde@8b8d8fb:hypotheses/running-key-math-sequence.md), and Beaufort with atbash at offsets 0-29 per page (Dukotah/cicada3301@a6a7754:liber-primus/LEDGER.json, R44-R1-RESET-SWEEP); all reported dead ends. 16,000 keys, in chunks of 2,000.",
+  "fields": [
+    "Cryptography"
+  ],
+  "depends_on": [],
+  "proposed_by": "Dauriel"
+}

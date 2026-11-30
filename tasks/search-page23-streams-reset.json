@@ -1,0 +1,52 @@
+{
+  "id": "search-page23-streams-reset",
+  "title": "The four streams restarted on page 23",
+  "kind": "search",
+  "region": {
+    "page": 23
+  },
+  "family": {
+    "steps": [
+      {
+        "op": "stream",
+        "name": {
+          "var": "s"
+        },
+        "skip": {
+          "var": "skip"
+        },
+        "mode": {
+          "var": "m"
+        }
+      }
+    ],
+    "vars": {
+      "s": {
+        "values": [
+          "primes",
+          "totient_primes",
+          "fibonacci",
+          "naturals"
+        ]
+      },
+      "skip": {
+        "range": [
+          0,
+          999
+        ]
+      },
+      "m": {
+        "values": [
+          "sub",
+          "add"
+        ]
+      }
+    }
+  },
+  "statement": "A key stream that restarts at the top of this page (255 runes) rather than running on through the section, skips 0-999, subtract or add: 8,000 keys. The solved stream page restarts per section; a per-page restart is the other natural unit. Dukotah/cicada3301@a6a7754:liber-primus/LEDGER.json (R44-R1-RESET-SWEEP) reports offsets 0-29 per page as negative under its own scoring panel, and lists offsets past 200 as not covered; this replays it with our tests out to 999.",
+  "fields": [
+    "Cryptography"
+  ],
+  "depends_on": [],
+  "proposed_by": "Dauriel"
+}

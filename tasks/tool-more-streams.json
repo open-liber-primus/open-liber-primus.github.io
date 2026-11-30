@@ -1,0 +1,17 @@
+{
+  "id": "tool-more-streams",
+  "title": "More integer sequences as key streams",
+  "kind": "tool",
+  "region": {
+    "segments": [
+      7,
+      15
+    ]
+  },
+  "statement": "Add to STREAMS: phi(n), Lucas, squares, cubes, triangular, 2^n, 3^n, prime gaps, emirps, phi(phi(p)), p_(phi(n)), |3301 - p| and the digits of pi. Each is reported as tried elsewhere (Leo-Y-Zhang/LiberPrimusAnalysis@0b90716:docs/FINDINGS.md lists about 20 sequences at offsets 0-199; micheloosterhof/aldegonde@8b8d8fb:hypotheses/no-integer-keystream-anywhere.md uses 24 generators; yo-yo-yo-jbo/cicada_tools@717625c:experiments.py codes several more) but none can be replayed here yet. Once landed, each gets a streams task per segment.",
+  "fields": [
+    "Cryptography"
+  ],
+  "depends_on": [],
+  "proposed_by": "Dauriel"
+}

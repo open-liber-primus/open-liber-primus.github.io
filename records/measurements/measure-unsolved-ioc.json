@@ -1,0 +1,24 @@
+{
+ "id": "measure-unsolved-ioc",
+ "kind": "measurement",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statistic": "ioc",
+ "params": {},
+ "value": 0.999874,
+ "null": {
+  "shuffles": 999,
+  "tail": "high",
+  "p_value": 0.567,
+  "model": "uniform"
+ },
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-11-30",
+ "notes": "Cross-check against other public work on the same 12,956 runes (segments 7-15): micheloosterhof/aldegonde@8b8d8fb:hypotheses/cryptodiagnostics-page0-58.md gives raw IoC 0.03448 (x29 = 0.9999) and Leo-Y-Zhang/LiberPrimusAnalysis@0b90716:docs/FINDINGS.md gives 1.000; this record agrees. Leo's per-section table (results/characterize.txt) also matches ours section by section, e.g. their p54-55 (308 runes, here the last 308 runes of segment 15, pages 68-69) at 0.981 and 3 doublets. Against random runes of the same length p = 0.567: the body is as flat as random text."
+}

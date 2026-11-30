@@ -1,0 +1,17 @@
+{
+  "id": "tool-chain-increments",
+  "title": "Chain increments mod 28",
+  "kind": "tool",
+  "region": {
+    "segments": [
+      7,
+      15
+    ]
+  },
+  "statement": "An op `increments`: u_i = (c_i - c_(i-1) - 1) mod 28, the step of a chain cipher that never repeats a rune (step 0 forbidden), so every 28-symbol key family can be tested on it. Three projects model the low doublet rate this way and report keys on these increments as dead ends: Leo-Y-Zhang/LiberPrimusAnalysis@0b90716:docs/FINDINGS.md (sequence keys, 14 bijections), murphyaidanbusiness-ux/liberprimus@627fa7c:toolbox/CONSTRAINTS.md, micheloosterhof/aldegonde@8b8d8fb:hypotheses/running-key-math-sequence.md (54,000 tests, max nIoC 1.0030). Needs a 28-symbol scoring path or a lift back to 29.",
+  "fields": [
+    "Cryptography"
+  ],
+  "depends_on": [],
+  "proposed_by": "Dauriel"
+}

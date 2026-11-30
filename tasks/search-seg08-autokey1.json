@@ -126,7 +126,7 @@
    }
   }
  },
- "statement": "p_i = c_i -/+ f(p_(i-1)) after a 1-rune primer, f = the rune index or its Gematria prime mod 29 (the plaintext autokey; `difference` already covers the ciphertext one). Proposal #305.",
+ "statement": "p_i = c_i -/+ f(p_(i-1)) after a 1-rune primer, f = the rune index or its Gematria prime mod 29 (the plaintext autokey; `difference` already covers the ciphertext one). Proposal #305. relikd/LiberPrayground@719380e:db/README.md reports IoC above 1.1 on p3-7 (here segment 8) for every primer with a single-rune autokey, but after choosing up to 16 interrupters to raise the IoC. Without interrupters this family gives at most about 1.015 here (checked 2026-11-30), so the higher figure most likely comes from the interrupter choice; tool-periodic-ioc-skip is the place to test that.",
  "fields": [
   "Cryptography"
  ],

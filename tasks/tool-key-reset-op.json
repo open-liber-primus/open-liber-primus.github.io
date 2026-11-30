@@ -1,0 +1,17 @@
+{
+  "id": "tool-key-reset-op",
+  "title": "A key that restarts at word, line, clause or page marks",
+  "kind": "tool",
+  "region": {
+    "segments": [
+      7,
+      15
+    ]
+  },
+  "statement": "A `reset` parameter for vigenere and stream: restart the key at each word, line, clause (full stop) or page mark of the transcription. Tried elsewhere: Dukotah/cicada3301@a6a7754:liber-primus/LEDGER.json (R44-R1-RESET-SWEEP, per page and line), micheloosterhof/aldegonde@8b8d8fb:examples/lp_lag5_attack.py (reset at a marker rune, word and sentence restarts, 6,710 runs, null). Page resets can already be run as one task per page (search-pageNN-streams-reset); the finer units need the op.",
+  "fields": [
+    "Cryptography"
+  ],
+  "depends_on": [],
+  "proposed_by": "Dauriel"
+}

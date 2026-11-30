@@ -1,0 +1,33 @@
+{
+ "id": "measure-unsolved-word-lengths",
+ "kind": "measurement",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statistic": "word_lengths",
+ "params": {},
+ "value": {
+  "1": 83,
+  "2": 448,
+  "3": 720,
+  "4": 513,
+  "5": 317,
+  "6": 256,
+  "7": 216,
+  "8": 156,
+  "9": 78,
+  "10": 52,
+  "11": 32,
+  "12": 18,
+  "13": 4,
+  "14": 3
+ },
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-11-30",
+ "notes": "2,896 words by this transcription's word marks, the same count as FlareZ123/liber-primus@3070c17:results/README.md (2,896 printed groups). Other projects count differently: 2,921 (Leo-Y-Zhang/LiberPrimusAnalysis@0b90716:docs/FINDINGS.md) and 2,928 (micheloosterhof/aldegonde@8b8d8fb:hypotheses/cryptodiagnostics-page0-58.md), probably from other word-mark conventions or transcriptions; not resolved here."
+}

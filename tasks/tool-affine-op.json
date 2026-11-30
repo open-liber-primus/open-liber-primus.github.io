@@ -1,0 +1,17 @@
+{
+  "id": "tool-affine-op",
+  "title": "An affine op x -> a*x + b mod 29",
+  "kind": "tool",
+  "region": {
+    "segments": [
+      7,
+      15
+    ]
+  },
+  "statement": "29 is prime, so every a in 1..28 is invertible: 812 keys, including x -> x^-1 style multiplications. Several public toolkits have it (relikd/LiberPrayground, ToldByNun/Parcae, cicada-solvers/LiberPrimusSolver) but no outcome on the unsolved pages is recorded anywhere we found. Also a keyed form (a and b from a stream).",
+  "fields": [
+    "Cryptography"
+  ],
+  "depends_on": [],
+  "proposed_by": "Dauriel"
+}

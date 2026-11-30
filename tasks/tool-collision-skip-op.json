@@ -1,0 +1,17 @@
+{
+  "id": "tool-collision-skip-op",
+  "title": "A key that steps on when the output would repeat a rune",
+  "kind": "tool",
+  "region": {
+    "segments": [
+      7,
+      15
+    ]
+  },
+  "statement": "An op that, like vigenere or stream, applies a key, but when the next cipher rune would equal the previous one it takes the next key value instead (or switches keys). Encryption under such a rule removes most doublets, which is what the unsolved pages show (86 in 12,955 pairs, a fifth of chance). Proposed or partly tried in Leo-Y-Zhang/LiberPrimusAnalysis@0b90716:docs/FINDINGS.md (key-skip-on-collision), murphyaidanbusiness-ux/liberprimus@627fa7c:agents/laneS_totient_skip/RESULTS.md (prime stream with a collision skip, first 300 runes, null) and yo-yo-yo-jbo/cicada_tools@717625c:experiments.py (key switch on doublet, no outcome recorded). Decryption must replay the encryptor's choice; the op needs a test that encrypts a solved page and recovers it.",
+  "fields": [
+    "Cryptography"
+  ],
+  "depends_on": [],
+  "proposed_by": "Dauriel"
+}
