@@ -1,0 +1,40 @@
+{
+ "id": "search-seg14-progressive1",
+ "title": "Progressive keys of length 1, every step, segment 14",
+ "kind": "search",
+ "region": {
+  "segment": 14
+ },
+ "family": {
+  "steps": [
+   {
+    "op": "progressive",
+    "key": {
+     "var": "key"
+    },
+    "step": {
+     "var": "step"
+    }
+   }
+  ],
+  "vars": {
+   "key": {
+    "tuples": {
+     "length": 1
+    }
+   },
+   "step": {
+    "range": [
+     1,
+     28
+    ]
+   }
+  }
+ },
+ "statement": "A 1-rune key that rises by `step` each time it comes round (\"canon per tonos\"): every key and step 1-28. Not periodic, so a flat periodic IoC does not rule it out. Subtracting only (adding is the negated key and step). Proposal #318.",
+ "fields": [
+  "Cryptography"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

@@ -1,0 +1,60 @@
+{
+ "id": "bruteforce-seg14-recurrence2",
+ "title": "Every order-2 linear recurrence key, segment 14 (distributed)",
+ "kind": "search",
+ "region": {
+  "segment": 14
+ },
+ "family": {
+  "steps": [
+   {
+    "op": "recurrence",
+    "a": {
+     "var": "a"
+    },
+    "b": {
+     "var": "b"
+    },
+    "s0": {
+     "var": "s0"
+    },
+    "s1": {
+     "var": "s1"
+    }
+   }
+  ],
+  "vars": {
+   "a": {
+    "range": [
+     0,
+     28
+    ]
+   },
+   "b": {
+    "range": [
+     0,
+     28
+    ]
+   },
+   "s0": {
+    "range": [
+     0,
+     28
+    ]
+   },
+   "s1": {
+    "range": [
+     0,
+     28
+    ]
+   }
+  }
+ },
+ "shard_size": 7000,
+ "statement": "k(n+1) = a k(n) + b k(n-1) mod 29 for every a, b and pair of seeds: 707,281 keys, in chunks. Such keys repeat only after up to 840 runes, which a periodic IoC cannot see. Subtracting only: adding the key is the same as subtracting the recurrence with seeds -s0, -s1. Fibonacci-type and first-order recurrences repeat within 29 runes and need no search. Proposal #324.",
+ "fields": [
+  "Cryptography"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

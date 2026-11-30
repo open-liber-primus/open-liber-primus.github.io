@@ -1,0 +1,135 @@
+{
+ "id": "search-seg07-autokey1",
+ "title": "Plaintext autokey with a 1-rune primer, segment 7",
+ "kind": "search",
+ "region": {
+  "segment": 7
+ },
+ "family": {
+  "steps": [
+   {
+    "op": "autokey",
+    "primer": {
+     "var": "p"
+    },
+    "map": {
+     "var": "f"
+    },
+    "mode": {
+     "var": "m"
+    }
+   }
+  ],
+  "vars": {
+   "p": {
+    "values": [
+     [
+      0
+     ],
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ],
+     [
+      5
+     ],
+     [
+      6
+     ],
+     [
+      7
+     ],
+     [
+      8
+     ],
+     [
+      9
+     ],
+     [
+      10
+     ],
+     [
+      11
+     ],
+     [
+      12
+     ],
+     [
+      13
+     ],
+     [
+      14
+     ],
+     [
+      15
+     ],
+     [
+      16
+     ],
+     [
+      17
+     ],
+     [
+      18
+     ],
+     [
+      19
+     ],
+     [
+      20
+     ],
+     [
+      21
+     ],
+     [
+      22
+     ],
+     [
+      23
+     ],
+     [
+      24
+     ],
+     [
+      25
+     ],
+     [
+      26
+     ],
+     [
+      27
+     ],
+     [
+      28
+     ]
+    ]
+   },
+   "f": {
+    "values": [
+     "index",
+     "prime"
+    ]
+   },
+   "m": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   }
+  }
+ },
+ "statement": "p_i = c_i -/+ f(p_(i-1)) after a 1-rune primer, f = the rune index or its Gematria prime mod 29 (the plaintext autokey; `difference` already covers the ciphertext one). Proposal #305.",
+ "fields": [
+  "Cryptography"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

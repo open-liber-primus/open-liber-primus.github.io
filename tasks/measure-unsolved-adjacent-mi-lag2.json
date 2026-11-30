@@ -1,0 +1,25 @@
+{
+ "id": "measure-unsolved-adjacent-mi-lag2",
+ "title": "Adjacent-rune mutual information at lag 2, segments 7-15",
+ "kind": "measure",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statistic": "adjacent_mi",
+ "params": {
+  "lag": 2
+ },
+ "null": {
+  "shuffles": 999,
+  "tail": "high"
+ },
+ "statement": "Mutual information of runes 2 apart over the unsolved block, against shuffles. Proposal #322.",
+ "fields": [
+  "Analysis"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

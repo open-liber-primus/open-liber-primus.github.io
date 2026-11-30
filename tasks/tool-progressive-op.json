@@ -13,5 +13,6 @@
   "Cryptography"
  ],
  "depends_on": [],
- "proposed_by": "Dauriel"
+ "proposed_by": "Dauriel",
+ "landed": "#334"
 }

@@ -1,0 +1,22 @@
+{
+ "id": "measure-seg13-adjacent-mi",
+ "title": "Adjacent-rune mutual information, segment 13",
+ "kind": "measure",
+ "region": {
+  "segment": 13
+ },
+ "statistic": "adjacent_mi",
+ "params": {
+  "lag": 1
+ },
+ "null": {
+  "shuffles": 999,
+  "tail": "high"
+ },
+ "statement": "Mutual information of neighbouring runes (equal pairs dropped), against shuffles. Any fixed substitution (monoalphabetic, homophonic, a keyword alphabet) keeps at least the plaintext's own, about 0.8 bits for English; a value at the shuffle level excludes that whole class on this segment. Proposal #322.",
+ "fields": [
+  "Analysis"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

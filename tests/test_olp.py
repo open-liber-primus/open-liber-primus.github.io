@@ -298,7 +298,10 @@ class Tasks(unittest.TestCase):
         for t in ts:
             self.assertIn(t["kind"], ("solve", "search", "measure", "tool"))
             c.span(t["region"])                                                     # every region resolves
-            if t["kind"] == "search": self.assertGreater(F.size(t["family"]), 0)
+            if t["kind"] == "search":
+                self.assertGreater(F.size(t["family"]), 0)
+                a, b = c.span(t["region"])                                          # each record (or chunk) replays in full
+                self.assertLessEqual(int(t.get("shard_size", F.size(t["family"]))) * (b - a), R.FULL_BUDGET, t["id"])
             if t["kind"] == "measure": self.assertIn(t["statistic"], ST.STATS)       # no task for a statistic not built yet
             if t["kind"] == "tool": self.assertEqual(TK.done_by(t, []), [t["landed"]] if t.get("landed") else [])
             for d in t.get("depends_on", []): self.assertLess(pos[d], pos[t["id"]])

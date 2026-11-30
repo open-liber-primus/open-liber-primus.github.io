@@ -1,0 +1,22 @@
+{
+ "id": "measure-seg06-adjacent-mi",
+ "title": "Adjacent-rune mutual information, segment 6 (calibration)",
+ "kind": "measure",
+ "region": {
+  "segment": 6
+ },
+ "statistic": "adjacent_mi",
+ "params": {
+  "lag": 1
+ },
+ "null": {
+  "shuffles": 999,
+  "tail": "high"
+ },
+ "statement": "Calibration on a solved section with a fixed substitution (atbash, shift or plain): the value should sit near English's, far above the shuffles. Proposal #322.",
+ "fields": [
+  "Analysis"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}
