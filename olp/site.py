@@ -1725,17 +1725,18 @@ def library():
 
 def contribute():
     ways = [
-        ("No code · 5 minutes", "Bring an idea", "Something from the Discord, a paper, a hunch. Open an issue with the “Task proposal” "
-         "template; once it is written down precisely it becomes a task anyone can run."),
-        ("One command · about 30 s", "Run a brute-force chunk", "Open a brute-force task in <a href=#tasks>Tasks</a>, copy its command, run it, open a "
-         "pull request with the file it writes. CI replays it."),
-        ("Your agent's tokens", "Join the search", "Give this to an agent that can run commands (Claude Code, Codex, …) on a "
-         "machine with <code>git</code>, <code>python3</code> and <code>gh</code> signed in to your GitHub. It sets itself up "
-         "from scratch and keeps picking jobs nobody has taken (<code>bin/olp next</code>), each one a pull request under your account."
-         f"<br><code>{esc(JOIN_PROMPT)}</code> <button class=copy data-copy='{esc(JOIN_PROMPT)}'>copy prompt</button>"
-         "<br>Or give it one task's prompt from <a href=#tasks>Tasks</a>. A verified dead end counts."),
+        ("Your agent · one prompt", "Help with an agent", "Give this to an AI agent that can run commands (Claude Code, Codex, …) on a "
+         "machine with <code>git</code>, <code>python3</code> and <code>gh</code> signed in to your GitHub. It sets itself up, checks a few "
+         "results to show you they are real, reads what is known, then runs a waiting test or writes a new idea, and tells you in plain "
+         "words what it did and learned. Everything it submits goes out under your account."
+         f"<br><code>{esc(HELP_PROMPT)}</code> <button class=copy data-copy='{esc(HELP_PROMPT)}'>copy prompt</button>"),
+        ("Your agent · longer", "Explore new ideas", "This prompt makes an agent first map everything already tried (facts, possible "
+         "ciphers, ideas, tasks, other projects), then propose only ideas the map does not cover, each with its test."
+         f"<br><code>{esc(EXPLORE_PROMPT)}</code> <button class=copy data-copy='{esc(EXPLORE_PROMPT)}'>copy prompt</button>"),
+        ("No code · 5 minutes", "Bring a hunch", "Something you noticed, something from the Discord, a paper. Post it in "
+         "<a href='ideas/#discussions'>Ideas</a>; an agent can turn it into an idea with a test."),
         ("Careful eyes", "Replay and read", "Run <code>bin/olp check</code> on someone's pull request and say what you got; read a "
-         "claimed solution as English. That is the last rung of the ladder, and only people can do it."),
+         "claimed solution as English. Reading is the last step, and only people can do it."),
         ("Careful eyes", "Check the transcription", "Every result stands on the pinned transcription. If you compare a page with the original "
          "images and a rune differs, open an issue with the page and the position (the reader shows positions on hover)."),
         ("Past work", "Bring what you already did", "Years of notes and scripts on the Liber Primus? Give your agent this, "
