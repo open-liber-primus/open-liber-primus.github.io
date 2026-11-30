@@ -15,7 +15,7 @@ The key is a fixed sequence of numbers taken mod 29: the primes, the primes minu
 - Further: starts up to 16,000, with F skipped, page by page, and 16 more sequences, as tasks [task:bruteforce-seg12-streams-16000] [task:search-seg12-more-streams].
 
 ## What others found
-The same streams, run independently elsewhere, also found nothing:
+Others ran these streams, and variants with interrupters, and also found nothing:
 
 [quote:aldegonde-prime-offsets]
 

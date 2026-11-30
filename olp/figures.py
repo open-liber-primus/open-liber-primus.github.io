@@ -45,6 +45,13 @@ def _ticks(lo, hi, k=5):
 def _f(v): return f"{v:,.0f}" if abs(v) >= 100 else (f"{v:.3g}" if v else "0")
 
 
+def _tickfmt(ticks):
+    """One format for a whole axis, with as many decimals as the tick step needs (0.975, 1.000, 1.025 ...)."""
+    step = abs(ticks[1] - ticks[0]) if len(ticks) > 1 else 1; d = 0
+    while d < 6 and abs(round(step, d) - step) > 1e-9: d += 1
+    return lambda t: f"{t:,.{d}f}"
+
+
 class Panel:
     """A white figure panel: headline and subtitle, legend row, y axis with outward ticks, faint grid."""
     def __init__(self, w, h, lo, hi, ylabel, xlabel, title="", subtitle="", left=66, right=132, bottom=46, zero=False, verdicts=False):
@@ -58,11 +65,12 @@ class Panel:
                   f'<rect width="{w}" height="{h}" fill="#fff"/>',
                   f'<text x="14" y="22" class="ttl">{esc(title)}</text>' + (f'<text x="14" y="40" class="sub">{esc(subtitle)}</text>' if subtitle else "")]
         self.legend_y = top - 18
+        fmt = _tickfmt(self.ticks)
         for t in self.ticks:
             y = self.Y(t)
             self.o.append(f'<line x1="{left}" x2="{left + self.pw}" y1="{y:.1f}" y2="{y:.1f}" class="grid"/>'
                           f'<line x1="{left - 4}" x2="{left}" y1="{y:.1f}" y2="{y:.1f}" class="axis"/>'
-                          f'<text x="{left - 7}" y="{y + 3.8:.1f}" text-anchor="end" class="tk">{_f(t)}</text>')
+                          f'<text x="{left - 7}" y="{y + 3.8:.1f}" text-anchor="end" class="tk">{fmt(t)}</text>')
         self.o.append(f'<text transform="translate(16,{top + self.ph / 2:.0f}) rotate(-90)" text-anchor="middle" class="ax">{esc(ylabel)}</text>'
                       f'<text x="{left + self.pw / 2:.0f}" y="{h - 8}" text-anchor="middle" class="ax">{esc(xlabel)}</text>')
 
@@ -156,10 +164,11 @@ def profile(xs, ys, ylabel, xlabel, title="", subtitle="", band=None, refs=(), h
         hl = x in highlight
         P.o.append(f'<circle cx="{X(x):.1f}" cy="{P.Y(y):.1f}" r="{4.5 if hl else 1.7}" class="{"hl" if hl else "pt"}"><title>{esc(xlabel)} {x}: {_f(y)}</title></circle>')
         if hl: P.o.append(f'<text x="{X(x) + 9:.1f}" y="{P.Y(y) + 4:.1f}" class="rl">{esc(xlabel.split()[0])} {x}: {_f(y)}</text>')
-    for t in _ticks(xs[0], xs[-1], 8):
+    xt = _ticks(xs[0], xs[-1], 8); xf = _tickfmt(xt)
+    for t in xt:
         if xs[0] <= t <= xs[-1]:
             P.o.append(f'<line x1="{X(t):.1f}" x2="{X(t):.1f}" y1="{P.T + P.ph}" y2="{P.T + P.ph + 4}" class="axis"/>'
-                       f'<text x="{X(t):.1f}" y="{P.T + P.ph + 17}" text-anchor="middle" class="tk">{_f(t)}</text>')
+                       f'<text x="{X(t):.1f}" y="{P.T + P.ph + 17}" text-anchor="middle" class="tk">{xf(t)}</text>')
     P.legend(legend)
     return P.close()
 
@@ -184,10 +193,11 @@ def hbars(rows, xlabel, title="", subtitle="", w=740):
     top = 62; h = 30 * len(rows) + top + 46; lw = 236; pw = w - lw - 80; mx = max(v for _, v, _ in rows) * 1.08
     o = [f'<svg class="pub" viewBox="0 0 {w} {h}" width="100%" role="img" aria-label="{esc(title or xlabel)}">', STYLE, f'<rect width="{w}" height="{h}" fill="#fff"/>',
          f'<text x="14" y="22" class="ttl">{esc(title)}</text><text x="14" y="40" class="sub">{esc(subtitle)}</text>']
-    for t in _ticks(0, mx, 5):
+    ht = _ticks(0, mx, 5); hf = _tickfmt(ht)
+    for t in ht:
         if t <= mx:
             x = lw + t / mx * pw
-            o.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{top - 4}" y2="{h - 40}" class="grid"/><text x="{x:.1f}" y="{h - 26}" text-anchor="middle" class="tk">{_f(t)}</text>')
+            o.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{top - 4}" y2="{h - 40}" class="grid"/><text x="{x:.1f}" y="{h - 26}" text-anchor="middle" class="tk">{hf(t)}</text>')
     for i, (lab, v, hl) in enumerate(rows):
         y = top + i * 30; ww = v / mx * pw
         o.append(f'<g class=c><title>{esc(lab)}: {v:.2f}%</title><text x="{lw - 8}" y="{y + 15}" text-anchor="end" class="ax">{esc(lab)}</text>'
@@ -240,7 +250,7 @@ def kind_figure(kind_id, records):
                        + ([(SYM_IN, "real: fits")] if any(c["ok"] for c in cols) else []))
     cap = (f"{esc(cl['plain'])} For each section, {draws} such ciphers are drawn at random and applied to English of the section's length; "
            "the box plot shows what they give, the marker shows the real section. The kind is ruled out where the real value lies beyond 99% "
-           "of the simulations (p ≤ 0.01). Shaded: solved sections. "
+           "of the simulations (p ≤ 0.01). " + ("Shaded: solved sections. " if any(c["control"] for c in cols) else "")
            + (f"Section{'s' if len(used) > 1 else ''} {' and '.join(map(str, used))} really use{'s' if len(used) == 1 else ''} this kind and must fit (✓); "
               "on a solved section that uses another cipher, the verdict does not apply (n/a)." if used else "No solved section uses this kind, so there is no control."))
     return svg, cap
@@ -351,6 +361,9 @@ def fact_figure(fact_id, records):
                 + (" The missing repeats (see the repeated-neighbours figure) are too few to move mutual information outside the random range."
                    if r["statistic"] == "adjacent_mi" else ""))
     raise ValueError(f"no figure for fact {fact_id}")
+
+
+FACT_FIGURES = {"flat-frequencies", "few-doublets", "neighbours-only", "no-repeating-key", "no-neighbour-information"}
 
 
 def figure(kind, ref, records):

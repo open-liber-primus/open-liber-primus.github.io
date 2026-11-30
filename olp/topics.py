@@ -42,6 +42,7 @@ def source_problems(s, supportable):
     """Reasons a quote entry is malformed ([] if fine). supportable: fact and topic ids it may support."""
     bad = [f"missing {k}" for k in ("id", "by", "quote", "date", "supports") if not s.get(k)]
     if bool(s.get("url")) == bool(s.get("where")): bad.append('give exactly one of "url" (a web page) or "where" (e.g. a Discord post)')
+    if s.get("url") and not s["url"].startswith("https://"): bad.append("url must start with https://")
     if s.get("where") and s["where"] != DISCORD: bad.append(f'"where" must be {DISCORD!r}')
     if s.get("date") and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", s["date"]): bad.append("date must be YYYY-MM-DD")
     bad += [f"supports {x!r}, which is no fact or topic" for x in s.get("supports", []) if x not in supportable]
@@ -107,6 +108,8 @@ def problems(t, ids, tasks, kinds, facts, topic_ids, closing=None):
     srcs = sources()
     bad += [f"[quote:{q}] is not in olp/data/sources.json" for q in (QUOTE.match(l.strip()).group(1) for l in t["body"].splitlines() if QUOTE.match(l.strip())) if q not in srcs]
     bad += [f"[figure:{k}:{r}] does not resolve" for k, r in figs if r not in known[k]]
+    from .figures import FACT_FIGURES
+    bad += [f"[figure:fact:{r}]: this fact has no figure (drawable: {sorted(FACT_FIGURES)})" for k, r in figs if k == "fact" and r in facts and r not in FACT_FIGURES]
     if t.get("status") in CLOSED:              # a closed (or partly closed) branch must show its evidence
         if not figs: bad.append(f"status {t['status']!r} needs at least one figure ([figure:kind|analysis|fact:...])")
         if not closing or not any((k in ("kind", "analysis") and r in closing) or (k == "record" and r in closing) for k, r in CITE.findall(t["body"])):
