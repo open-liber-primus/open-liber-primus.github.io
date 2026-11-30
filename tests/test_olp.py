@@ -194,6 +194,21 @@ class Recurrence(unittest.TestCase):   # issue #324: linear-recurrence key strea
         self.assertAlmostEqual(recipe_bits([{"op": "recurrence", "a": 1, "b": 1, "s0": 0, "s1": 1}], 100),
                                __import__("math").log2(len(T.OPS)) + 4 * L29 + 1)
 
+class Progressive(unittest.TestCase):   # issue #318: a repeating key that moves on each time round
+    def test_known_answers_and_round_trip(self):
+        z = [0] * 7
+        self.assertEqual(T.apply([{"op": "progressive", "key": [1, 2, 3], "step": 5, "mode": "add"}], z, z), [1, 2, 3, 6, 7, 8, 11])
+        self.assertEqual(T.apply([{"op": "progressive", "key": [28], "step": 1, "mode": "add"}], z[:3], z[:3]), [28, 0, 1])
+        a, b = C.span({"segment": 1}); r = C.runes[a:b]; pos = list(range(a, b))
+        lit = {"runes": ["ᚠ"]}; key = from_latin("DIUINITY")
+        self.assertEqual(T.apply([{"op": "progressive", "key": key, "step": 0, "literal": lit}], r, pos),
+                         T.apply([{"op": "vigenere", "key": key, "literal": lit}], r, pos))    # step 0 is vigenere
+        enc = T.apply([{"op": "progressive", "key": key, "step": 7, "mode": "add"}], r, pos)
+        self.assertEqual(T.apply([{"op": "progressive", "key": key, "step": 7}], enc, pos), r)
+        from olp.bits import recipe_bits, L29, _int
+        self.assertAlmostEqual(recipe_bits([{"op": "progressive", "key": key, "step": 3}], 100),
+                               __import__("math").log2(len(T.OPS)) + _int(8) + 9 * L29 + 1)
+
 class Reports(unittest.TestCase):   # experiments the library cannot replay: checked for form, shown, never counted
     REP = {"id": "report-test", "kind": "report", "region": {"segments": [7, 15]}, "author": "someone",
            "method": "era PRNG streams as keys", "claim": "dead_end", "result": "best run at chance",
