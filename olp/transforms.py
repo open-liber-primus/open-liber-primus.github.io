@@ -5,13 +5,19 @@ Every op maps (runes, positions) -> runes, where runes are indices 0..28 of the 
 places in the whole book (so position-based rules mean the same thing whatever the region).
 Key-consuming ops (vigenere, stream) obey a shared `literal` rule: a rune it selects is copied unchanged and
 does not consume the key. literal = {"runes": ["ᚠ"]} (every such cipher rune) or {"positions": [book positions]}."""
+import itertools
 from .runes import N, INDEX, PRIMES
 
+_PRIME_CACHE = [2]            # primes found so far: a key stream that starts 15,000 terms in costs no more than one at 0
+
 def _primes():
-    n = 2
+    i = 0
     while True:
-        if all(n % d for d in range(2, int(n ** 0.5) + 1)): yield n
-        n += 1
+        if i == len(_PRIME_CACHE):
+            n = _PRIME_CACHE[-1] + 1
+            while any(n % q == 0 for q in itertools.takewhile(lambda q: q * q <= n, _PRIME_CACHE)): n += 1
+            _PRIME_CACHE.append(n)
+        yield _PRIME_CACHE[i]; i += 1
 
 def _fib():
     a, b = 0, 1

@@ -225,6 +225,13 @@ class Autokey(unittest.TestCase):   # issue #305: plaintext autokey, index or Ge
         with self.assertRaises(ValueError): T.apply([{"op": "autokey", "primer": []}], [1], [0])
         with self.assertRaises(ValueError): T.apply([{"op": "autokey", "primer": [1], "map": "x"}], [1], [0])
 
+class Streams(unittest.TestCase):
+    def test_cached_primes_and_skip(self):
+        it = T._primes(); ps = [next(it) for _ in range(3000)]
+        self.assertEqual(ps, [n for n in range(2, ps[-1] + 1) if all(n % d for d in range(2, int(n ** 0.5) + 1))])
+        z = [0] * 5
+        self.assertEqual(T.apply([{"op": "stream", "name": "primes", "skip": 2999, "mode": "add"}], z, z)[0], ps[-1] % 29)
+
 class Reports(unittest.TestCase):   # experiments the library cannot replay: checked for form, shown, never counted
     REP = {"id": "report-test", "kind": "report", "region": {"segments": [7, 15]}, "author": "someone",
            "method": "era PRNG streams as keys", "claim": "dead_end", "result": "best run at chance",
