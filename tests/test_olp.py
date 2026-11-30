@@ -209,6 +209,22 @@ class Progressive(unittest.TestCase):   # issue #318: a repeating key that moves
         self.assertAlmostEqual(recipe_bits([{"op": "progressive", "key": key, "step": 3}], 100),
                                __import__("math").log2(len(T.OPS)) + _int(8) + 9 * L29 + 1)
 
+class Autokey(unittest.TestCase):   # issue #305: plaintext autokey, index or Gematria-prime feedback
+    def test_known_answers_and_round_trips(self):
+        from olp.runes import PRIMES
+        self.assertEqual(T.apply([{"op": "autokey", "primer": [2]}], [5, 9, 1, 4], [0] * 4), [3, 6, 24, 9])
+        self.assertEqual(T.apply([{"op": "autokey", "primer": [2], "map": "prime"}], [5, 9, 1, 4], [0] * 4), [3, 2, 25, 19])
+        a, b = C.span({"segment": 4}); p = C.runes[a:b]; pos = list(range(a, b))       # plain section 4
+        for m, L in (("index", 1), ("prime", 3)):
+            primer = [7, 1, 20][:L]; c = []
+            for i, x in enumerate(p):
+                k = primer[i] if i < L else (p[i - L] if m == "index" else PRIMES[p[i - L]] % 29)
+                c.append((x + k) % 29)                                                 # encipher, by hand
+            out = T.apply([{"op": "autokey", "primer": primer, "map": m}], c, pos)
+            self.assertEqual(R.output_hash(out), rec("records/solutions/seg04-plain.json")["output_sha256"])
+        with self.assertRaises(ValueError): T.apply([{"op": "autokey", "primer": []}], [1], [0])
+        with self.assertRaises(ValueError): T.apply([{"op": "autokey", "primer": [1], "map": "x"}], [1], [0])
+
 class Reports(unittest.TestCase):   # experiments the library cannot replay: checked for form, shown, never counted
     REP = {"id": "report-test", "kind": "report", "region": {"segments": [7, 15]}, "author": "someone",
            "method": "era PRNG streams as keys", "claim": "dead_end", "result": "best run at chance",

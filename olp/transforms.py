@@ -113,10 +113,25 @@ def op_progressive(runes, positions, step):
             yield (key[j % L] + s * (j // L)) % N; j += 1
     return _keyed(runes, positions, g, step)
 
+def op_autokey(runes, positions, step):
+    """Undo a plaintext autokey: the first L runes are keyed by the primer (L its length), every later rune by the
+    plaintext L places back, p_i = c_i - f(p_(i-L)) (mode sub, the default) or c_i + f(p_(i-L)) (mode add), mod 29.
+    f is the rune index (map "index", the default) or its Gematria prime mod 29 (map "prime"). The ciphertext
+    autokey is `difference`; this is the other kind, where the key comes from the plaintext."""
+    primer = [int(v) % N for v in step["primer"]]; L = len(primer)
+    if not L: raise ValueError("autokey: empty primer")
+    m = step.get("map", "index")
+    if m not in ("index", "prime"): raise ValueError("autokey: map must be index or prime")
+    sign = -1 if step.get("mode", "sub") == "sub" else 1; out = []
+    for i, x in enumerate(runes):
+        k = primer[i] if i < L else (out[i - L] if m == "index" else PRIMES[out[i - L]] % N)
+        out.append((x + sign * k) % N)
+    return out
+
 OPS = {"atbash": op_atbash, "shift": op_shift, "vigenere": op_vigenere, "stream": op_stream, "reverse": op_reverse,
-       "difference": op_difference, "recurrence": op_recurrence, "progressive": op_progressive}
+       "difference": op_difference, "recurrence": op_recurrence, "progressive": op_progressive, "autokey": op_autokey}
 PARAMS = {"atbash": set(), "shift": {"k", "mode"}, "vigenere": {"key", "mode", "literal"},
-          "stream": {"name", "skip", "mode", "literal"}, "reverse": set(), "difference": {"mode"}, "recurrence": {"a", "b", "s0", "s1", "mode", "literal"}, "progressive": {"key", "step", "mode", "literal"}}
+          "stream": {"name", "skip", "mode", "literal"}, "reverse": set(), "difference": {"mode"}, "recurrence": {"a", "b", "s0", "s1", "mode", "literal"}, "progressive": {"key", "step", "mode", "literal"}, "autokey": {"primer", "map", "mode"}}
 
 def apply(steps, runes, positions):
     for s in steps:
