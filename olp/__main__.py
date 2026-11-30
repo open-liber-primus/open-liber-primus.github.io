@@ -14,6 +14,8 @@
                                 cipher (steps + draw domains), statistic, params, reduce, draws, tail; see
                                 olp/classtest.py. Simulates the class on English and compares with the real text
   classtest --task ID [--out FILE]     the same, with the spec and region of a class-test task
+  idea ID [--out FILE]          run the test an idea record (records/ideas/ID.json) committed to, and write its record
+  ideas                         every idea with its state: waiting for its test, held up, or failed
   shard TASK [--batch N] [--first]  brute force: pick an uncovered shard of a search task (random unless --first) and
                                 print the command that runs it
   next                          for an agent given no task: pick something useful nobody has an open pull request
@@ -140,6 +142,22 @@ def main(argv):
             rec["null"]["p_value"] = R.null_p(rec, ST.STATS[name], c.runes[a:b], list(range(a, b)), c)
         if task: rec["task"] = task[0]
         print(json.dumps(rec, ensure_ascii=False))
+        if out: write(stamp(rec), out[0])
+        return 0
+    if cmd in ("idea", "ideas"):
+        from . import ideas as I
+        recs = R.load_all(); ideas = [r for r in recs if r.get("kind") == "idea"]
+        if cmd == "ideas":
+            for i in ideas:
+                s, r = I.status(i, recs)
+                print(f"{s.upper():13s} {i['id']}: {i['statement'][:100]}" + (f"  [{r['id']}]" if r else ""))
+            return 0
+        out = opt(args, "--out"); idea = next((i for i in ideas if i["id"] == args[0]), None)
+        if idea is None: print(f"no idea record {args[0]!r} in records/ideas/"); return 1
+        s, r = I.status(idea, recs)
+        if r: print(f"already tested: {r['id']} ({s})")
+        rec = I.test_record(idea)
+        print(json.dumps({k: rec[k] for k in ("value", "outcome", "p_value") if k in rec}))
         if out: write(stamp(rec), out[0])
         return 0
     if cmd == "classtest":

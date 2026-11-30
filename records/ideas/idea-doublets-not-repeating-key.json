@@ -1,0 +1,63 @@
+{
+ "id": "idea-doublets-not-repeating-key",
+ "kind": "idea",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-11-30",
+ "statement": "The unsolved pages have a fifth of the expected pairs of equal neighbouring runes. A repeating key (Vigenère, keys of 1 to 60 runes, with or without the F rule of the solved pages) cannot produce that: it leaves the plaintext's neighbour pairs as likely to collide as random runes. So whatever made these pages is not just a repeating key, even one long enough to hide from the period tests.",
+ "builds_on": [
+  "measure-unsolved-doublets",
+  "seg01-doublets",
+  "seg05-doublets"
+ ],
+ "test": {
+  "kind": "class_test",
+  "cipher": {
+   "steps": [
+    {
+     "op": "vigenere",
+     "key": {
+      "var": "key"
+     },
+     "literal": {
+      "var": "lit"
+     }
+    }
+   ],
+   "vars": {
+    "key": {
+     "key": {
+      "length": [
+       1,
+       60
+      ]
+     }
+    },
+    "lit": {
+     "values": [
+      {},
+      {
+       "runes": [
+        "ᚠ"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "statistic": "doublets",
+  "params": {},
+  "draws": 199,
+  "tail": "low"
+ },
+ "prediction": {
+  "outcome": "excluded"
+ }
+}

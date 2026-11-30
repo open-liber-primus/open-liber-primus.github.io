@@ -16,10 +16,12 @@
    "id": "few-doublets",
    "title": "The same rune almost never appears twice in a row",
    "records": [
-    "measure-unsolved-doublets"
+    "measure-unsolved-doublets",
+    "classtest-unsolved-doublets-not-repeating-key",
+    "classtest-unsolved-doublets-not-prime-streams"
    ],
    "plain": "In random runes, a rune is followed by the same rune about 1 time in 29: about 447 times in these 12,956 runes. The unsolved pages have 86, a fifth of that. English plaintext under the ciphers of the solved pages would show the normal rate.",
-   "implies": "Something avoids repeats. None of the cipher classes tested so far does that by itself. A rule that changes the key when a repeat would appear fits (open question #25)."
+   "implies": "Something avoids repeats. The kinds of cipher used on the solved pages cannot do it: a repeating key and the prime and totient streams give the random rate (the two class tests above). A rule that changes the key when a repeat would appear fits (open question #25)."
   },
   {
    "id": "neighbours-only",

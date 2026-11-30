@@ -274,3 +274,6 @@ details.note>summary{cursor:pointer;color:var(--accent2);font-size:13px}details.
 table.ciphers{border-collapse:collapse;width:100%}table.ciphers th,table.ciphers td{border:1px solid var(--line);padding:.35rem .5rem;text-align:center;vertical-align:top}
 table.ciphers td:first-child{text-align:left;min-width:280px}table.ciphers td.out a{color:var(--accent);font-size:18px;text-decoration:none}
 table.ciphers td.open a{color:#7ee08e;font-size:18px;text-decoration:none}table.ciphers .ctrl{background:#151513}
+.idea{border-top:1px solid var(--line);padding-top:.5rem}.t-held_up{background:#0aac23;color:#fff;border-color:transparent}
+.t-failed{background:var(--accent);color:var(--ink);border-color:transparent}.t-waiting,.t-tested_before{background:transparent;color:var(--text)}
+.doors{display:flex;flex-wrap:wrap;gap:.6rem 1.4rem;margin:.8rem 0 0}.doors a{font-weight:600}

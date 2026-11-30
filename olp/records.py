@@ -39,10 +39,11 @@ FULL_BUDGET = 50_000_000          # rune-steps a verifier replays in full (about
 SPOT_BUDGET = 2_000_000           # rune-steps for a seeded spot check
 KINDS = {"solution": ("recipe", "output_sha256"), "search": ("family", "size", "best", "outcome"),
          "measurement": ("statistic", "params", "value"), "report": ("method", "claim", "result", "source"),
-         "class_test": ("cipher", "statistic", "params", "draws", "tail", "value", "simulated", "p_value", "outcome")}
+         "class_test": ("cipher", "statistic", "params", "draws", "tail", "value", "simulated", "p_value", "outcome"),
+         "idea": ("statement", "builds_on", "test", "prediction")}
 CLAIMS = ("dead_end", "lead", "solution", "measurement", "other")
 MAX_TEXT = 2000                   # characters of a report's method or result
-COMMON = {"id", "kind", "region", "author", "agent", "model", "date", "task", "notes", "null"}
+COMMON = {"id", "kind", "region", "author", "agent", "model", "date", "task", "notes", "null", "idea"}
 OPTIONAL = {"search": {"range", "best_structure", "structure_outcome"}, "class_test": {"reduce"}}
 
 def canon(x): return json.dumps(x, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
@@ -80,6 +81,10 @@ def check(rec, replay=True):
         if extra: return _fail(f"unknown fields {sorted(extra)}")
         c, a, b = _region(rec); n = b - a
         if kind == "report": return check_report(rec)
+        if kind == "idea":
+            from . import ideas as I
+            bad = I.form(rec, known_ids() - {rec["id"]})
+            return _fail("; ".join(bad)) if bad else {"status": "proposed"}
         if kind == "class_test":
             from . import classtest as CT
             if not replay:                       # quick: CI replayed the simulation in full when the record was added
@@ -224,7 +229,18 @@ def _same(x, y):
     if isinstance(x, list) and isinstance(y, list): return len(x) == len(y) and all(_same(a, b) for a, b in zip(x, y))
     return x == y
 
-def load_all(kind_dirs=("solutions", "searches", "measurements", "reports", "classtests")):
+_IDS = None
+def known_ids():
+    """Ids of every record on disk (cached for the process)."""
+    global _IDS
+    if _IDS is None:
+        _IDS = set()
+        for d in ("solutions", "searches", "measurements", "reports", "classtests", "ideas"):
+            dd = os.path.join(ROOT, "records", d)
+            _IDS |= {f[:-5] for f in (os.listdir(dd) if os.path.isdir(dd) else []) if f.endswith(".json")}
+    return _IDS
+
+def load_all(kind_dirs=("solutions", "searches", "measurements", "reports", "classtests", "ideas")):
     out = []
     for d in kind_dirs:
         p = os.path.join(ROOT, "records", d)

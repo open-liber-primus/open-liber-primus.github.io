@@ -326,6 +326,25 @@ class ClassTests(unittest.TestCase):
         self.assertEqual(R.check({**rec, "outcome": "not_excluded"})["status"], "rejected")
         self.assertEqual(R.check({**rec, "draws": 10})["status"], "rejected")       # too few draws to exclude anything
 
+class Ideas(unittest.TestCase):
+    IDEA = {"id": "idea-x", "kind": "idea", "region": {"segment": 12}, "author": "a", "date": "2026-12-01",
+            "statement": "A repeating key of up to 20 runes did not make segment 12.", "builds_on": ["measure-unsolved-ioc"],
+            "test": {"kind": "class_test", **ClassTests.VIG}, "prediction": {"outcome": "excluded"}}
+
+    def test_form(self):
+        self.assertEqual(R.check(self.IDEA)["status"], "proposed")
+        for bad in ({"builds_on": []}, {"builds_on": ["no-such-record"]}, {"prediction": {"outcome": "maybe"}},
+                    {"test": {"kind": "search"}}, {"statement": ""}):
+            self.assertEqual(R.check({**self.IDEA, **bad})["status"], "rejected", bad)
+
+    def test_the_record_decides(self):
+        from olp import ideas as I
+        t = {**I.test_record(self.IDEA), "id": "t", "date": "2026-12-02"}
+        self.assertEqual(I.status(self.IDEA, [t])[0], "held_up")
+        self.assertEqual(I.status({**self.IDEA, "prediction": {"outcome": "not_excluded"}}, [t])[0], "failed")
+        self.assertEqual(I.status(self.IDEA, [{**t, "date": "2026-11-01"}])[0], "tested_before")     # not a prediction
+        self.assertEqual(I.status({**self.IDEA, "region": {"segment": 13}}, [t])[0], "waiting")       # another test
+
 class Reports(unittest.TestCase):   # experiments the library cannot replay: checked for form, shown, never counted
     REP = {"id": "report-test", "kind": "report", "region": {"segments": [7, 15]}, "author": "someone",
            "method": "era PRNG streams as keys", "claim": "dead_end", "result": "best run at chance",
