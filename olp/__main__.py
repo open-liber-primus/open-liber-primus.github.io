@@ -14,6 +14,8 @@
                                 cipher (steps + draw domains), statistic, params, reduce, draws, tail; see
                                 olp/classtest.py. Simulates the class on English and compares with the real text
   classtest --task ID [--out FILE]     the same, with the spec and region of a class-test task
+  sources [--check]             quotes from other people that support a claim (olp/data/sources.json); --check fetches each
+                                link and confirms the quote is there (FOUND / MISSING / UNREACHABLE / MANUAL for Discord)
   topics                        list the topic reports and check every citation in them resolves
   topic ID [--check]            print a topic's citations; --check re-runs every record it cites
   analysis [--json]             the arguments that close whole branches (olp/analyses.py), recomputed: for now the
@@ -151,6 +153,14 @@ def main(argv):
         print(json.dumps(rec, ensure_ascii=False))
         if out: write(stamp(rec), out[0])
         return 0
+    if cmd == "sources":
+        from . import topics as TP
+        bad = 0
+        for i, s_ in TP.sources().items():
+            st_ = TP.check_source(s_) if "--check" in args else "-"
+            bad += st_ in ("MISSING", "UNREACHABLE")
+            print(f"{st_:11s} {i}: {s_['by']}: \"{s_['quote'][:90]}\"  {s_.get('url') or s_.get('where')}")
+        return 1 if bad else 0
     if cmd in ("topics", "topic"):
         import json as _j
         from . import topics as TP

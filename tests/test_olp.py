@@ -386,6 +386,10 @@ class Topics(unittest.TestCase):
         self.assertIn("alberti-cipher", tids); self.assertIn("start-here", tids)
         closing = TP.closing_evidence(R.load_all())
         for t in ts: self.assertEqual(TP.problems(t, ids, tasks, kinds, facts, tids, closing), [], t["id"])
+        self.assertEqual(TP.check_source({"url": "https://github.com/a/b/blob/c/d.md", "quote": "Doublets  are **SUPPRESSED**"},
+                                         lambda u: "x doublets are\n suppressed y" if u == "https://raw.githubusercontent.com/a/b/c/d.md" else ""), "FOUND")
+        self.assertEqual(TP.check_source({"url": "https://example.org/x", "quote": "not there"}, lambda u: "something else"), "MISSING")
+        self.assertEqual(TP.check_source({"where": "check cicada discord, solving cicada section", "quote": "q"}), "MANUAL")
         bare = {**ts[0], "status": "ruled out", "body": "No evidence here."}                      # a closed topic must show its evidence
         self.assertTrue(any("needs at least one figure" in x for x in TP.problems(bare, ids, tasks, kinds, facts, tids, closing)))
         html_ = TP.render("## H\n- a **b** [record:x]\n\nsee `c` <script>", lambda k, r: f"<a>{k}:{r}</a>")

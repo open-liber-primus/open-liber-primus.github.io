@@ -1,22 +1,34 @@
 """Figures for topic reports: drawn from the same records and simulations the checker re-runs, never by hand.
 
-  [figure:kind:<id>]       a kind of cipher, section by section: the middle 98% of what its simulated ciphers give on
-                           English of each section's length, and the real section; solved controls alongside
-  [figure:analysis:independent-key]   each section's rate of repeated neighbours (with its 95% range) against the
-                           least any key independent of the plaintext could give
-  [figure:fact:<id>]       a fact's main measurement against random runes (and English where that is meaningful)
-  [figure:record:<id>]     a measurement profile (mutual information by distance)
-Server-side SVG with hover titles; no script needed.
+  [figure:kind:<id>]       a kind of cipher, section by section: box plots of what its simulated ciphers give on
+                           English of each section's length, the real section, and a verdict under each section
+  [figure:analysis:independent-key]   each section's rate of repeated neighbours (95% interval) against the least
+                           any key independent of the plaintext could give
+  [figure:fact:<id>]       a fact's measurement against random runes (and English where that is meaningful)
+
+Every figure states its conclusion in a headline computed from the data, so the plot alone says why. Style: a white
+panel like a journal figure; black axes with outward ticks, a faint grid, the Okabe-Ito colour-blind-safe palette,
+different marker shapes as well as colours, a legend. Plain SVG with hover titles; no script.
 """
 import html, json, math, os, random
 from . import classtest as CT, corpus, records as R, stats as ST
 from .runes import N
 
 ROOT = R.ROOT
-W, H, L, B, T, RM = 760, 250, 62, 40, 14, 120     # width, height, left, bottom, top, right margin (room for line labels)
 UNSOLVED = [7, 8, 9, 11, 12, 13, 14, 15]
 CONTROLS = [1, 5, 16]
 _CACHE = {}
+BLUE, VERM, GREEN, ORANGE, GREY = "#0072B2", "#D55E00", "#009E73", "#E69F00", "#7a7a7a"     # Okabe-Ito
+STYLE = ("<style>.pub text{font-family:Helvetica,Arial,sans-serif;fill:#1a1a1a}.pub .tk{font-size:11px}.pub .ax{font-size:12.5px}"
+         ".pub .ttl{font-size:14px;font-weight:700}.pub .sub{font-size:12px;fill:#444}.pub .lg{font-size:11.5px}.pub .rl{font-size:11px}"
+         ".pub .vd{font-size:10.5px;font-weight:700}.pub .axis{stroke:#000;stroke-width:1}.pub .grid{stroke:#ebebeb;stroke-width:1}"
+         ".pub .box{fill:#d9d9d9;stroke:#4d4d4d;stroke-width:1}.pub .wh{stroke:#4d4d4d;stroke-width:1}.pub .med{stroke:#000;stroke-width:1.6}"
+         ".pub .ci{stroke:#1a1a1a;stroke-width:1.2}.pub .ctrl{fill:#eef6f1}.pub .band{fill:#e4e4e4}"
+         f".pub .out{{fill:{BLUE};stroke:#fff;stroke-width:1}}.pub .in{{fill:{GREEN};stroke:#fff;stroke-width:1}}"
+         f".pub .floor{{stroke:{VERM};stroke-width:2.2}}.pub .ref{{stroke:{GREY};stroke-width:1.2;stroke-dasharray:5 3}}"
+         f".pub .refE{{stroke:{ORANGE};stroke-width:1.4;stroke-dasharray:5 3}}.pub .line{{fill:none;stroke:{BLUE};stroke-width:1.2}}"
+         f".pub .pt{{fill:{BLUE}}}.pub .hl{{fill:{VERM}}}.pub .bar{{fill:#a6a6a6}}.pub .barH{{fill:{BLUE}}}"
+         f".pub .vout{{fill:{BLUE}}}.pub .vin{{fill:{GREEN}}}.pub g.c:hover .hov{{fill:rgba(0,0,0,.04)}}</style>")
 
 
 def esc(s): return html.escape(str(s), quote=True)
@@ -33,71 +45,150 @@ def _ticks(lo, hi, k=5):
 def _f(v): return f"{v:,.0f}" if abs(v) >= 100 else (f"{v:.3g}" if v else "0")
 
 
-def _frame(lo, hi, ylabel, xlabel, cols):
-    ticks = _ticks(lo, hi); lo, hi = ticks[0], ticks[-1]; pw, ph = W - L - RM, H - T - B
-    Y = lambda v: T + ph - (v - lo) / ((hi - lo) or 1) * ph
-    o = [f'<svg class="fig" viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="{esc(ylabel)}">']
-    for t in ticks:
-        o.append(f'<line x1="{L}" x2="{L + pw}" y1="{Y(t):.1f}" y2="{Y(t):.1f}" class="gridl"/><text x="{L - 8}" y="{Y(t) + 4:.1f}" text-anchor="end" class="tick">{_f(t)}</text>')
-    o.append(f'<text transform="translate(14,{T + ph / 2}) rotate(-90)" text-anchor="middle" class="axt">{esc(ylabel)}</text>')
-    o.append(f'<text x="{L + pw / 2}" y="{H - 6}" text-anchor="middle" class="axt">{esc(xlabel)}</text>')
-    return o, Y, pw, ph
+class Panel:
+    """A white figure panel: headline and subtitle, legend row, y axis with outward ticks, faint grid."""
+    def __init__(self, w, h, lo, hi, ylabel, xlabel, title="", subtitle="", left=66, right=132, bottom=46, zero=False, verdicts=False):
+        top = 86 if subtitle else 70
+        bottom += 16 if verdicts else 0
+        pad = (hi - lo) * 0.06 or 1
+        self.ticks = _ticks((min(lo, 0) if zero else lo - pad), hi + pad); self.lo, self.hi = self.ticks[0], self.ticks[-1]
+        self.w, self.h, self.L, self.R, self.T, self.B = w, h, left, right, top, bottom
+        self.pw, self.ph = w - left - right, h - top - bottom
+        self.o = [f'<svg class="pub" viewBox="0 0 {w} {h}" width="100%" role="img" aria-label="{esc(title or ylabel)}">', STYLE,
+                  f'<rect width="{w}" height="{h}" fill="#fff"/>',
+                  f'<text x="14" y="22" class="ttl">{esc(title)}</text>' + (f'<text x="14" y="40" class="sub">{esc(subtitle)}</text>' if subtitle else "")]
+        self.legend_y = top - 18
+        for t in self.ticks:
+            y = self.Y(t)
+            self.o.append(f'<line x1="{left}" x2="{left + self.pw}" y1="{y:.1f}" y2="{y:.1f}" class="grid"/>'
+                          f'<line x1="{left - 4}" x2="{left}" y1="{y:.1f}" y2="{y:.1f}" class="axis"/>'
+                          f'<text x="{left - 7}" y="{y + 3.8:.1f}" text-anchor="end" class="tk">{_f(t)}</text>')
+        self.o.append(f'<text transform="translate(16,{top + self.ph / 2:.0f}) rotate(-90)" text-anchor="middle" class="ax">{esc(ylabel)}</text>'
+                      f'<text x="{left + self.pw / 2:.0f}" y="{h - 8}" text-anchor="middle" class="ax">{esc(xlabel)}</text>')
+
+    def Y(self, v): return self.T + self.ph - (v - self.lo) / ((self.hi - self.lo) or 1) * self.ph
+
+    def legend(self, items):
+        x = self.L
+        for sym, lab in items:
+            self.o.append(f'<g transform="translate({x},{self.legend_y})">{sym}</g><text x="{x + 15}" y="{self.legend_y + 4}" class="lg">{esc(lab)}</text>')
+            x += 28 + 6.1 * len(lab)
+
+    def ref(self, y, label, cls="ref"):
+        Y = self.Y(y)
+        self.o.append(f'<line x1="{self.L}" x2="{self.L + self.pw}" y1="{Y:.1f}" y2="{Y:.1f}" class="{cls}"/>'
+                      f'<text x="{self.L + self.pw + 6}" y="{Y + 3.8:.1f}" class="rl">{esc(label)}</text>')
+
+    def close(self):
+        self.o.append(f'<line x1="{self.L}" x2="{self.L}" y1="{self.T}" y2="{self.T + self.ph}" class="axis"/>'
+                      f'<line x1="{self.L}" x2="{self.L + self.pw}" y1="{self.T + self.ph}" y2="{self.T + self.ph}" class="axis"/>')
+        return "".join(self.o) + "</svg>"
 
 
-def _hline(o, Y, pw, y, label, cls="refl2"):
-    o.append(f'<line x1="{L}" x2="{L + pw}" y1="{Y(y):.1f}" y2="{Y(y):.1f}" class="{cls}"/>'
-             f'<text x="{L + pw + 6}" y="{Y(y) + 4:.1f}" class="reflab">{esc(label)}</text>')
+SYM_OUT = '<circle cx="5" cy="0" r="4.5" class="out"/>'
+SYM_IN = '<path d="M5,-5.5 L10.5,0 L5,5.5 L-0.5,0 Z" class="in"/>'
+SYM_BOX = '<rect x="0" y="-5" width="10" height="10" class="box"/>'
+SYM_FLOOR = '<line x1="0" x2="11" y1="0" y2="0" class="floor"/>'
+SYM_REF = '<line x1="0" x2="11" y1="0" y2="0" class="ref"/>'
+SYM_ENG = '<line x1="0" x2="11" y1="0" y2="0" class="refE"/>'
+SYM_BAND = '<rect x="0" y="-5" width="11" height="10" class="band"/>'
+SYM_PT = '<circle cx="5" cy="0" r="2.5" class="pt"/>'
 
 
-def strip(cols, ylabel, xlabel, refs=()):
-    """cols: [{label, lo, hi, mid, value, ok (True: inside/standing), control, tip}] -> SVG."""
-    vals = [v for c in cols for v in (c["lo"], c["hi"], c["value"]) if v is not None] + [y for y, _ in refs]
-    o, Y, pw, ph = _frame(min(vals), max(vals), ylabel, xlabel, cols)
-    cw = pw / len(cols)
+def _marker(cx, cy, ok):
+    return (f'<path d="M{cx:.1f},{cy - 5.5:.1f} L{cx + 5.5:.1f},{cy:.1f} L{cx:.1f},{cy + 5.5:.1f} L{cx - 5.5:.1f},{cy:.1f} Z" class="in"/>' if ok
+            else f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="4.5" class="out"/>')
+
+
+def strip(cols, ylabel, xlabel, title="", subtitle="", refs=(), legend=(), zero=False, w=740, h=360):
+    """cols: [{label, box: (q01, q25, q50, q75, q99) | None, ci: (lo, hi) | None, value, ok, control, floor | None, verdict, tip}]."""
+    vals = [v for c in cols for v in ((c.get("box") or ()) + tuple(c.get("ci") or ()) + (c["value"], c.get("floor") if c.get("floor") is not None else c["value"]))] + [y for y, _, _ in refs]
+    P = Panel(w, h, min(vals), max(vals), ylabel, xlabel, title, subtitle, zero=zero, verdicts=True); cw = P.pw / len(cols)
+    ctrl = [i for i, c in enumerate(cols) if c["control"]]
+    if ctrl:
+        x0 = P.L + cw * ctrl[0]
+        P.o.append(f'<rect x="{x0:.1f}" y="{P.T}" width="{cw * len(ctrl):.1f}" height="{P.ph}" class="ctrl"/>'
+                   f'<text x="{x0 + cw * len(ctrl) / 2:.1f}" y="{P.T + 13}" text-anchor="middle" class="tk">solved controls</text>')
     for i, c in enumerate(cols):
-        cx = L + cw * (i + 0.5)
-        o.append(f'<g class=col><title>{esc(c["tip"])}</title><rect x="{L + cw * i:.1f}" y="{T}" width="{cw:.1f}" height="{ph}" '
-                 f'class="{"ctrlband" if c["control"] else "colband"}"/>')
-        if c["lo"] is not None:
-            o.append(f'<line x1="{cx:.1f}" x2="{cx:.1f}" y1="{Y(c["hi"]):.1f}" y2="{Y(c["lo"]):.1f}" class="simbar"/>')
-            if c.get("mid") is not None: o.append(f'<line x1="{cx - 6:.1f}" x2="{cx + 6:.1f}" y1="{Y(c["mid"]):.1f}" y2="{Y(c["mid"]):.1f}" class="simmid"/>')
+        cx = P.L + cw * (i + 0.5); bw = min(16, cw * 0.4)
+        P.o.append(f'<g class=c><title>{esc(c["tip"])}</title><rect x="{P.L + cw * i:.1f}" y="{P.T}" width="{cw:.1f}" height="{P.ph}" class="hov" fill="transparent"/>')
+        if c.get("box"):
+            q01, q25, q50, q75, q99 = c["box"]
+            P.o.append(f'<line x1="{cx:.1f}" x2="{cx:.1f}" y1="{P.Y(q99):.1f}" y2="{P.Y(q75):.1f}" class="wh"/>'
+                       f'<line x1="{cx:.1f}" x2="{cx:.1f}" y1="{P.Y(q25):.1f}" y2="{P.Y(q01):.1f}" class="wh"/>'
+                       f'<line x1="{cx - bw / 3:.1f}" x2="{cx + bw / 3:.1f}" y1="{P.Y(q99):.1f}" y2="{P.Y(q99):.1f}" class="wh"/>'
+                       f'<line x1="{cx - bw / 3:.1f}" x2="{cx + bw / 3:.1f}" y1="{P.Y(q01):.1f}" y2="{P.Y(q01):.1f}" class="wh"/>'
+                       f'<rect x="{cx - bw / 2:.1f}" y="{P.Y(q75):.1f}" width="{bw:.1f}" height="{max(1, P.Y(q25) - P.Y(q75)):.1f}" class="box"/>'
+                       f'<line x1="{cx - bw / 2:.1f}" x2="{cx + bw / 2:.1f}" y1="{P.Y(q50):.1f}" y2="{P.Y(q50):.1f}" class="med"/>')
         if c.get("floor") is not None:
-            o.append(f'<line x1="{cx - 9:.1f}" x2="{cx + 9:.1f}" y1="{Y(c["floor"]):.1f}" y2="{Y(c["floor"]):.1f}" class="floor"/>')
-        o.append(f'<circle cx="{cx:.1f}" cy="{Y(c["value"]):.1f}" r="5" class="{"dot-in" if c["ok"] else "dot-out"}"/></g>')
-        o.append(f'<text x="{cx:.1f}" y="{T + ph + 16}" text-anchor="middle" class="tick">{esc(c["label"])}</text>')
-    for y, lab in refs: _hline(o, Y, pw, y, lab)
-    return "".join(o) + "</svg>"
+            P.o.append(f'<line x1="{cx - cw * 0.32:.1f}" x2="{cx + cw * 0.32:.1f}" y1="{P.Y(c["floor"]):.1f}" y2="{P.Y(c["floor"]):.1f}" class="floor"/>')
+        if c.get("ci"):
+            lo, hi = c["ci"]
+            P.o.append(f'<line x1="{cx:.1f}" x2="{cx:.1f}" y1="{P.Y(hi):.1f}" y2="{P.Y(lo):.1f}" class="ci"/>'
+                       f'<line x1="{cx - 4:.1f}" x2="{cx + 4:.1f}" y1="{P.Y(hi):.1f}" y2="{P.Y(hi):.1f}" class="ci"/>'
+                       f'<line x1="{cx - 4:.1f}" x2="{cx + 4:.1f}" y1="{P.Y(lo):.1f}" y2="{P.Y(lo):.1f}" class="ci"/>')
+        P.o.append(_marker(cx + (bw / 2 + 7 if c.get("box") else 0), P.Y(c["value"]), c["ok"]) + "</g>")
+        P.o.append(f'<line x1="{cx:.1f}" x2="{cx:.1f}" y1="{P.T + P.ph}" y2="{P.T + P.ph + 4}" class="axis"/>'
+                   f'<text x="{cx:.1f}" y="{P.T + P.ph + 17}" text-anchor="middle" class="tk">{esc(c["label"])}</text>')
+        if c.get("verdict"):
+            P.o.append(f'<text x="{cx:.1f}" y="{P.T + P.ph + 31}" text-anchor="middle" class="vd {"vin" if c["ok"] else "vout"}">{esc(c["verdict"])}</text>')
+    for y, lab, cls in refs: P.ref(y, lab, cls)
+    P.legend(legend)
+    return P.close()
 
 
-def profile(xs, ys, ylabel, xlabel, band=None, refs=(), highlight=()):
-    """A line of dots over x, with an optional random band [(lo, hi)] per x and labelled reference lines."""
-    vals = list(ys) + [v for b in (band or []) for v in b] + [y for y, _ in refs]
-    o, Y, pw, ph = _frame(min(vals), max(vals), ylabel, xlabel, xs)
-    X = lambda x: L + (x - xs[0]) / ((xs[-1] - xs[0]) or 1) * pw
+def profile(xs, ys, ylabel, xlabel, title="", subtitle="", band=None, refs=(), highlight=(), legend=(), w=740, h=330):
+    vals = list(ys) + [v for b in (band or []) for v in b] + [y for y, _, _ in refs]
+    P = Panel(w, h, min(vals), max(vals), ylabel, xlabel, title, subtitle)
+    X = lambda x: P.L + (x - xs[0]) / ((xs[-1] - xs[0]) or 1) * P.pw
     if band:
-        top = " ".join(f"{X(x):.1f},{Y(b[1]):.1f}" for x, b in zip(xs, band))
-        bot = " ".join(f"{X(x):.1f},{Y(b[0]):.1f}" for x, b in reversed(list(zip(xs, band))))
-        o.append(f'<polygon points="{top} {bot}" class="randband"/>')
-    o.append('<polyline points="' + " ".join(f"{X(x):.1f},{Y(y):.1f}" for x, y in zip(xs, ys)) + '" class="profl"/>')
+        top = " ".join(f"{X(x):.1f},{P.Y(b[1]):.1f}" for x, b in zip(xs, band))
+        bot = " ".join(f"{X(x):.1f},{P.Y(b[0]):.1f}" for x, b in reversed(list(zip(xs, band))))
+        P.o.append(f'<polygon points="{top} {bot}" class="band"/>')
+    for y, lab, cls in refs: P.ref(y, lab, cls)
+    P.o.append('<polyline points="' + " ".join(f"{X(x):.1f},{P.Y(y):.1f}" for x, y in zip(xs, ys)) + '" class="line"/>')
     for x, y in zip(xs, ys):
-        hi = x in highlight
-        o.append(f'<circle cx="{X(x):.1f}" cy="{Y(y):.1f}" r="{5 if hi else 2.2}" class="{"dot-out" if hi else "pdot"}"><title>{esc(xlabel)} {x}: {_f(y)}</title></circle>')
-    step = max(1, len(xs) // 10)
-    for x in xs[::step]: o.append(f'<text x="{X(x):.1f}" y="{T + ph + 16}" text-anchor="middle" class="tick">{x}</text>')
-    for y, lab in refs: _hline(o, Y, pw, y, lab)
-    return "".join(o) + "</svg>"
+        hl = x in highlight
+        P.o.append(f'<circle cx="{X(x):.1f}" cy="{P.Y(y):.1f}" r="{4.5 if hl else 1.7}" class="{"hl" if hl else "pt"}"><title>{esc(xlabel)} {x}: {_f(y)}</title></circle>')
+        if hl: P.o.append(f'<text x="{X(x) + 9:.1f}" y="{P.Y(y) + 4:.1f}" class="rl">{esc(xlabel.split()[0])} {x}: {_f(y)}</text>')
+    for t in _ticks(xs[0], xs[-1], 8):
+        if xs[0] <= t <= xs[-1]:
+            P.o.append(f'<line x1="{X(t):.1f}" x2="{X(t):.1f}" y1="{P.T + P.ph}" y2="{P.T + P.ph + 4}" class="axis"/>'
+                       f'<text x="{X(t):.1f}" y="{P.T + P.ph + 17}" text-anchor="middle" class="tk">{_f(t)}</text>')
+    P.legend(legend)
+    return P.close()
 
 
-def hbars(rows, xlabel):
-    """Horizontal bars: rows [(label, value, highlight)] -> SVG."""
-    h = 34 * len(rows) + 46; lw = 250; pw = W - lw - 70; mx = max(v for _, v, _ in rows) * 1.1
-    o = [f'<svg class="fig" viewBox="0 0 {W} {h}" width="100%" role="img" aria-label="{esc(xlabel)}">']
+def vbars(labels, values, ylabel, xlabel, title="", subtitle="", even=None, english=None, w=740, h=320):
+    vals = list(values) + ([even] if even else []) + list(english or [])
+    P = Panel(w, h, 0, max(vals), ylabel, xlabel, title, subtitle, zero=True, right=96); cw = P.pw / len(values)
+    for i, (lab, v) in enumerate(zip(labels, values)):
+        x = P.L + cw * i + cw * 0.15
+        P.o.append(f'<g class=c><title>{esc(lab)}: {v:,}' + (f" (English would give about {english[i]:.0f})" if english else "") + "</title>"
+                   f'<rect x="{x:.1f}" y="{P.Y(v):.1f}" width="{cw * 0.7:.1f}" height="{P.Y(0) - P.Y(v):.1f}" class="bar"/>'
+                   + (f'<line x1="{x - 1:.1f}" x2="{x + cw * 0.7 + 1:.1f}" y1="{P.Y(english[i]):.1f}" y2="{P.Y(english[i]):.1f}" stroke="{ORANGE}" stroke-width="2"/>' if english else "")
+                   + f'</g><text x="{P.L + cw * (i + 0.5):.1f}" y="{P.T + P.ph + 17}" text-anchor="middle" class="tk">{esc(lab)}</text>')
+    if even: P.ref(even, "even", "ref")
+    P.legend([('<rect x="0" y="-5" width="10" height="10" class="bar"/>', "the unsolved pages")]
+             + ([(f'<line x1="0" x2="11" y1="0" y2="0" stroke="{ORANGE}" stroke-width="2"/>', "English in runes, same length")] if english else [])
+             + ([(SYM_REF, "perfectly even")] if even else []))
+    return P.close()
+
+
+def hbars(rows, xlabel, title="", subtitle="", w=740):
+    top = 62; h = 30 * len(rows) + top + 46; lw = 236; pw = w - lw - 80; mx = max(v for _, v, _ in rows) * 1.08
+    o = [f'<svg class="pub" viewBox="0 0 {w} {h}" width="100%" role="img" aria-label="{esc(title or xlabel)}">', STYLE, f'<rect width="{w}" height="{h}" fill="#fff"/>',
+         f'<text x="14" y="22" class="ttl">{esc(title)}</text><text x="14" y="40" class="sub">{esc(subtitle)}</text>']
+    for t in _ticks(0, mx, 5):
+        if t <= mx:
+            x = lw + t / mx * pw
+            o.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{top - 4}" y2="{h - 40}" class="grid"/><text x="{x:.1f}" y="{h - 26}" text-anchor="middle" class="tk">{_f(t)}</text>')
     for i, (lab, v, hl) in enumerate(rows):
-        y = 14 + i * 34; w_ = v / mx * pw
-        o.append(f'<g class=col><title>{esc(lab)}: {v:.2f}%</title><text x="{lw - 10}" y="{y + 16}" text-anchor="end" class="axt">{esc(lab)}</text>'
-                 f'<rect x="{lw}" y="{y + 3}" width="{w_:.1f}" height="18" rx="3" class="{"hbar-hl" if hl else "hbar"}"/>'
-                 f'<text x="{lw + w_ + 6:.1f}" y="{y + 17}" class="tick">{v:.2f}%</text></g>')
-    o.append(f'<text x="{lw + pw / 2}" y="{h - 8}" text-anchor="middle" class="axt">{esc(xlabel)}</text>')
+        y = top + i * 30; ww = v / mx * pw
+        o.append(f'<g class=c><title>{esc(lab)}: {v:.2f}%</title><text x="{lw - 8}" y="{y + 15}" text-anchor="end" class="ax">{esc(lab)}</text>'
+                 f'<rect x="{lw}" y="{y + 3}" width="{ww:.1f}" height="17" class="{"barH" if hl else "bar"}"/>'
+                 f'<text x="{lw + ww + 5:.1f}" y="{y + 15.5}" class="tk">{v:.2f}%</text></g>')
+    o.append(f'<line x1="{lw}" x2="{lw}" y1="{top - 4}" y2="{h - 40}" class="axis"/><text x="{lw + pw / 2}" y="{h - 8}" text-anchor="middle" class="ax">{esc(xlabel)}</text>')
     return "".join(o) + "</svg>"
 
 
@@ -107,9 +198,9 @@ def _q(xs, q):
 
 
 def kind_figure(kind_id, records):
-    """A kind of cipher, section by section, from its class-test records."""
+    """A kind of cipher, section by section, from its class-test records; the headline states the verdict."""
     CL = {c["id"]: c for c in json.load(open(os.path.join(ROOT, "olp", "data", "classes.json"), encoding="utf-8"))["classes"]}
-    cl = CL[kind_id]; key = R.canon([cl["cipher"], cl["statistic"]])
+    cl = CL[kind_id]; key = R.canon([cl["cipher"], cl["statistic"]]); ctrl_ok = set(cl.get("controls", []))
     recs = {r["region"].get("segment"): r for r in records if r.get("kind") == "class_test" and R.canon([r["cipher"], r["statistic"]]) == key}
     cols = []
     for k in UNSOLVED + CONTROLS:
@@ -118,36 +209,53 @@ def kind_figure(kind_id, records):
         ck = ("kind", r["id"])
         if ck not in _CACHE: _CACHE[ck] = CT.run(r, keep=True)
         sims = _CACHE[ck]["sims"]; ok = r["outcome"] != "excluded"
-        cols.append({"label": f"{k}{'*' if k in CONTROLS else ''}", "lo": _q(sims, 0.01), "hi": _q(sims, 0.99), "mid": _q(sims, 0.5), "value": r["value"],
-                     "ok": ok, "control": k in CONTROLS,
-                     "tip": f"section {k}{' (solved: a control)' if k in CONTROLS else ''}: this text {r['value']:g}; {r['draws']} simulated ciphers of this kind give "
-                            f"{_f(_q(sims, 0.01))} to {_f(_q(sims, 0.99))} (middle 98%) · {'not ruled out' if ok else 'ruled out'}"})
-    name = {"periodic_ioc": "IoC, best key length", "ioc": "IoC", "doublets": "repeated neighbours",
-            "lag_z": "repeats at key periods (sd)"}.get(cl["statistic"], cl["statistic"])
-    svg = strip(cols, name, "section (* = solved control)")
+        beyond = sum(1 for s in sims if (s > r["value"] if r["tail"] == "low" else s < r["value"]))
+        verdict = ("fits" if ok else "ruled out") if k not in CONTROLS else (("fits ✓" if ok else "FAILED") if k in ctrl_ok else ("fits" if ok else "n/a"))
+        cols.append({"label": f"section {k}" if len(UNSOLVED) < 5 else str(k), "box": tuple(_q(sims, q) for q in (0.01, 0.25, 0.5, 0.75, 0.99)),
+                     "value": r["value"], "ok": ok, "control": k in CONTROLS, "verdict": verdict,
+                     "tip": f"section {k}{' (solved: a control)' if k in CONTROLS else ''}: this text {r['value']:g}; {beyond} of {r['draws']} simulated ciphers "
+                            f"of this kind are {'above' if r['tail'] == 'low' else 'below'} it · {'consistent' if ok else 'ruled out'}"})
+    name = {"periodic_ioc": "IoC at the best key length", "ioc": "index of coincidence", "doublets": "repeated neighbours (count)",
+            "lag_z": "repeats at the key's periods (z)"}.get(cl["statistic"], cl["statistic"])
     draws = next((q["draws"] for q in recs.values()), 199)
-    cap = (f"<b>{esc(cl['name'])}.</b> Grey bars: the middle 98% of what {draws} randomly drawn ciphers of this kind give on English "
-           "of each section's length; tick: their median. Dot: the real section, blue where the kind is ruled out, green where it stands. "
-           "Starred sections are solved controls: a kind they really use must stay green.")
+    un = [c for c in cols if not c["control"]]; nout = sum(1 for c in un if not c["ok"])
+    direction = {"periodic_ioc": "less uneven", "ioc": "less uneven", "doublets": "far fewer repeated neighbours", "lag_z": "no excess repeats"}.get(cl["statistic"], "different")
+    title = f"{cl['name']}: ruled out on {nout} of {len(un)} unsolved sections"
+    used = sorted(ctrl_ok & {c for c in CONTROLS if c in recs})
+    sub = (f"Each real section shows {direction} than all {draws} simulated ciphers" if nout == len(un) else
+           f"Where ruled out, the real section shows {direction} than 99% of {draws} simulated ciphers")
+    svg = strip(cols, name, "section", title, sub, zero=cl["statistic"] == "doublets",
+                legend=[(SYM_BOX, f"{draws} simulated ciphers on English (box 25–75%, whiskers 1–99%)"), (SYM_OUT, "real: ruled out"), (SYM_IN, "real: fits")])
+    cap = (f"{esc(cl['plain'])} For each section, {draws} such ciphers are drawn at random and applied to English of the section's length; "
+           "the box plot shows what they give, the marker shows the real section. The kind is ruled out where the real value lies beyond 99% "
+           "of the simulations (p ≤ 0.01). Shaded: solved sections. "
+           + (f"Section{'s' if len(used) > 1 else ''} {' and '.join(map(str, used))} really use{'s' if len(used) == 1 else ''} this kind and must fit (✓); "
+              "on a solved section that uses another cipher, the verdict does not apply (n/a)." if used else "No solved section uses this kind, so there is no control."))
     return svg, cap
 
 
 def bound_figure(records):
-    """The independent-key bound: each section's repeated-neighbour rate with its 95% range, and the floor."""
+    """The independent-key bound: each section's repeated-neighbour rate with its 95% interval, and the floor."""
     from . import analyses as A
-    res = A.doublet_bound(records); c = corpus.load(); cols = []
+    res = A.doublet_bound(records); cols = []
     for r in res["regions"]:
         if "segments" in r["region"]: continue
         k = r["region"]["segment"]; n = r["runes"] - 1; p = r["observed"] / n
-        se = math.sqrt(max(p * (1 - p), 1e-9) / n); floor = r["least_expected"] / n * 100
-        cols.append({"label": f"{k}{'*' if r['control'] else ''}", "lo": max(0, (p - 1.96 * se) * 100), "hi": (p + 1.96 * se) * 100, "mid": None,
-                     "value": p * 100, "floor": floor, "ok": r["control"], "control": r["control"],
-                     "tip": f"section {k}: {r['observed']} repeated neighbours in {n:,} pairs ({p * 100:.2f}%); the least an independent key gives: {floor:.2f}%"})
-    whole = res["regions"][0]
-    svg = strip(cols, "% repeated neighbours", "section (* = solved control)", refs=[(100 / N, "random runes"), (whole["least_expected"] / (whole["runes"] - 1) * 100, "floor, all together")])
-    cap = ("Dot: the share of neighbouring pairs that are the same rune, with its 95% range. Red dash: the least any key independent of the "
-           "plaintext could give on that section (cautious, this book's English). The unsolved sections sit below or near their floors; "
-           "together they fall far below it (chance " + f"{whole['p']:.0e}" + "). The solved controls, which use independent keys, sit well above.")
+        z = 1.96; den = 1 + z * z / n; ctr = (p + z * z / (2 * n)) / den; hw = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den   # Wilson
+        floor = r["least_expected"] / n * 100
+        verdict = ("above ✓" if r["control"] else ("below" if p * 100 < floor else "at"))
+        cols.append({"label": str(k), "box": None, "ci": (max(0, ctr - hw) * 100, (ctr + hw) * 100), "value": p * 100, "floor": floor,
+                     "ok": r["control"], "control": r["control"], "verdict": verdict,
+                     "tip": f"section {k}: {r['observed']} repeated neighbours in {n:,} pairs ({p * 100:.2f}%); least an independent key gives: {floor:.2f}%"})
+    whole = res["regions"][0]; fl = whole["least_expected"]
+    svg = strip(cols, "repeated neighbours (% of pairs)", "section",
+                f"No key independent of the plaintext: sections 7–15 have {whole['observed']} repeats, at least {fl:.0f} would be needed",
+                f"Pooled chance under the bound: {whole['p']:.0e}. Solved controls (independent keys) sit well above their floors.",
+                zero=True, refs=[(100 / N, "random runes", "ref"), (fl / (whole["runes"] - 1) * 100, "floor (pooled)", "refE")],
+                legend=[(SYM_OUT, "unsolved section, 95% interval"), (SYM_IN, "solved control"), (SYM_FLOOR, "least any independent key gives")])
+    cap = ("Share of neighbouring pairs that are the same rune, with 95% Wilson intervals. Red bars: the least any key that ignores the "
+           "plaintext could produce on that section (cautious bound from this book's own English; see the proof on Analyses). Under each "
+           "section: below, at or above its floor. Each section alone is short; pooled, sections 7–15 fall far below the floor.")
     return svg, cap
 
 
@@ -166,33 +274,47 @@ def fact_figure(fact_id, records):
     by = {r["id"]: r for r in records}
     F = {f["id"]: f for f in json.load(open(os.path.join(ROOT, "olp", "data", "facts.json"), encoding="utf-8"))["facts"]}
     r = by[F[fact_id]["records"][0]]; v = r["value"]; c = corpus.load(); a, b = c.span(r["region"]); n = b - a
+    if fact_id == "flat-frequencies" and "unsolved-frequencies" in by:
+        from .runes import TABLE
+        fq = by["unsolved-frequencies"]["value"]; tot = sum(fq); eng = ST.english_unigram()
+        return (vbars([TABLE[i][0] for i in range(N)], fq, "times it appears", "rune (in alphabet order)",
+                      "Every rune is about equally common: English is not",
+                      f"Counts on the unsolved pages range {min(fq)}–{max(fq)} around an even {tot / N:.0f}; English would range "
+                      f"{min(tot * q for q in eng):.0f}–{max(tot * q for q in eng):.0f}", even=tot / N, english=[tot * q for q in eng]),
+                "How often each of the 29 runes appears on the unsolved pages (grey), against perfectly even counts (dashed) and what English in "
+                "runes would give for the same length (orange). A fixed letter swap or a reordering of English would keep the orange profile.")
     if r["statistic"] == "lag_coincidences":
         xs = sorted(int(k) for k in v); ys = [v[str(x)] for x in xs]
-        band = [((n - x) / N - 2 * math.sqrt((n - x) / N), (n - x) / N + 2 * math.sqrt((n - x) / N)) for x in xs]
-        return (profile(xs, ys, "equal pairs", "distance between the runes", band=band, highlight={1}),
-                "Each dot: how many pairs of runes this far apart are the same rune. Shaded: where random runes fall (about 95%). "
-                "Only distance 1, next-door neighbours, falls out: far below.")
+        band = [((n - x) / N - 1.96 * math.sqrt((n - x) / N * (1 - 1 / N)), (n - x) / N + 1.96 * math.sqrt((n - x) / N * (1 - 1 / N))) for x in xs]
+        out = [x for x, y, bb in zip(xs, ys, band) if not bb[0] <= y <= bb[1]]
+        return (profile(xs, ys, "pairs that are the same rune", "distance between the two runes",
+                        "Only next-door neighbours avoid repeating",
+                        f"Distance 1: {v['1']} (random about {(n - 1) / N:.0f}); distances 2–{xs[-1]}: within the random range"
+                        + (f" except {len(out) - (1 in out)} of {len(xs) - 1}, as chance allows" if len(out) - (1 in out) else ""),
+                        band=band, highlight={1}, legend=[(SYM_PT, "the unsolved pages"), (SYM_BAND, "random runes, 95%")]),
+                "Number of rune pairs a given distance apart that are the same rune, over sections 7–15. Shaded: 95% range for random runes. "
+                "Whatever avoids repeats looks only one rune back.")
     if r["statistic"] == "periodic_ioc":
         xs = sorted(int(k) for k in v); ys = [v[str(x)] for x in xs]
-        return (profile(xs, ys, "IoC of the columns", "assumed key length", band=_random_periodic(n, xs), refs=[(1.79, "English")]),
-                "If a key of length L repeated, splitting the text into L columns would make each column as uneven as English (about 1.8). "
-                "Each dot: the real text split for that L. Shaded: the range of 12 random rune sequences of the same length. No length stands out.")
+        return (profile(xs, ys, "IoC of the columns", "assumed key length", "No key length up to 100 shows a repeating key",
+                        f"Every split stays between {min(ys):.3f} and {max(ys):.3f}, like random runes; the right length would reach about 1.8",
+                        band=_random_periodic(n, xs), refs=[(1.79, "English", "refE")],
+                        legend=[(SYM_PT, "the unsolved pages"), (SYM_BAND, "random runes (range of 12)"), (SYM_ENG, "English at the right length")]),
+                "If a key of length L repeated, splitting the text into L columns would make each column as uneven as English (index of "
+                "coincidence about 1.8). Each point: the real text split for that L. Shaded: 12 random rune sequences of the same length.")
     if r["statistic"] == "doublets":
         from . import power as P
         t = P.control_text(); eng = sum(1 for i in range(1, len(t)) if t[i] == t[i - 1]) / (len(t) - 1) * 100
-        rows = [("the unsolved pages (7–15)", v / (n - 1) * 100, True), ("random runes", 100 / N, False), ("English (solved pages, plain)", eng, False)]
+        rate = v / (n - 1) * 100
+        rows = [("unsolved pages (sections 7–15)", rate, True), ("random runes", 100 / N, False), ("English, plain (solved pages)", eng, False)]
         for k, rid in ((1, "classtest-seg01-repeating-key-doublets"), (5, "classtest-seg05-repeating-key-doublets"), (16, "classtest-seg16-prime-streams-doublets")):
             if rid in by:
                 a2, b2 = c.span({"segment": k}); rows.append((f"solved section {k}, encrypted", by[rid]["value"] / (b2 - a2 - 1) * 100, False))
-        return hbars(rows, "neighbouring runes that are the same (% of pairs)"), ("The unsolved pages repeat a rune next to itself far less "
-                "often than random runes, English, or the solved sections in their encrypted form.")
-    if fact_id == "flat-frequencies" and "unsolved-frequencies" in by:
-        from .site import bar_chart
-        fq = by["unsolved-frequencies"]["value"]; tot = sum(fq); eng = ST.english_unigram()
-        from .runes import TABLE
-        svg = bar_chart([(TABLE[i][0], fq[i]) for i in range(N)], [tot / N] * N, [tot * q for q in eng], "rune", "how often it appears", w=W, h=230)
-        return svg, ("Bars: how often each of the 29 runes appears on the unsolved pages. White line: perfectly even. Yellow diamonds: what "
-                     "English in runes would give. The pages are as even as random runes; English is not.")
+        return (hbars(rows, "neighbouring runes that are the same rune (% of pairs)",
+                      f"A rune is followed by itself {100 / N / rate:.1f} times less often than in random text",
+                      "Neither English nor the solved pages' ciphers come close"),
+                "Share of neighbouring pairs that are the same rune: the unsolved pages against random runes, English, and the solved sections "
+                "in their encrypted form.")
     if r["statistic"] in ("ioc", "entropy", "adjacent_mi"):
         from .site import stat_reference
         cols = []
@@ -200,14 +322,18 @@ def fact_figure(fact_id, records):
             q = by.get(rid)
             if not q or q["statistic"] != r["statistic"] or not isinstance(q["value"], (int, float)): continue
             a2, b2 = c.span(q["region"]); ref = stat_reference(q["statistic"], q["params"], b2 - a2)
-            lab = f"lag {q['params']['lag']}" if q["statistic"] == "adjacent_mi" else q["statistic"]
-            cols.append({"label": lab, "lo": ref["random"][1], "hi": ref["random"][2], "mid": None, "value": q["value"], "ok": True, "control": False,
-                         "tip": f"{lab}: this text {q['value']:g}; random runes {ref['random'][1]:.4g} to {ref['random'][2]:.4g}; English {ref['english']}"})
+            inside = ref["random"][1] <= q["value"] <= ref["random"][2]
+            lab = f"distance {q['params']['lag']}" if q["statistic"] == "adjacent_mi" else q["statistic"]
+            cols.append({"label": lab, "box": None, "ci": (ref["random"][1], ref["random"][2]), "value": q["value"], "ok": False, "control": False,
+                         "verdict": "like random" if inside else "unlike random",
+                         "tip": f"{lab}: this text {q['value']:g}; random runes {ref['random'][1]:.4g} to {ref['random'][2]:.4g}"})
         eng = stat_reference(r["statistic"], r["params"], n)["english"]
-        return (strip(cols, {"ioc": "IoC", "entropy": "entropy (bits)", "adjacent_mi": "mutual information (bits)"}[r["statistic"]], "measurement",
-                      refs=[(eng, "English")] if eng is not None and r["statistic"] != "entropy" else ()),
-                "Dot: the unsolved pages. Grey bar: the middle 95% of random runes of the same length. The line: English. The text sits inside "
-                "the random range, far from English.")
+        label = {"ioc": "index of coincidence", "entropy": "entropy (bits)", "adjacent_mi": "mutual information (bits)"}[r["statistic"]]
+        return (strip(cols, label, "measurement", {"adjacent_mi": "Neighbouring runes carry no information about each other"}.get(r["statistic"], "Like random runes"),
+                      f"Every value is inside the random range; English would be about {eng:.2g}" if eng is not None else "",
+                      refs=[(eng, "English", "refE")] if eng is not None and r["statistic"] != "entropy" else (),
+                      legend=[(SYM_OUT, "the unsolved pages"), ('<line x1="5" x2="5" y1="-6" y2="6" class="ci"/>', "random runes, 95%"), (SYM_ENG, "English")]),
+                "Markers: the unsolved pages. Bars: the middle 95% of random rune sequences of the same length. Dashed: English.")
     raise ValueError(f"no figure for fact {fact_id}")
 
 

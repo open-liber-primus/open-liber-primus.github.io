@@ -14,6 +14,14 @@ related: autokey, repeating-key, number-streams, alberti-cipher
 
 [figure:fact:neighbours-only]
 
+Others measured the same, independently:
+
+[quote:aldegonde-doublets]
+
+[quote:leo-doublets]
+
+[quote:flarez-doublets]
+
 ## What follows
 - No key that ignores the plaintext can produce this, on sections 7–15 together: a proof with numbers [analysis:independent-key].
 - So the key, or the choice of rune, depends on the text: a feedback rule of some kind. Plain autokey does not fit [topic:autokey].

@@ -1,0 +1,88 @@
+{
+ "about": "Quotes from other people that support a claim on the site: who, where, the exact words, which fact or topic they support. Pinned to a commit where possible. A source with no web page (a Discord message) has \"where\" instead of \"url\", e.g. \"where\": \"check cicada discord, solving cicada section\", plus the date and channel. bin/olp sources --check fetches every url and confirms the quote is there (FOUND / MISSING / UNREACHABLE; MANUAL for Discord).",
+ "sources": [
+  {
+   "id": "aldegonde-doublets",
+   "by": "micheloosterhof (aldegonde)",
+   "url": "https://github.com/micheloosterhof/aldegonde/blob/8b8d8fb29c921a60e5c646868318b8b773b22805/hypotheses/cryptodiagnostics-page0-58.md",
+   "quote": "IOC=0.03448, H=4.8565 bits, 86 doublets (expected 447",
+   "supports": [
+    "few-doublets",
+    "flat-frequencies"
+   ],
+   "retrieved": "2026-11-30"
+  },
+  {
+   "id": "leo-doublets",
+   "by": "Leo-Y-Zhang",
+   "url": "https://github.com/Leo-Y-Zhang/LiberPrimusAnalysis/blob/0b907164e95e3a44ee74c1d28efbf4688b770865/docs/FINDINGS.md",
+   "quote": "DOUBLETS ARE SUPPRESSED 5x: c_i == c_{i-1} in 86 of 12,955 adjacent pairs = 0.66% (random 3.45%, z = -17)",
+   "supports": [
+    "few-doublets"
+   ],
+   "retrieved": "2026-11-30"
+  },
+  {
+   "id": "leo-flat",
+   "by": "Leo-Y-Zhang",
+   "url": "https://github.com/Leo-Y-Zhang/LiberPrimusAnalysis/blob/0b907164e95e3a44ee74c1d28efbf4688b770865/docs/FINDINGS.md",
+   "quote": "Ciphertext is FLAT: IoC = 1.000 (random = 1.0, English/Runeglish = 1.78)",
+   "supports": [
+    "flat-frequencies"
+   ],
+   "retrieved": "2026-11-30"
+  },
+  {
+   "id": "leo-lags",
+   "by": "Leo-Y-Zhang",
+   "url": "https://github.com/Leo-Y-Zhang/LiberPrimusAnalysis/blob/0b907164e95e3a44ee74c1d28efbf4688b770865/docs/FINDINGS.md",
+   "quote": "Lag-2 and lag-3 coincidences are NORMAL (3.4%)",
+   "supports": [
+    "neighbours-only"
+   ],
+   "retrieved": "2026-11-30"
+  },
+  {
+   "id": "murphy-no-period",
+   "by": "murphyaidanbusiness-ux",
+   "url": "https://github.com/murphyaidanbusiness-ux/liberprimus/blob/627fa7cfd492800a13525bd310d9d2ae5e29acf2/toolbox/CONSTRAINTS.md",
+   "quote": "IoC 1.000; no period 1..1500",
+   "supports": [
+    "no-repeating-key",
+    "flat-frequencies"
+   ],
+   "retrieved": "2026-11-30"
+  },
+  {
+   "id": "aldegonde-prime-offsets",
+   "by": "micheloosterhof (aldegonde)",
+   "url": "https://github.com/micheloosterhof/aldegonde/blob/8b8d8fb29c921a60e5c646868318b8b773b22805/hypotheses/cryptodiagnostics-page0-58.md",
+   "quote": "for all offsets k = 0..15,999 and both signs never beats IOC 0.0365",
+   "supports": [
+    "number-streams"
+   ],
+   "retrieved": "2026-11-30"
+  },
+  {
+   "id": "aldegonde-interrupters",
+   "by": "micheloosterhof (aldegonde)",
+   "url": "https://github.com/micheloosterhof/aldegonde/blob/8b8d8fb29c921a60e5c646868318b8b773b22805/hypotheses/running-key-math-sequence.md",
+   "quote": "max nIoC 1.0032 across 17,400 tests",
+   "supports": [
+    "number-streams"
+   ],
+   "retrieved": "2026-11-30"
+  },
+  {
+   "id": "flarez-doublets",
+   "by": "FlareZ123",
+   "url": "https://github.com/FlareZ123/liber-primus/blob/3070c173a6392b51b328ec65def42fce15c540e3/results/README.md",
+   "quote": "Across 12,956 unknown runes, 86/12,955 adjacent pairs are equal (0.66384%) versus 3.44784% from the observed marginals.",
+   "supports": [
+    "few-doublets",
+    "neighbours-only"
+   ],
+   "retrieved": "2026-11-30"
+  }
+ ]
+}

@@ -24,6 +24,28 @@ DIR = os.path.join(ROOT, "topics")
 STATUSES = ("ruled out", "partly ruled out", "open", "untested")
 CITE = re.compile(r"\[(record|analysis|kind|fact|task|topic|issue):([A-Za-z0-9._#-]+)\]")
 FIGURE = re.compile(r"^\[figure:(kind|analysis|fact):([A-Za-z0-9._#-]+)\]$")
+QUOTE = re.compile(r"^\[quote:([A-Za-z0-9._-]+)\]$")
+
+
+def sources():
+    """Quotes from other people that support a claim: olp/data/sources.json."""
+    return {s["id"]: s for s in json.load(open(os.path.join(ROOT, "olp", "data", "sources.json"), encoding="utf-8"))["sources"]}
+
+
+def _norm(t):
+    """Text without Markdown emphasis, code marks and line breaks, for checking that a quote appears in its source."""
+    return re.sub(r"\s+", " ", re.sub(r"[*_`]", "", t)).strip().lower()
+
+
+def check_source(s, fetch=None):
+    """FOUND / MISSING / UNREACHABLE / MANUAL (no web page, e.g. Discord): is the quote really at its source?"""
+    if not s.get("url"): return "MANUAL"
+    try:
+        import urllib.request
+        url = re.sub(r"https://github.com/([^/]+/[^/]+)/blob/", r"https://raw.githubusercontent.com/\1/", s["url"])   # the file, not the page
+        text = fetch(url) if fetch else urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "olp-sources"}), timeout=30).read().decode("utf-8", "replace")
+    except Exception: return "UNREACHABLE"
+    return "FOUND" if _norm(s["quote"]) in _norm(text) else "MISSING"
 CLOSED = ("ruled out", "partly ruled out")
 ANALYSES = {"independent-key", "closing", "open"}
 
@@ -54,6 +76,8 @@ def problems(t, ids, tasks, kinds, facts, topic_ids, closing=None):
         if kind != "issue" and ref not in known[kind]: bad.append(f"[{kind}:{ref}] does not resolve")
     bad += [f"related topic {r!r} does not exist" for r in t["related"] if r not in topic_ids]
     figs = [FIGURE.match(l.strip()).groups() for l in t["body"].splitlines() if FIGURE.match(l.strip())]
+    srcs = sources()
+    bad += [f"[quote:{q}] is not in olp/data/sources.json" for q in (QUOTE.match(l.strip()).group(1) for l in t["body"].splitlines() if QUOTE.match(l.strip())) if q not in srcs]
     bad += [f"[figure:{k}:{r}] does not resolve" for k, r in figs if r not in known[k]]
     if t.get("status") in CLOSED:              # a closed (or partly closed) branch must show its evidence
         if not figs: bad.append(f"status {t['status']!r} needs at least one figure ([figure:kind|analysis|fact:...])")
@@ -79,9 +103,9 @@ def closing_evidence(records):
 def cited_records(t): return [ref for kind, ref in CITE.findall(t["body"]) if kind == "record"]
 
 
-def render(body, link, figure=None):
+def render(body, link, figure=None, quote=None):
     """Small, safe Markdown: escape everything, then add headings, lists, emphasis, code, links and citations."""
-    out, para, lst = [], [], []
+    out, para, lst, nfig = [], [], [], [0]
     def inline(s):
         s = html.escape(s, quote=False)
         s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
@@ -96,7 +120,10 @@ def render(body, link, figure=None):
         if not line.strip(): flush(); continue
         fg = FIGURE.match(line.strip())
         if fg and figure:
-            flush(); svg, cap = figure(*fg.groups()); out.append(f"<figure class=tfig>{svg}<figcaption>{cap}</figcaption></figure>"); continue
+            flush(); svg, cap = figure(*fg.groups()); nfig[0] += 1
+            out.append(f"<figure class=tfig>{svg}<figcaption><b>Figure {nfig[0]}.</b> {cap}</figcaption></figure>"); continue
+        qt = QUOTE.match(line.strip())
+        if qt and quote: flush(); out.append(quote(qt.group(1))); continue
         h = re.match(r"(#{2,3})\s+(.*)", line)
         if h: flush(); out.append(f"<h{len(h.group(1))}>{inline(h.group(2))}</h{len(h.group(1))}>"); continue
         li = re.match(r"\s*[-*]\s+(.*)", line)

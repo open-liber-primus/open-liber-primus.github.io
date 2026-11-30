@@ -23,6 +23,8 @@ Each rune is shifted by the next rune of a key word, which starts again when it 
 
 [figure:fact:no-repeating-key]
 
+[quote:murphy-no-period]
+
 [figure:kind:repeating-key-doublets]
 
 ## Still open

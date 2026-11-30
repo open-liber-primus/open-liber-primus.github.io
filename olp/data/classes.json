@@ -142,7 +142,7 @@
   {
    "id": "vigenere-1-20-f-skip",
    "name": "Repeating key, 1–20 runes, F runes skipped",
-   "plain": "As above, but every ᚠ (F) rune is left as it is and does not use up the key, as on solved section 1.",
+   "plain": "A key word of 1 to 20 runes used over and over, where every ᚠ (F) rune is left unencrypted and does not use up the key, as on solved section 1.",
    "cipher": {
     "steps": [
      {
@@ -219,7 +219,7 @@
   {
    "id": "vigenere-21-60-f-skip",
    "name": "Repeating key, 21–60 runes, F runes skipped",
-   "plain": "A longer repeating key with the F rule. This test cannot see it, because skipping F runes blurs the repetition; the repeated-neighbours test above rules it out.",
+   "plain": "A key word of 21 to 60 runes used over and over, with every ᚠ (F) rune left unencrypted. This test cannot see it, because skipping F runes blurs the repetition; the repeated-neighbours test rules it out.",
    "cipher": {
     "steps": [
      {
@@ -311,7 +311,7 @@
   {
    "id": "quagmire-1-20-f-skip",
    "name": "Repeating key inside mixed alphabets, F runes skipped",
-   "plain": "The same, with the F rule.",
+   "plain": "A short repeating key added between two secret alphabet swaps (Quagmire-type), with every ᚠ (F) rune left unencrypted and not using up the key.",
    "cipher": {
     "steps": [
      {

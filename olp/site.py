@@ -771,6 +771,8 @@ def facts_page(st):
     """What is known about the unsolved pages: one finding per block, its key number, the records folded underneath."""
     F = json.load(open(os.path.join(R.ROOT, "olp", "data", "facts.json"), encoding="utf-8"))["facts"]
     by = {r["id"]: r for r in st["ok"]}
+    from . import topics as TP
+    SRC = list(TP.sources().values())
     H = ["<header class='hero sub'><div class=wrap><p class=eyebrow><a href='../'>open-liber-primus</a> · facts</p>"
          "<h1>What we know</h1><p class=lede>About the unsolved sections 7–15. Every number is a "
          "<a href='../glossary/#record'>record</a> anyone can re-run.</p></div></header>" + SUBNAV
@@ -788,7 +790,9 @@ def facts_page(st):
         H.append(f"<section class=fact id='{esc(f['id'])}'><h2>{esc(f['title'])}</h2><p>{_issue_links(plain)}"
                  + (f" <span class=factnum>{esc(_short(head))}</span>" if head else "") + f"</p>"
                  f"<p class=so>→ {_issue_links(f['implies'])}</p>"
-                 f"<details class=recs><summary>{len(rs)} record{'s' if len(rs) != 1 else ''}</summary><ul class=factnums>"
+                 + "".join(f"<p class='alsofound small'>Found independently by <a href='{esc(s_['url'])}' rel=noopener>{esc(s_['by'])}</a>: “{esc(s_['quote'])}”</p>"
+                           for s_ in SRC if f['id'] in s_.get('supports', []) and s_.get('url'))
+                 + f"<details class=recs><summary>{len(rs)} record{'s' if len(rs) != 1 else ''}</summary><ul class=factnums>"
                  + "".join(f"<li>{_value_line(r)} <span class='muted small'>· <a href='{gh_file(r['_file'])}'>{esc(r['id'])}</a> · "
                            f"<code>bin/olp check {esc(r['_file'])}</code></span></li>" for r in rs)
                  + "</ul></details></section>")
@@ -831,6 +835,11 @@ def topic_pages(st):
     """Topic reports: an index you can filter by tag, and one page per topic with its evidence gathered from the records."""
     from . import topics as TP
     ts = TP.load(); by = {r["id"]: r for r in st["ok"]}; tasks = {t["id"]: t for t in st["tasks"]}
+    SRC = TP.sources()
+    def quote_block(qid):
+        s_ = SRC[qid]; where = (f"<a href='{esc(s_['url'])}' rel=noopener>{esc(s_['by'])}</a>" if s_.get("url") else f"{esc(s_['by'])} ({esc(s_.get('where', ''))})")
+        return (f"<blockquote class=src><p>“{esc(s_['quote'])}”</p><footer>— {where}, found independently · "
+                f"<span class=muted>check it: <code>bin/olp sources --check</code></span></footer></blockquote>")
     KIND_NAMES = {c["id"]: c["name"] for c in json.load(open(os.path.join(R.ROOT, "olp", "data", "classes.json"), encoding="utf-8"))["classes"]}
     FACT_NAMES = {f["id"]: f["title"] for f in json.load(open(os.path.join(R.ROOT, "olp", "data", "facts.json"), encoding="utf-8"))["facts"]}
     ANALYSIS_NAMES = {"independent-key": "proof: no key independent of the plaintext", "closing": "what closes a branch", "open": "what is still open"}
@@ -863,7 +872,7 @@ def topic_pages(st):
                 + lst("ideas", ev["ideas"], lambda r: link("record", r["id"]))
                 + lst("claims from elsewhere (not checked)", ev["claims"], lambda r: link("record", r["id"])))
         from . import figures as FG
-        body = TP.render(t["body"], link, lambda k, r: FG.figure(k, r, st["ok"]))
+        body = TP.render(t["body"], link, lambda k, r: FG.figure(k, r, st["ok"]), quote_block)
         st_cls = t["status"].replace(" ", "-")
         pages[t["id"]] = ("<header class='hero sub'><div class=wrap><p class=eyebrow><a href='../../'>open-liber-primus</a> · "
             f"<a href='../'>topics</a></p><h1>{esc(t['title'])}</h1><p class=lede>{esc(t['summary'])}</p>"
@@ -1400,6 +1409,8 @@ RULES
    f. A READY TASK: bin/olp next (measurements first; slices of large key searches last, several of one task in one pull
       request).
 
+   h. VERIFY QUOTES: bin/olp sources --check confirms every quote on the site is really at its link. Report any MISSING.
+      To add one (someone else's published words supporting a claim), see AGENTS.md, "Quote".
    g. AN ANALYSIS: an argument that closes a whole branch (like the bound on {SITE}/analyses/). It goes in olp/analyses.py
       as code: the argument in plain words, the computation from pinned data and records, an ATTACK (simulations that
       try to break it on text where the answer is known) and controls (solved sections it must leave open), with a

@@ -12,6 +12,8 @@ Sections 7–15 (12,956 runes) look like random runes in every way measured [fac
 
 [figure:fact:few-doublets]
 
+[quote:leo-doublets]
+
 ## Ruled out
 - The ciphers of the solved pages, in their tested forms: repeating keys [topic:repeating-key] and number streams [topic:number-streams].
 - Any key that ignores the plaintext, on the sections together [analysis:independent-key]: running keys [topic:running-key], two-term keys [topic:recurrence-keys], and 29-position cipher disks [topic:alberti-cipher].
