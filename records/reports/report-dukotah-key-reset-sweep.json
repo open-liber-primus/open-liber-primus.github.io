@@ -1,0 +1,24 @@
+{
+ "id": "report-dukotah-key-reset-sweep",
+ "kind": "report",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-11-30",
+ "method": "51 fixed keys (prime, totient and phi(n) streams, a shell PRNG stream for 40 seeds, 8 Cicada integers) at offsets 0-29, in six configurations (Vigenere add and subtract, Beaufort, each with or without atbash), restarting at each page, line or red section, on 55 pages: about 1.5 million cells, with planted controls through the same code.",
+ "claim": "dead_end",
+ "result": "No cell crosses their pre-registered threshold. Their own record lists offsets above 200 and other generators as not covered. Page restarts are replayed here, with our tests and offsets to 999, by search-pageNN-streams-reset; line and section restarts need tool-key-reset-op.",
+ "source": {
+  "by": "Dukotah",
+  "url": "https://github.com/Dukotah/cicada3301",
+  "commit": "a6a77542f82039ed9e46583e2c1eeefb8d7decf9",
+  "path": "liber-primus/LEDGER.json"
+ },
+ "notes": "Summarised in our own words from the source at the commit given, during a survey of public Liber Primus projects on 2026-11-30; read the source for details. Not replayed here."
+}

@@ -1,0 +1,24 @@
+{
+ "id": "report-relikd-interrupter-patterns",
+ "kind": "report",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-11-30",
+ "method": "For each section, interrupter choices (which occurrences of a rune are left unkeyed) combined with key patterns: modulo splits, shifted and mirrored repeating keys, and a single-rune autokey on the index or prime of the previous plaintext rune; the interrupter set is chosen to make the IoC high or close to English.",
+ "claim": "other",
+ "result": "All variants stay about as flat as the ciphertext (IoC 1.0-1.15, most below 1.1). Two exceptions they note: the autokey variants on their p0-2 and p3-7 (here segments 7 and 8) exceed 1.1 for every starting letter. Without interrupters our autokey family gives at most about 1.015 there, so that figure depends on the interrupter choice (see search-seg07-autokey1).",
+ "source": {
+  "by": "relikd",
+  "url": "https://github.com/relikd/LiberPrayground",
+  "commit": "719380ebee0523ad7f2fbf389c6f960d51bea5a4",
+  "path": "db/README.md"
+ },
+ "notes": "Summarised in our own words from the source at the commit given, during a survey of public Liber Primus projects on 2026-11-30; read the source for details. Not replayed here."
+}

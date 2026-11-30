@@ -1,0 +1,24 @@
+{
+ "id": "report-murphy-totient-collision-skip",
+ "kind": "report",
+ "region": {
+  "span": [
+   2797,
+   3097
+  ]
+ },
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-11-30",
+ "method": "p = c - (prime_k - 1) mod 29 with the key start k0 = 0..9999, the key index advancing once per rune, plus a collision rule: at positions with i mod 5 different from a phase (5 phases) the key may advance twice where the cipher would otherwise repeat a rune. 50,000 keys in each sign convention, best path per key by dynamic programming; 20 shuffled-increment nulls per convention. Window: the first 300 runes of the unsolved body.",
+ "claim": "dead_end",
+ "result": "Null: the best real score is below the best null score in both conventions (z +0.35 and -0.63).",
+ "source": {
+  "by": "murphyaidanbusiness-ux",
+  "url": "https://github.com/murphyaidanbusiness-ux/liberprimus",
+  "commit": "627fa7cfd492800a13525bd310d9d2ae5e29acf2",
+  "path": "agents/laneS_totient_skip/RESULTS.md"
+ },
+ "notes": "Summarised in our own words from the source at the commit given, during a survey of public Liber Primus projects on 2026-11-30; read the source for details. Not replayed here."
+}

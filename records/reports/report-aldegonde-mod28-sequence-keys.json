@@ -1,0 +1,24 @@
+{
+ "id": "report-aldegonde-mod28-sequence-keys",
+ "kind": "report",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-11-30",
+ "method": "Sequence keys on the 28-symbol step stream (the differences of a chain cipher that never repeats a rune), with doublets either deleted or treated as key gaps: primes, phi(prime), phi(n), Fibonacci, squares and triangular numbers, both signs, 1,500 offsets each.",
+ "claim": "dead_end",
+ "result": "Maximum normalised IoC 1.0030 over 54,000 tests, against about 1.5 expected for an English residue.",
+ "source": {
+  "by": "micheloosterhof",
+  "url": "https://github.com/micheloosterhof/aldegonde",
+  "commit": "8b8d8fb29c921a60e5c646868318b8b773b22805",
+  "path": "hypotheses/running-key-math-sequence.md"
+ },
+ "notes": "Summarised in our own words from the source at the commit given, during a survey of public Liber Primus projects on 2026-11-30; read the source for details. Not replayed here."
+}
