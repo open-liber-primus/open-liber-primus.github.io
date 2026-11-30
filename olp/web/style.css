@@ -300,3 +300,10 @@ table.nums td.num{text-align:right;font-family:var(--mono)}
 .evid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.6rem;margin:.4rem 0 .8rem}
 .evid a{display:flex;flex-direction:column;gap:.25rem;border:1px solid var(--line);border-radius:6px;padding:.6rem .75rem;text-decoration:none;color:var(--text)}
 .evid a:hover{border-color:var(--accent)}.evid span{font-size:13.5px;color:var(--muted)}
+.tfig{margin:1rem 0 1.4rem;max-width:900px}.tfig figcaption{font-size:13.5px;color:var(--muted);margin-top:.3rem;max-width:820px}
+.fig .colband{fill:transparent}.fig .ctrlband{fill:rgba(10,172,35,.06)}.fig .col:hover .colband,.fig .col:hover .ctrlband{fill:rgba(255,255,255,.04)}
+.fig .simbar{stroke:#8d8a83;stroke-width:6;stroke-linecap:round;opacity:.55}.fig .simmid{stroke:#d9d5cc;stroke-width:1.5}
+.fig .floor{stroke:#f2552c;stroke-width:3}.fig .dot-out{fill:#6aabf1;stroke:#0b0b0a;stroke-width:1.5}.fig .dot-in{fill:#0aac23;stroke:#0b0b0a;stroke-width:1.5}
+.fig .randband{fill:rgba(141,138,131,.22)}.fig .profl{fill:none;stroke:#6aabf1;stroke-width:1.5;opacity:.7}.fig .pdot{fill:#6aabf1}
+.fig .refl2{stroke:#fbb315;stroke-width:1.5;stroke-dasharray:5 4}.fig .reflab{font:12px var(--sans);fill:#fbb315}
+.fig .hbar{fill:#8d8a83}.fig .hbar-hl{fill:#6aabf1}

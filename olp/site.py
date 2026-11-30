@@ -862,7 +862,8 @@ def topic_pages(st):
                 + lst("open tasks", [x for x in ev["tasks"] if not x["_done_by"]], lambda x: link("task", x["id"]))
                 + lst("ideas", ev["ideas"], lambda r: link("record", r["id"]))
                 + lst("claims from elsewhere (not checked)", ev["claims"], lambda r: link("record", r["id"])))
-        body = TP.render(t["body"], link)
+        from . import figures as FG
+        body = TP.render(t["body"], link, lambda k, r: FG.figure(k, r, st["ok"]))
         st_cls = t["status"].replace(" ", "-")
         pages[t["id"]] = ("<header class='hero sub'><div class=wrap><p class=eyebrow><a href='../../'>open-liber-primus</a> · "
             f"<a href='../'>topics</a></p><h1>{esc(t['title'])}</h1><p class=lede>{esc(t['summary'])}</p>"

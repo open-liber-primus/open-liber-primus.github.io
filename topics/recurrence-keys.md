@@ -18,5 +18,7 @@ k(n+1) = a·k(n) + b·k(n−1) mod 29 for some a, b and a starting pair. Every s
 - Ruled out on sections 9, 11 and 15 by a class test of the whole family [kind:recurrence2].
 - Ruled out on sections 7–15 together as a key independent of the plaintext [analysis:independent-key].
 
+[figure:kind:recurrence2]
+
 ## Still open
 - Longer rules (three or more terms), with periods too long for the test [task:tool-lfg-op].

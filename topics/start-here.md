@@ -10,6 +10,8 @@ related: missing-repeats, repeating-key, alberti-cipher, transposition
 ## The text
 Sections 7–15 (12,956 runes) look like random runes in every way measured [fact:flat-frequencies] [fact:no-neighbour-information], except one: a rune is almost never followed by itself [fact:few-doublets].
 
+[figure:fact:few-doublets]
+
 ## Ruled out
 - The ciphers of the solved pages, in their tested forms: repeating keys [topic:repeating-key] and number streams [topic:number-streams].
 - Any key that ignores the plaintext, on the sections together [analysis:independent-key]: running keys [topic:running-key], two-term keys [topic:recurrence-keys], and 29-position cipher disks [topic:alberti-cipher].

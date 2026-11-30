@@ -17,5 +17,7 @@ The key is another text, rune by rune: a book, a poem, the solved pages of the L
 ## What follows
 - Any key text that does not depend on the plaintext is ruled out on sections 7–15 together, whatever the text [analysis:independent-key]. Trying more books cannot get past that.
 
+[figure:analysis:independent-key]
+
 ## Still open
 - A key text combined with a text-dependent rule (see [topic:missing-repeats]).

@@ -18,5 +18,9 @@ Instead of a separate key, the message keys itself: each rune is shifted by the 
 - Plaintext autokey looking back 1–20 runes, inside secret alphabets, is ruled out on every unsolved section [kind:autokey-mixed].
 - Ciphertext autokey under any fixed alphabet would make neighbouring runes predict each other; they don't, so it is very unlikely [fact:no-neighbour-information].
 
+[figure:kind:autokey-mixed]
+
+[figure:fact:no-neighbour-information]
+
 ## Still open
 - Feedback rules that change the key only sometimes, for example when a repeat would appear: this fits the missing repeats [topic:missing-repeats].

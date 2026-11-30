@@ -384,7 +384,10 @@ class Topics(unittest.TestCase):
         facts = {f["id"] for f in json.load(open(os.path.join(ROOT, "olp", "data", "facts.json"), encoding="utf-8"))["facts"]}
         ts = TP.load(); tids = {t["id"] for t in ts}
         self.assertIn("alberti-cipher", tids); self.assertIn("start-here", tids)
-        for t in ts: self.assertEqual(TP.problems(t, ids, tasks, kinds, facts, tids), [], t["id"])
+        closing = TP.closing_evidence(R.load_all())
+        for t in ts: self.assertEqual(TP.problems(t, ids, tasks, kinds, facts, tids, closing), [], t["id"])
+        bare = {**ts[0], "status": "ruled out", "body": "No evidence here."}                      # a closed topic must show its evidence
+        self.assertTrue(any("needs at least one figure" in x for x in TP.problems(bare, ids, tasks, kinds, facts, tids, closing)))
         html_ = TP.render("## H\n- a **b** [record:x]\n\nsee `c` <script>", lambda k, r: f"<a>{k}:{r}</a>")
         self.assertIn("<h2>H</h2>", html_); self.assertIn("<a>record:x</a>", html_); self.assertNotIn("<script>", html_)
 

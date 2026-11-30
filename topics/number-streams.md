@@ -18,5 +18,9 @@ The key is a fixed sequence of numbers taken mod 29: the primes, the primes minu
 - The prime and totient streams, started anywhere in the first 10,000 terms, with or without the F rule, are ruled out on every unsolved section by the repeated-neighbours test [kind:prime-streams-doublets].
 - Any sequence at all, as long as it ignores the plaintext, is ruled out on sections 7–15 together [analysis:independent-key]. Searching more sequences cannot change that.
 
+[figure:kind:prime-streams-doublets]
+
+[figure:analysis:independent-key]
+
 ## Still open
 - A sequence that is reset or skipped depending on the text: see [topic:missing-repeats].

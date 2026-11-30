@@ -72,8 +72,9 @@ def seed(rec):
                                      separators=(",", ":")).encode()).hexdigest()
 
 
-def run(rec):
-    """Recompute a class test: the real value, the simulated values and the verdict."""
+def run(rec, keep=False):
+    """Recompute a class test: the real value, the simulated values and the verdict (keep=True also returns every
+    simulated value, for plots)."""
     c = corpus.load(); a, b = c.span(rec["region"]); n = b - a; pos = list(range(a, b))
     name = rec["statistic"]
     if name not in ST.STATS: raise ValueError(f"unknown statistic {name!r}")
@@ -90,5 +91,7 @@ def run(rec):
     # nearly all draws; "high" the other way round.
     reach = sum(1 for s in sims if (s <= real if rec["tail"] == "low" else s >= real))
     p = (reach + 1) / (K + 1); mean = sum(sims) / K; sd = math.sqrt(sum((s - mean) ** 2 for s in sims) / K)
-    return {"value": round(real, 6), "p_value": round(p, 6), "outcome": "excluded" if p <= EXCLUDE_P else "not_excluded",
-            "simulated": {"min": round(min(sims), 6), "max": round(max(sims), 6), "mean": round(mean, 6), "sd": round(sd, 6)}}
+    out = {"value": round(real, 6), "p_value": round(p, 6), "outcome": "excluded" if p <= EXCLUDE_P else "not_excluded",
+           "simulated": {"min": round(min(sims), 6), "max": round(max(sims), 6), "mean": round(mean, 6), "sd": round(sd, 6)}}
+    if keep: out["sims"] = sims
+    return out

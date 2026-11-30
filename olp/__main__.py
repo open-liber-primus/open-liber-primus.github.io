@@ -160,7 +160,7 @@ def main(argv):
         ts = TP.load(); tids = {t["id"] for t in ts}; bad = 0
         if cmd == "topics":
             for t in ts:
-                pr = TP.problems(t, ids, tasks, kinds, facts, tids); bad += bool(pr)
+                pr = TP.problems(t, ids, tasks, kinds, facts, tids, TP.closing_evidence(recs)); bad += bool(pr)
                 print(f"{'OK ' if not pr else 'BAD'} [{t.get('status', '?')}] {t['id']}: {t.get('title', '')}" + ("".join(f"\n      {x}" for x in pr)))
             return 1 if bad else 0
         t = next((x for x in ts if x["id"] == args[0]), None)

@@ -13,5 +13,7 @@ The runes of the plaintext are moved around (written in rows and read in columns
 ## What follows
 - Reordering English alone keeps English's uneven rune counts; the pages are even, so transposition alone is ruled out [fact:flat-frequencies].
 
+[figure:fact:flat-frequencies]
+
 ## Still open
 - Reordering combined with a key: not covered by the arguments here. Needs transposition steps [task:tool-transposition-op] and layout tests such as the 27 × 27 square of section 7 [task:tool-layout-stat].

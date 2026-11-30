@@ -18,5 +18,9 @@ A secret ordering of the 29 runes (a keyed alphabet) used before and/or after ad
 - A swap applied after an independent key changes nothing about repeated neighbours: covered by [analysis:independent-key].
 - Typical secret alphabets around a repeating key of 1–20 runes are ruled out [kind:quagmire-1-20-plain] [kind:quagmire-1-20-f-skip]; so are digit keys (0–9) under a secret alphabet [kind:gromark-digits].
 
+[figure:kind:quagmire-1-20-plain]
+
+[figure:kind:gromark-digits]
+
 ## Still open
 - A secret alphabet applied **before** the key, chosen so that one plaintext step becomes rare, together with a matching key: neither the class tests (random alphabets) nor the bound cover it.

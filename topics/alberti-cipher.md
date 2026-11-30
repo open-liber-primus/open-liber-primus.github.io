@@ -15,9 +15,13 @@ Two rings: a fixed outer ring and an inner ring of runes in a secret order. Each
 - A disk turned by a repeating schedule is a repeating key under a letter swap: ruled out for schedules of 1–20 runes on every unsolved section [kind:quagmire-1-20-plain] [kind:quagmire-1-20-f-skip].
 - A rough version of a 31-position disk, approximated with 29 positions and turned by the marginalia sequences, is planned [task:search-pages54-69-marginalia-keys].
 
+[figure:kind:quagmire-1-20-plain]
+
 ## What follows
 - **Any 29-position disk with the outer ring in rune order, whose turning ignores the plaintext, is ruled out** on sections 7–15 taken together, whatever the schedule: it is of the form c = s(p + k), which cannot avoid repeated neighbours the way these pages do [analysis:independent-key] [fact:few-doublets].
 - A disk held still for several runes in a row would show as runes repeating at short distances; the lag counts allow at most about 2 runes per position [record:unsolved-lags] (argument in that record's notes).
+
+[figure:analysis:independent-key]
 
 ## Still open
 - A secret order on the outer ring too: that is a letter swap before the key, not covered by the bound [topic:mixed-alphabets].
