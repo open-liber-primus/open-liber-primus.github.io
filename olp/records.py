@@ -44,7 +44,7 @@ KINDS = {"solution": ("recipe", "output_sha256"), "search": ("family", "size", "
 CLAIMS = ("dead_end", "lead", "solution", "measurement", "other")
 MAX_TEXT = 2000                   # characters of a report's method or result
 COMMON = {"id", "kind", "region", "author", "agent", "model", "date", "task", "notes", "null", "idea"}
-OPTIONAL = {"search": {"range", "best_structure", "structure_outcome"}, "class_test": {"reduce"}}
+OPTIONAL = {"search": {"range", "best_structure", "structure_outcome"}, "class_test": {"reduce"}, "idea": {"title"}}
 
 def canon(x): return json.dumps(x, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 def output_hash(runes): return hashlib.sha256(",".join(map(str, runes)).encode()).hexdigest()

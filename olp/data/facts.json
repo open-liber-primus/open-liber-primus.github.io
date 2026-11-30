@@ -1,5 +1,5 @@
 {
- "about": "Facts about the unsolved pages (segments 7-15) shown on the Facts page. Each fact names the records that measure it; the numbers on the page come from those records, which anyone can replay with bin/olp check. Only the explanations are written here.",
+ "about": "Facts about the unsolved pages (sections 7-15) shown on the Facts page. Each fact names the records that measure it; the numbers on the page come from those records, which anyone can re-run with bin/olp check. Only the explanations are written here.",
  "facts": [
   {
    "id": "flat-frequencies",
@@ -9,8 +9,8 @@
     "measure-unsolved-entropy",
     "unsolved-frequencies"
    ],
-   "plain": "In English some letters are far more common than others, and a cipher that swaps each letter for a fixed rune keeps that unevenness. The unsolved pages have none: each of the 29 runes appears about 1 time in 29. The index of coincidence (IoC) measures this: 1.0 for random runes, about 1.8 for English runes.",
-   "implies": "The key changes from rune to rune. A fixed swap of letters (a substitution) or a reordering of English (a transposition) alone is ruled out."
+   "plain": "In English some letters are far more common than others, and a cipher that swaps each letter for a fixed rune keeps that unevenness. The unsolved pages have none: each of the 29 runes appears about 1 time in 29. The index of coincidence (IoC) measures this unevenness: about 1.0 for random runes, about 1.8 for English in runes. Entropy says the same thing another way: how unpredictable each rune is, at most 4.86 bits for 29 runes.",
+   "implies": "The key changes from rune to rune. A fixed swap of letters (a substitution), or a reordering of English (a transposition), would keep English's uneven counts, so neither alone made these pages."
   },
   {
    "id": "few-doublets",
@@ -20,39 +20,47 @@
     "classtest-unsolved-doublets-not-repeating-key",
     "classtest-unsolved-doublets-not-prime-streams"
    ],
-   "plain": "In random runes, a rune is followed by the same rune about 1 time in 29: about 447 times in these 12,956 runes. The unsolved pages have 86, a fifth of that. English plaintext under the ciphers of the solved pages would show the normal rate.",
-   "implies": "Something avoids repeats. The kinds of cipher used on the solved pages cannot do it: a repeating key and the prime and totient streams give the random rate (the two class tests above). A rule that changes the key when a repeat would appear fits (open question #25)."
+   "plain": "In random runes, a rune is followed by the same rune about 1 time in 29: about 447 times in these 12,956 runes. The unsolved pages have 86, a fifth of that. English encrypted with the ciphers of the solved pages gives about the random rate.",
+   "implies": "Something avoids repeats. The kinds of cipher used on the solved pages cannot do it: repeating keys and the prime-number key streams give the random rate (the two class tests above, and one per section on Possible ciphers). A rule that changes the key whenever a repeat would appear fits; it is an open question (#25)."
   },
   {
    "id": "neighbours-only",
-   "title": "Only direct neighbours are affected",
+   "title": "Only the very next rune avoids repeats",
    "records": [
     "measure-unsolved-lags-200"
    ],
    "plain": "Count how often a rune equals the rune k places later. For k = 1 the count is low (86); for every other distance up to 200 it is what random runes give, about 1 in 29.",
-   "implies": "Whatever prevents repeats looks only one rune back."
+   "implies": "Only repeats of the very next rune are avoided; runes two or more apart repeat as often as chance."
   },
   {
    "id": "no-repeating-key",
-   "title": "No repeating key up to 100 runes",
+   "title": "No sign of a short repeating key",
    "records": [
     "unsolved-periodic-ioc"
    ],
-   "plain": "Split the text into columns as if a key of length L repeated; with the right L, each column is a simple swap and shows English-like unevenness. For every L up to 100 the columns are as even as random runes.",
-   "implies": "A repeating key (Vigenère and its relatives) of length up to 100 is ruled out, unless something breaks the repetition; see Possible ciphers for which variants are ruled out by replayable tests."
+   "plain": "If a key word of L runes were used over and over, every L-th rune would be encrypted with the same key rune, and those runes would keep English's unevenness. Split the text that way for every L up to 100: each split is as even as random runes.",
+   "implies": "A repeating key is ruled out unless something breaks the repetition, such as skipping F runes; Possible ciphers shows which variants the class tests rule out, section by section. The repeated-neighbours test rules out repeating keys of 1–60 runes with or without the F rule."
   },
   {
    "id": "no-neighbour-information",
-   "title": "A rune says nothing about its neighbours",
+   "title": "Apart from avoiding repeats, a rune says nothing about its neighbours",
    "records": [
     "measure-unsolved-adjacent-mi-lag1",
     "measure-unsolved-adjacent-mi-lag2",
     "measure-unsolved-adjacent-mi-lag3",
     "measure-unsolved-adjacent-mi-lag4",
-    "measure-unsolved-adjacent-mi-lag5"
+    "measure-unsolved-adjacent-mi-lag5",
+    "measure-seg07-mi-profile-100",
+    "measure-seg08-mi-profile-100",
+    "measure-seg09-mi-profile-100",
+    "measure-seg11-mi-profile-100",
+    "measure-seg12-mi-profile-100",
+    "measure-seg13-mi-profile-100",
+    "measure-seg14-mi-profile-100",
+    "measure-seg15-mi-profile-100"
    ],
-   "plain": "Mutual information measures how much knowing one rune tells you about the rune k places later. In English it is large (some pairs like TH are common). Here it is at the level of random runes for k = 1 to 5, and per section for k = 1 to 100.",
-   "implies": "A cipher where each rune is keyed by the cipher rune before it (ciphertext autokey), under any fixed alphabet, would show it; it is ruled out."
+   "plain": "Mutual information measures how much knowing one rune tells you about the rune k places later. In English it is large (some pairs, like TH, are common). Here it is at the level of random runes, for k = 1 to 5 on the whole unsolved part and for k = 1 to 100 on each section (equal pairs left out, so the missing repeats do not count).",
+   "implies": "A cipher that uses each encrypted rune as the key for the next (ciphertext autokey) would link neighbours strongly, under any fixed alphabet; there is no such link, so that kind is very unlikely. A class test for it is not written yet."
   },
   {
    "id": "no-repeated-phrases",
@@ -61,17 +69,25 @@
     "unsolved-repeated-4grams",
     "unsolved-repeated-5grams"
    ],
-   "plain": "In a text encrypted with a short repeating key, common words at the same key position produce identical runs of runes. Here runs of 4 and 5 runes repeat about as often as in random runes.",
-   "implies": "Common words are not enciphered the same way twice: another sign the key does not repeat over short distances."
+   "plain": "With a short repeating key, common words that happen to line up with the key come out as identical runs of runes. Here runs of 4 and 5 runes repeat about as often as in random runes. (Unencrypted English repeats them thousands of times.)",
+   "implies": "Common words are not encrypted the same way twice more often than chance: the key does not repeat over short distances."
   },
   {
    "id": "word-lengths",
    "title": "Word lengths are unusual",
    "records": [
-    "measure-unsolved-word-lengths"
+    "measure-unsolved-word-lengths",
+    "measure-seg07-word-lengths",
+    "measure-seg08-word-lengths",
+    "measure-seg09-word-lengths",
+    "measure-seg11-word-lengths",
+    "measure-seg12-word-lengths",
+    "measure-seg13-word-lengths",
+    "measure-seg14-word-lengths",
+    "measure-seg15-word-lengths"
    ],
-   "plain": "The book keeps its word separators, so word lengths can be counted without decrypting anything: 2,896 words here. Two-rune words are 15% of them; in English they are over 20%.",
-   "implies": "Open. Either the separators are not plaintext word boundaries, or the language or spelling differs. Other projects count 2,921 and 2,928 words with other conventions; that difference is not resolved."
+   "plain": "The book keeps its word separators, so word lengths can be counted without decrypting anything: 2,896 words on the unsolved pages, 15.5% of them two runes long. On the solved pages, counted the same way, {solved2}.",
+   "implies": "Open. Either the separators are not the plaintext's word boundaries, or the language or spelling differs. Two other projects count 2,921 words (Leo-Y-Zhang/LiberPrimusAnalysis) and 2,928 (micheloosterhof/aldegonde), with other rules for what ends a word; the difference is not resolved."
   }
  ]
 }

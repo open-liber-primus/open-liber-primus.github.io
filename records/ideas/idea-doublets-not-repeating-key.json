@@ -1,5 +1,6 @@
 {
  "id": "idea-doublets-not-repeating-key",
+ "title": "Repeating keys cannot explain the missing repeats",
  "kind": "idea",
  "region": {
   "segments": [
@@ -11,7 +12,7 @@
  "agent": "claude-code",
  "model": "claude-opus-5-5",
  "date": "2026-11-30",
- "statement": "The unsolved pages have a fifth of the expected pairs of equal neighbouring runes. A repeating key (Vigenère, keys of 1 to 60 runes, with or without the F rule of the solved pages) cannot produce that: it leaves the plaintext's neighbour pairs as likely to collide as random runes. So whatever made these pages is not just a repeating key, even one long enough to hide from the period tests.",
+ "statement": "The unsolved pages have a fifth of the expected pairs of equal neighbouring runes. A repeating key (Vigenère, keys of 1 to 60 runes, with or without the F rule of the solved pages) cannot produce that: it leaves the plaintext's neighbour pairs as likely to collide as random runes. So whatever made these pages is not just a repeating key, even one with F runes skipped, which the key-length test cannot see.",
  "builds_on": [
   "measure-unsolved-doublets",
   "seg01-doublets",

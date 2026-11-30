@@ -1,0 +1,74 @@
+{
+ "id": "classtest-seg13-prime-streams-doublets",
+ "kind": "class_test",
+ "region": {
+  "segment": 13
+ },
+ "cipher": {
+  "steps": [
+   {
+    "op": "stream",
+    "name": {
+     "var": "s"
+    },
+    "skip": {
+     "var": "skip"
+    },
+    "mode": {
+     "var": "m"
+    },
+    "literal": {
+     "var": "lit"
+    }
+   }
+  ],
+  "vars": {
+   "s": {
+    "values": [
+     "primes",
+     "totient_primes"
+    ]
+   },
+   "skip": {
+    "range": [
+     0,
+     10000
+    ]
+   },
+   "m": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   },
+   "lit": {
+    "values": [
+     {},
+     {
+      "runes": [
+       "ᚠ"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "statistic": "doublets",
+ "params": {},
+ "draws": 199,
+ "tail": "low",
+ "value": 13,
+ "p_value": 0.005,
+ "outcome": "excluded",
+ "simulated": {
+  "min": 37,
+  "max": 73,
+  "mean": 51.623116,
+  "sd": 6.894297
+ },
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-11-30",
+ "notes": "The kind of cipher: the prime or totient key streams of the solved pages, started anywhere in the first 10,000 terms, with or without the F rule. The measurement: pairs of equal neighbouring runes, on this section and on 199 encryptions of English (the solved pages) by randomly drawn ciphers of this kind. This section has 13; the kind gives 37 to 73, so no cipher of this kind made it."
+}
