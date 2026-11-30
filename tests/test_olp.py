@@ -277,6 +277,12 @@ class SubstitutionAndEntropy(unittest.TestCase):   # ported from cicada-solvers 
         self.assertAlmostEqual(ST.entropy(list(range(29)) * 3, None, None, {}), math.log2(29), places=5)
         self.assertEqual(ST.entropy([4] * 10, None, None, {}), 0.0)
 
+class FloatTolerance(unittest.TestCase):
+    def test_one_unit_in_the_sixth_place_is_the_same(self):     # PRs #360/#361: 0.992554 against 0.992553
+        self.assertTrue(R._same(0.992554, 0.992553)); self.assertFalse(R._same(0.992555, 0.992552))
+        self.assertTrue(R._same({"22": 0.992554, "23": [1, 2.0]}, {"22": 0.992553, "23": [1, 2.000001]}))
+        self.assertFalse(R._same({"22": 0.99}, {"22": 0.99, "23": 1.0})); self.assertFalse(R._same([1, 2], [1, 3]))
+
 class Reports(unittest.TestCase):   # experiments the library cannot replay: checked for form, shown, never counted
     REP = {"id": "report-test", "kind": "report", "region": {"segments": [7, 15]}, "author": "someone",
            "method": "era PRNG streams as keys", "claim": "dead_end", "result": "best run at chance",

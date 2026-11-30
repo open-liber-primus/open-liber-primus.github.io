@@ -207,7 +207,10 @@ def check_report(rec):
     return {"status": "reported"}
 
 def _same(x, y):
-    if isinstance(x, float) or isinstance(y, float): return abs(float(x) - float(y)) <= 1e-6
+    if isinstance(x, float) or isinstance(y, float): return abs(float(x) - float(y)) <= 1.5e-6   # values are rounded to 6 places;
+                                                       # sum() changed in Python 3.12, so a near-tie may round one unit apart
+    if isinstance(x, dict) and isinstance(y, dict): return x.keys() == y.keys() and all(_same(x[k], y[k]) for k in x)
+    if isinstance(x, list) and isinstance(y, list): return len(x) == len(y) and all(_same(a, b) for a, b in zip(x, y))
     return x == y
 
 def load_all(kind_dirs=("solutions", "searches", "measurements", "reports")):
