@@ -13,7 +13,7 @@
  "date": "2026-11-30",
  "method": "About 20 integer sequences (n, n^2, n^3, triangular, primes, prime +/- 1, 2p, p^2, prime gaps, cumulative sums, Fibonacci, Lucas, phi(n), 2^n, 3^n, 3301n, factorial, Catalan, digits of pi) as keys, offsets 0-199, both signs, on the raw ciphertext, on its atbash, on the chain increments (c_i - c_(i-1) - 1) mod 28 in both ring directions, and on the differences mod 29; also with 14 bijections of the increments including 12 discrete logs.",
  "claim": "dead_end",
- "result": "All outputs at IoC about 1.0. The raw and atbash parts with the four sequences we have are replayed by bruteforce-segNN-streams-1000 and search-segNN-beaufort-streams; the rest needs tool-more-streams and tool-chain-increments.",
+ "result": "All outputs at IoC about 1.0. With the four sequences we have, the raw-ciphertext part at offsets 0-199 is already replayed here by the segNN-streams-200 search records, and the atbash part by search-segNN-beaufort-streams; the rest needs tool-more-streams and tool-chain-increments.",
  "source": {
   "by": "Leo-Y-Zhang",
   "url": "https://github.com/Leo-Y-Zhang/LiberPrimusAnalysis",

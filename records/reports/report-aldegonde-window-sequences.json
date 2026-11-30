@@ -13,7 +13,7 @@
  "date": "2026-11-30",
  "method": "Integer-sequence key streams tried locally: a 57-rune window slid along the unsolved body in steps of 29 (445 positions); at each, 24 sequence generators, 29 alphabet offsets and both senses, with the key either running on from the start of the body (allowing up to 200 interrupters) or restarting in the window. Scored with rune-English trigrams, with a planted positive control.",
  "claim": "dead_end",
- "result": "Best real score z +2.62 (totient stream, key running on), at the level of chance; the planted control is recovered. No window looks like a sequence-keyed plaintext.",
+ "result": "Best real score z +2.62 within its own scan (totient stream, key running on), less than the maximum expected from that many cells: chance. The planted control (a prime(n)-1 key on known plaintext hidden in 400 random runes) is found at the right place.",
  "source": {
   "by": "micheloosterhof",
   "url": "https://github.com/micheloosterhof/aldegonde",

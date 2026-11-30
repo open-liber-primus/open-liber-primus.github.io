@@ -13,7 +13,7 @@
  "date": "2026-11-30",
  "method": "For each section, interrupter choices (which occurrences of a rune are left unkeyed) combined with key patterns: modulo splits, shifted and mirrored repeating keys, and a single-rune autokey on the index or prime of the previous plaintext rune; the interrupter set is chosen to make the IoC high or close to English.",
  "claim": "other",
- "result": "All variants stay about as flat as the ciphertext (IoC 1.0-1.15, most below 1.1). Two exceptions they note: the autokey variants on their p0-2 and p3-7 (here segments 7 and 8) exceed 1.1 for every starting letter. Without interrupters our autokey family gives at most about 1.015 there, so that figure depends on the interrupter choice (see search-seg07-autokey1).",
+ "result": "All variants stay about as flat as the ciphertext (IoC 1.0-1.15, most below 1.1). Two exceptions they note: the autokey on their p0-2 (here segment 7) and the same autokey after inverting the text on their p3-7 (segment 8) exceed 1.1 for every starting letter. Without interrupters our autokey family, with or without inverting first, gives at most about 1.015 on both segments (checked 2026-11-30), so the higher figure likely comes from the interrupter choice; tool-periodic-ioc-skip is where to test it.",
  "source": {
   "by": "relikd",
   "url": "https://github.com/relikd/LiberPrayground",
