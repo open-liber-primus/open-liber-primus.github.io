@@ -123,6 +123,18 @@ def adjacent_mi_profile(r, pos, c, p):
     every lag (proposal #344)."""
     return {str(k): adjacent_mi(r, pos, c, {"lag": k, "offdiag": p.get("offdiag", True)}) for k in p["lags"]}
 
+def lag_z(r, pos, c, p):
+    """For each lag k in params["lags"]: how far the share of equal runes k apart is above 1/29, in standard
+    deviations (z). A key that repeats every P runes lifts z at every multiple of P (to about +4 or more on a long
+    section), so the largest z over well-chosen lags tests a whole family of periodic keys at once."""
+    out = {}
+    for k in p["lags"]:
+        m = len(r) - k
+        if m < 1: continue
+        hits = sum(1 for i in range(m) if r[i] == r[i + k])
+        out[str(k)] = round((hits - m / N) / math.sqrt(m * (1 / N) * (1 - 1 / N)), 6)
+    return out
+
 def entropy(r, pos, c, p):
     """Shannon entropy of the rune frequencies in bits (uniform: log2 29 = 4.858; English runes about 4.2). Ported from
     mavicmed/lphelper's statistics."""
@@ -131,4 +143,4 @@ def entropy(r, pos, c, p):
     return round(-sum(k / n * math.log2(k / n) for k in f if k), 6) if n else 0.0
 
 STATS = {f.__name__: f for f in (ioc, doublets, lag_coincidences, frequencies, word_lengths, prime_sum, unigram_distance,
-                                 periodic_ioc, repeated_ngrams, repeat_spacings, depth_ioc, adjacent_mi, entropy, adjacent_mi_profile)}
+                                 periodic_ioc, repeated_ngrams, repeat_spacings, depth_ioc, adjacent_mi, entropy, adjacent_mi_profile, lag_z)}

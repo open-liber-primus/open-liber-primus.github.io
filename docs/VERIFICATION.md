@@ -58,6 +58,20 @@ size and statistic without replaying every key, and a manual "full" run of the w
 **Measurements.** The statistic is recomputed exactly. A shuffle null, if claimed, is recomputed with a seed derived
 from the record, so the claimed p-value cannot steer its own check.
 
+**Class tests: ruling out a whole class of ciphers.** A search tries every key of one family; a class test asks
+whether any key of a class could have produced the text at all. The class is written like a search family (the
+decryption steps, with variables), but each variable is drawn at random: a key of random length, a random mixed
+alphabet, and so on. Each draw encrypts a window of English as long as the region (the solved pages' plaintext,
+encrypted by running the decryption steps backwards), and one statistic is measured on it and on the real text. If
+the real value lies beyond nearly every draw (p <= 0.01, add-one smoothed, from 99 to 1,000 draws), the class is
+ruled out for that region, under two stated assumptions: the plaintext is English like the solved pages, and the
+cipher is in the class exactly as written. The draws are seeded by the record's definition, so the claimed numbers
+cannot choose their own simulation, and anyone replays the same draws (`olp/classtest.py`, records in
+`records/classtests/`). **Calibration rule:** a class must not rule out the true cipher on a solved section. The
+tests check this: Vigenère with keys up to 20 runes rules out segment 1 (which IS Vigenère) when the class forgets
+that some F runes are skipped, and does not once the class includes that variant. A class written too narrowly rules
+out too much; that is why the class's exact definition is part of every result.
+
 **Reports: what was tried but cannot be replayed.** A report (`records/reports/`) records an experiment as its
 author describes it: method, claimed outcome, result and source (who ran it, where it is published, at which commit).
 The checker checks only its form and recomputes nothing, so a report has its own tier ("reported, not checked"). It

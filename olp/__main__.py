@@ -10,7 +10,11 @@
   measure --task ID [--out FILE]                       the same, with the statistic, region, params and null of a task
   search FAMILY REGION [--range LO HI] [--out FILE]   run the members of a family (JSON or @file) and report the best
   search --task ID [--range LO HI] [--out FILE]        the same, with the family and region of a search task
-  shard TASK [--first]          brute force: pick an uncovered shard of a search task (random unless --first) and
+  classtest SPEC REGION [--out FILE]   can a whole class of ciphers have made this text? SPEC (JSON or @file) holds
+                                cipher (steps + draw domains), statistic, params, reduce, draws, tail; see
+                                olp/classtest.py. Simulates the class on English and compares with the real text
+  classtest --task ID [--out FILE]     the same, with the spec and region of a class-test task
+  shard TASK [--batch N] [--first]  brute force: pick an uncovered shard of a search task (random unless --first) and
                                 print the command that runs it
   next                          for an agent given no task: pick something useful nobody has an open pull request
                                 for (a ready measure or search task, else an open shard, else an open problem)
@@ -136,6 +140,19 @@ def main(argv):
             rec["null"]["p_value"] = R.null_p(rec, ST.STATS[name], c.runes[a:b], list(range(a, b)), c)
         if task: rec["task"] = task[0]
         print(json.dumps(rec, ensure_ascii=False))
+        if out: write(stamp(rec), out[0])
+        return 0
+    if cmd == "classtest":
+        from . import classtest as CT
+        out = opt(args, "--out"); task = opt(args, "--task")
+        if task:
+            t = next(t for t in TK.load() if t["id"] == task[0] and t["kind"] == "class_test")
+            spec, region = {k: t[k] for k in CT.FIELDS if k in t}, t["region"]
+        else: spec, region = arg_json(args[0]), arg_json(args[1])
+        rec = {"kind": "class_test", "region": region, **{k: spec[k] for k in CT.FIELDS if k in spec}}
+        rec.update(CT.run(rec))
+        if task: rec["task"] = task[0]
+        print(json.dumps({k: rec[k] for k in ("value", "simulated", "p_value", "outcome")}))
         if out: write(stamp(rec), out[0])
         return 0
     if cmd == "search":

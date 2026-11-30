@@ -227,6 +227,28 @@ OPS = {"atbash": op_atbash, "shift": op_shift, "vigenere": op_vigenere, "stream"
 PARAMS = {"atbash": set(), "shift": {"k", "mode"}, "vigenere": {"key", "mode", "literal"},
           "stream": {"name", "skip", "mode", "literal"}, "reverse": set(), "difference": {"mode"}, "recurrence": {"a", "b", "s0", "s1", "mode", "literal"}, "progressive": {"key", "step", "mode", "literal"}, "autokey": {"primer", "map", "mode"}, "affine": {"a", "b", "mode"}, "substitution": {"alphabet", "mode"}}
 
+_FLIP = {"shift", "vigenere", "stream", "recurrence", "progressive", "affine", "substitution"}   # inverse: the other mode
+
+def invert(step, runes, positions):
+    """The inverse of one step: encrypts what the step decrypts (used to simulate a cipher on known English).
+    Keyed ops, shift, affine and substitution swap mode sub/add; atbash and reverse undo themselves; difference and
+    autokey are rebuilt rune by rune."""
+    op = step["op"]
+    if op in ("atbash", "reverse"): return OPS[op](runes, positions, step)
+    if op in _FLIP: return OPS[op](runes, positions, {**step, "mode": "add" if step.get("mode", "sub") == "sub" else "sub"})
+    sign = 1 if step.get("mode", "sub") == "sub" else -1
+    if op == "difference":                        # d_i = c_i - c_(i-1)  =>  c_i = d_i + c_(i-1)
+        out = []
+        for i, x in enumerate(runes): out.append(x if i == 0 else (x + sign * out[i - 1]) % N)
+        return out
+    if op == "autokey":                           # p_i = c_i - f(p_(i-L))  =>  c_i = p_i + f(p_(i-L))
+        primer = [int(v) % N for v in step["primer"]]; L = len(primer); m = step.get("map", "index"); out = []
+        for i, x in enumerate(runes):
+            k = primer[i] if i < L else (runes[i - L] if m == "index" else PRIMES[runes[i - L]] % N)
+            out.append((x + sign * k) % N)
+        return out
+    raise ValueError(f"no inverse for op {op!r}")
+
 def apply(steps, runes, positions):
     for s in steps:
         op = s.get("op")
