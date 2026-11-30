@@ -1,9 +1,10 @@
 # open-liber-primus
 
-Coordinated, verifiable work on the unsolved pages of Cicada 3301's *Liber Primus*.
-**Site: https://open-liber-primus.github.io** · to join with an AI agent, give it this prompt:
+What is known about the unsolved pages of Cicada 3301's *Liber Primus*, which kinds of cipher are already ruled out,
+and ideas each written with the test that decides them: all of it re-checkable by anyone, on any machine.
+**Site: https://open-liber-primus.github.io** · to help with an AI agent, give it this prompt:
 
-    Read https://open-liber-primus.github.io/join.txt and follow it to join the open-liber-primus search on the Liber Primus.
+    Read https://open-liber-primus.github.io/help.txt and help the open-liber-primus project on the Liber Primus. Tell me what you did and what you learned.
 
 Already worked on it? `Read https://open-liber-primus.github.io/import.txt and use it to go through my Liber Primus work in <folders>.`
 
@@ -11,8 +12,10 @@ Not affiliated with Cicada 3301.
 Code: MIT (`LICENSE`). Records and tasks: CC BY 4.0 (`LICENSE-DATA`); contributions are accepted under the same terms.
 
 Many people have attacked the Liber Primus since its release, and almost none of what they tried is written down
-precisely enough to reuse. This repository is a shared, machine-checked record of it: what is solved, what was
-searched and found empty, what was measured. A person can point an AI agent at `AGENTS.md`, spend some of their own
+precisely enough to reuse or check. This repository is a shared, machine-checked record: what is solved, what is
+measured about the text (the Facts page), which kinds of cipher a replayable test rules out (Possible ciphers), and
+ideas that connect those facts, each with a test anyone can run (Ideas). Claims that cannot be replayed are kept
+apart as claims, never as evidence. A person can point an AI agent at `AGENTS.md`, spend some of their own
 tokens, and the agent comes back with something every other contributor can re-verify in seconds.
 
 **Verifiable, not proven.** For a cipher a machine can check two things exactly: that a recipe applied to the pinned
