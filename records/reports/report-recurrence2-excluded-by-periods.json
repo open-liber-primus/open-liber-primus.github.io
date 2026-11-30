@@ -1,0 +1,24 @@
+{
+ "id": "report-recurrence2-excluded-by-periods",
+ "kind": "report",
+ "region": {
+  "segments": [
+   9,
+   15
+  ]
+ },
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-11-30",
+ "method": "Every order-2 linear recurrence key k(n+1) = a k(n) + b k(n-1) mod 29 repeats with a period that divides 840 or 812 (the order of its 2 x 2 companion matrix; checked for all a, b). If the key repeats every P runes, cipher runes P apart are equal exactly when the plaintext runes are, so the share of equal pairs at distance P rises from 1/29 (3.4%) to about 6.2%. The measurement records measure-segNN-recurrence-periods count equal pairs at distances that every possible period divides, per segment.",
+ "claim": "dead_end",
+ "result": "At chance on segments 9, 11, 13, 14 and 15: at distances 812 and 840 the counts sit between 1.7 below and 1.3 standard deviations above chance, where a recurrence key would put them 3.9 to 7.5 above; no other distance stands out (largest 2.9). So no single order-2 recurrence key runs through any of these segments, and their brute-force tasks (bruteforce-segNN-recurrence2, 707,281 keys each) were retired. Segments 7, 8 and 12 keep theirs: 7 is too short for periods 812 and 840, and 8 and 12 only reach about 2-2.7. Not covered: a key that restarts (per page, line or word), skips by a rule, or sits under another layer.",
+ "source": {
+  "by": "Dauriel",
+  "url": "https://github.com/open-liber-primus/open-liber-primus.github.io",
+  "commit": "0b959bc1ede5303a0eb084a38119a98b9dfdb5cc",
+  "path": "records/measurements/measure-seg15-recurrence-periods.json"
+ },
+ "notes": "Proposal #343. Analysis, not a search: the evidence is the eight measurement records, replayable with bin/olp check."
+}

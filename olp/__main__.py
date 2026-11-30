@@ -65,26 +65,25 @@ def next_job():
     pairs = [(r, R.check(r, replay=False)) for r in R.load_all()]
     tasks = TK.order(TK.load()); done = {t["id"] for t in tasks if TK.done_by(t, pairs)}
     ready = [t for t in tasks if t["id"] not in done and all(d in done for d in t.get("depends_on", []))]
-    quick, shards, open_ = [], [], []
+    measures, quick, shards, open_ = [], [], [], []
     for t in ready:
         if t["kind"] == "search" and "shard_size" in t:
             n = F.size(t["family"]); cv = TK.coverage(t, pairs)
             for j, (lo, hi) in enumerate(TK.shards(t, n)):
                 rid = f"{t['id']}-{j:05d}"
                 if not any(a <= lo and hi <= b for a, b in cv["intervals"]) and not busy(rid): shards.append((t, j, lo, hi, rid))
-        elif t["kind"] in ("measure", "search"):
+        elif t["kind"] == "measure":
+            if not busy(t["id"]): measures.append(t)
+        elif t["kind"] == "search":
             if not busy(t["id"]): quick.append(t)
         elif not busy(t["id"]): open_.append(t)
     if busy_text is None: print("note: could not list open pull requests (is `gh` signed in?); someone may already be on this job.\n")
     out_dir = {"measure": "measurements", "search": "searches"}
-    if quick:
-        t = random.choice(quick); cmd = "measure" if t["kind"] == "measure" else "search"
+    # analysis first: a measurement can rule out a whole class of ciphers; brute force only confirms one family
+    if measures or quick:
+        t = random.choice(measures or quick); cmd = "measure" if t["kind"] == "measure" else "search"
         print(f"JOB  task {t['id']}: {t['title']}\n     {t['statement']}\n")
         print(f"  bin/olp {cmd} --task {t['id']} --out records/{out_dir[t['kind']]}/{t['id']}.json")
-    elif shards:
-        t, j, lo, hi, rid = random.choice(shards)
-        print(f"JOB  brute-force shard {j} of task {t['id']}: {t['title']}\n     members {lo}..{hi - 1}, about 25 s\n")
-        print(f"  bin/olp search --task {t['id']} --range {lo} {hi} --out records/searches/{rid}.json")
     elif open_:
         t = random.choice(open_)
         if t["kind"] == "tool":
@@ -93,11 +92,16 @@ def next_job():
         print(f"JOB  open problem {t['id']}: {t['title']}\n     {t['statement']}\n")
         print("  Read the records on this region (bin/olp status; records/*/<segment>-*.json and their notes), then")
         print("  design a search that has not been run there (see AGENTS.md). A verified dead end is a result.")
+    elif shards:                                        # brute force last; up to 20 chunks of one task in one pull request
+        t = random.choice(shards)[0]; batch = [x for x in shards if x[0] is t][:20]
+        print(f"JOB  {len(batch)} brute-force chunk(s) of task {t['id']}: {t['title']}\n     about 20 s each; submit them together in ONE pull request\n")
+        for _, j, lo, hi, rid in batch:
+            print(f"  bin/olp search --task {t['id']} --range {lo} {hi} --out records/searches/{rid}.json")
     else:
         print("Nothing is ready right now: every task is done, taken, or waiting on another. Stop here, or propose a")
         print("task (issue template \"Task proposal\")."); return 0
-    print("\nThen: bin/olp check <the file> must say VERIFIED; submit that file alone with the commands in AGENTS.md")
-    print("(Submit). The record's id is the file name without .json. Run `bin/olp next` again for another job.")
+    print("\nThen: bin/olp check <the files> must say VERIFIED; submit with the commands in AGENTS.md (Submit): one record")
+    print("per pull request, except chunks of one brute-force task, which go together. Run `bin/olp next` again for more.")
     return 0
 
 def main(argv):
@@ -152,6 +156,8 @@ def main(argv):
         return 0
     if cmd == "shard":
         first = "--first" in args; args = [x for x in args if x != "--first"]
+        nb = 1
+        if "--batch" in args: i = args.index("--batch"); nb = max(1, min(20, int(args[i + 1]))); del args[i:i + 2]
         ts = TK.load(); t = next(t for t in ts if t["id"] == args[0]); n = F.size(t["family"])
         locks = [d["id"] for d in ts if d["id"] in t.get("depends_on", []) and d["kind"] == "tool" and not d.get("landed")]
         if locks: print(f"{t['id']} is LOCKED until {', '.join(locks)} is built and merged; pick another job with bin/olp next"); return 1
@@ -162,10 +168,11 @@ def main(argv):
         print(f"{t['id']}: {n:,} members in {len(grid)} shards; {cv['covered']:,} covered ({100 * cv['covered'] / n:.2f}%), {len(todo)} shards open"
               + (f"; LEAD in {', '.join(cv['leads'])}" if cv["leads"] else ""))
         if not todo: return 0
-        j, lo, hi = todo[0] if first else random.choice(todo)
-        rid = f"{t['id']}-{j:05d}"
-        print(f"shard {j}: members {lo}..{hi - 1}. First check nobody has it open:  gh pr list --repo {REPO} --search {rid}")
-        print(f"  bin/olp search --task {t['id']} --range {lo} {hi} --out records/searches/{rid}.json")
+        k = 0 if first else random.randrange(len(todo)); pick = (todo[k:] + todo[:k])[:nb]
+        print(f"First check nobody has them open:  gh pr list --repo {REPO} --search {t['id']}")
+        for j, lo, hi in pick:
+            print(f"  bin/olp search --task {t['id']} --range {lo} {hi} --out records/searches/{t['id']}-{j:05d}.json")
+        if nb > 1: print("Submit these files together in one pull request (at most 20).")
         return 0
     if cmd == "next":
         return next_job()

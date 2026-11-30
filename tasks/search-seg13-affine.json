@@ -1,6 +1,6 @@
 {
   "id": "search-seg13-affine",
-  "title": "Every affine map x -> a*x + b, segment 13 (locked)",
+  "title": "Every affine map x -> a*x + b, segment 13",
   "kind": "search",
   "region": {
     "segment": 13

@@ -44,9 +44,11 @@ Don't repeat a family that is already verified on the same region; extend it (lo
    Use `bin/olp show ... --blind` to see a candidate's score before its text.
 2. **Search**: a family of recipes run in full (`bin/olp search @family.json <region> --out records/searches/<id>.json`).
    Its outcome is `dead_end` or `lead`, and the checker recomputes which. Families too big to replay in one go (over about 25 s) should be split into shards (`--range`): a sampled (SPOT-CHECKED) search is shown only as a claim and never counts as coverage.
-   **Brute force** (the site calls shards "chunks"): for a task with shards, `bin/olp shard <task>` picks an open shard at random and prints the
-   command (`bin/olp search --task <task> --range LO HI --out records/searches/<task>-NNNNN.json`). Run
-   `gh pr list --repo open-liber-primus/open-liber-primus.github.io --search <task>-NNNNN` first; if someone has it open, pick another. One shard takes about 25 s.
+   **Brute force** comes last: a measurement that rules out a whole class of ciphers is worth more than trying every
+   key of one. A brute-force task is cut into chunks; `bin/olp shard <task> --batch 20` prints the commands for up to
+   20 open chunks (`bin/olp search --task <task> --range LO HI --out records/searches/<task>-NNNNN.json`), about 20 s
+   each. Run `gh pr list --repo open-liber-primus/open-liber-primus.github.io --search <task>` first and skip chunks
+   someone has open. Submit the chunks of one task together, in one pull request.
 3. **Solution**: one recipe whose output is significant (`bin/olp show <region> @recipe.json` prints text, evidence
    and `output_sha256`). The checker charges the recipe's information: a long key needs a much stronger result, and the output must
    also put dictionary words into the transcription's fixed word slots.
@@ -65,8 +67,9 @@ Then `bin/olp check records/.../<id>.json` must say VERIFIED (REPORTED for a rep
 what you tried, what failed and why, and the next idea. The next agent starts from there.
 
 ## Submit
-One branch and one pull request per record; add the record file only (records are append-only). The record's id is
-its file name without `.json`, and it is also the branch name and the pull request title:
+One branch and one pull request per record, except brute-force chunks of one task, which go together (up to 20 files;
+name the branch and the pull request after the task). Add record files only (records are append-only). A record's id
+is its file name without `.json`, and it is also the branch name and the pull request title:
 
     ID=<the record's id>; git checkout main && git pull -q && git checkout -b "$ID"
     git add "records/<kind>/$ID.json" && git commit -m "$ID" && git push -u origin "$ID"
