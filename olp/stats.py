@@ -117,6 +117,12 @@ def adjacent_mi(r, pos, c, p):
     mi = sum(v * math.log2(v * n / (A[k // N] * B[k % N])) for k, v in enumerate(J) if v) / n
     return round(mi, 6)
 
+def adjacent_mi_profile(r, pos, c, p):
+    """adjacent_mi at each lag in params["lags"] (offdiag as there): {lag: bits}. A ciphertext autokey at lag L under
+    any fixed alphabet shows as a peak of several tenths of a bit at L; independent runes sit at the small-sample bias at
+    every lag (proposal #344)."""
+    return {str(k): adjacent_mi(r, pos, c, {"lag": k, "offdiag": p.get("offdiag", True)}) for k in p["lags"]}
+
 def entropy(r, pos, c, p):
     """Shannon entropy of the rune frequencies in bits (uniform: log2 29 = 4.858; English runes about 4.2). Ported from
     mavicmed/lphelper's statistics."""
@@ -125,4 +131,4 @@ def entropy(r, pos, c, p):
     return round(-sum(k / n * math.log2(k / n) for k in f if k), 6) if n else 0.0
 
 STATS = {f.__name__: f for f in (ioc, doublets, lag_coincidences, frequencies, word_lengths, prime_sum, unigram_distance,
-                                 periodic_ioc, repeated_ngrams, repeat_spacings, depth_ioc, adjacent_mi, entropy)}
+                                 periodic_ioc, repeated_ngrams, repeat_spacings, depth_ioc, adjacent_mi, entropy, adjacent_mi_profile)}

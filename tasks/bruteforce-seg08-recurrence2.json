@@ -51,10 +51,13 @@
   }
  },
  "shard_size": 7000,
- "statement": "k(n+1) = a k(n) + b k(n-1) mod 29 for every a, b and pair of seeds: 707,281 keys, in chunks. Such keys repeat only after up to 840 runes, which a periodic IoC cannot see. Subtracting only: adding the key is the same as subtracting the recurrence with seeds -s0, -s1. Fibonacci-type and first-order recurrences repeat within 29 runes and need no search. Proposal #324.",
+ "statement": "k(n+1) = a k(n) + b k(n-1) mod 29 for every a, b and pair of seeds: 707,281 keys, in chunks. Such keys repeat only after up to 840 runes, which a periodic IoC cannot see. Subtracting only: adding the key is the same as subtracting the recurrence with seeds -s0, -s1. Fibonacci-type and first-order recurrences repeat within 29 runes and need no search. Proposal #324. measure-seg08-recurrence-periods tests the whole family at once through its possible periods (proposal #343); run that first. Where it is at chance with enough power, this brute force adds little except for keys that restart or skip.",
  "fields": [
   "Cryptography"
  ],
  "depends_on": [],
- "proposed_by": "Dauriel"
+ "proposed_by": "Dauriel",
+ "after": [
+  "measure-seg08-recurrence-periods"
+ ]
 }

@@ -1,0 +1,17 @@
+{
+  "id": "tool-chaocipher-op",
+  "title": "A Chaocipher op on 29 runes",
+  "kind": "tool",
+  "region": {
+    "segments": [
+      7,
+      15
+    ]
+  },
+  "statement": "Chaocipher (J. F. Byrne, 1918; algorithm published by M. Rubin in 2010): two alphabets, both permuted after every letter (nadir 14 for 29 symbols). Interface: op `chaocipher` with `left` and `right` (permutations of 0..28). A known-answer test on a published 26-letter example run with 26 symbols. Its IoC and mutual information pass every alphabet-free test so far, but it gives doublets at chance, so it needs a no-doublet rule on top to fit the pages (see tool-collision-skip-op). Then search keyword-derived alphabets. Proposal #344 (b).",
+  "fields": [
+    "Cryptography"
+  ],
+  "depends_on": [],
+  "proposed_by": "Dauriel"
+}

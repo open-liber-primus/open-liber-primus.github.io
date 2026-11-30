@@ -1,0 +1,42 @@
+{
+  "id": "measure-seg09-recurrence-periods",
+  "title": "Lag coincidences at every possible recurrence period, segment 9",
+  "kind": "measure",
+  "region": {
+    "segment": 9
+  },
+  "statistic": "lag_coincidences",
+  "params": {
+    "lags": [
+      28,
+      29,
+      30,
+      35,
+      40,
+      42,
+      56,
+      58,
+      60,
+      70,
+      84,
+      105,
+      116,
+      120,
+      140,
+      168,
+      203,
+      210,
+      280,
+      406,
+      420,
+      812,
+      840
+    ]
+  },
+  "statement": "Every order-2 linear recurrence key mod 29 repeats with a period dividing 840 or 812 (the order of its companion matrix; checked for all a, b). If the key has period P, then c_i = c_(i+P) exactly when the plaintext repeats, so coincidences at lag P (or a multiple) rise from 1/29 to about 0.062. Every possible period divides one of these lags. At chance on a segment, this rules out the whole bruteforce-segNN-recurrence2 family there (one key through the segment, any seeds, any mode), except where the segment is too short to test periods 812 and 840 (segment 7; weak on 8 and 12). Proposal #343.",
+  "fields": [
+    "Analysis"
+  ],
+  "depends_on": [],
+  "proposed_by": "Dauriel"
+}

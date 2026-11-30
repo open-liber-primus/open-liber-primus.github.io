@@ -1,0 +1,22 @@
+{
+ "id": "report-mixed-alphabet-autokey",
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-11-30",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "kind": "report",
+ "method": "Plaintext autokey with any alphabets, c = s3(s1(p_i) + s2(p_(i-L))), any lag L: predicted IoC excess over 3,000 random alphabet pairs, plus identity alphabets and the gematria-prime map.",
+ "claim": "dead_end",
+ "result": "The smallest predicted excess is +12.6 sigma (median +36; identity +92; gematria-prime map +71) against the flat IoC of the unsolved body, so plaintext autokey is excluded with any fixed alphabets. Ciphertext autokey is tested separately by measure-segNN-mi-profile-100.",
+ "source": {
+  "by": "Dauriel",
+  "url": "https://github.com/open-liber-primus/open-liber-primus.github.io/issues/344"
+ },
+ "notes": "Calculation reported in proposal #344; not replayed by the library (it is an analytic prediction, not a search)."
+}

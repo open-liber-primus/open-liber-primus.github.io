@@ -268,6 +268,11 @@ class SubstitutionAndEntropy(unittest.TestCase):   # ported from cicada-solvers 
         self.assertEqual(T.apply([{"op": "substitution", "alphabet": [28 - x for x in range(29)]}], r, pos), T.apply([{"op": "atbash"}], r, pos))
         with self.assertRaises(ValueError): T.apply([{"op": "substitution", "alphabet": [0] * 29}], r, pos)
 
+    def test_adjacent_mi_profile(self):
+        r = [random.Random(3).randrange(29) for _ in range(400)]
+        prof = ST.adjacent_mi_profile(r, None, None, {"lags": [1, 7]})
+        self.assertEqual(prof, {"1": ST.adjacent_mi(r, None, None, {"lag": 1}), "7": ST.adjacent_mi(r, None, None, {"lag": 7})})
+
     def test_entropy(self):
         self.assertAlmostEqual(ST.entropy(list(range(29)) * 3, None, None, {}), math.log2(29), places=5)
         self.assertEqual(ST.entropy([4] * 10, None, None, {}), 0.0)

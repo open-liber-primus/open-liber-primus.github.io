@@ -1,0 +1,17 @@
+{
+  "id": "tool-hutton-op",
+  "title": "A Hutton-style cipher op on 29 runes",
+  "kind": "tool",
+  "region": {
+    "segments": [
+      7,
+      15
+    ]
+  },
+  "statement": "E. B. Hutton's cipher (2018; https://hutton-cipher.netlify.app/howto): shift by a password rune plus the first rune of a keyed alphabet, then swap the plaintext and cipher runes in that alphabet. Interface: op `hutton` with `password` and `key`, and a known-answer test against a 26-letter example. Same caveat as Chaocipher: doublets at chance unless a no-doublet rule sits on top. Proposal #344 (b).",
+  "fields": [
+    "Cryptography"
+  ],
+  "depends_on": [],
+  "proposed_by": "Dauriel"
+}
