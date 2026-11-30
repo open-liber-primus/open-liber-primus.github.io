@@ -232,6 +232,32 @@ class Streams(unittest.TestCase):
         z = [0] * 5
         self.assertEqual(T.apply([{"op": "stream", "name": "primes", "skip": 2999, "mode": "add"}], z, z)[0], ps[-1] % 29)
 
+class MoreStreamsAndAffine(unittest.TestCase):   # tool-more-streams, tool-affine-op
+    def test_sequences_start_right(self):
+        import itertools
+        first = {"phi": [1, 1, 2, 2, 4, 2, 6], "lucas": [2, 1, 3, 4, 7, 11], "squares": [0, 1, 4, 9], "cubes": [0, 1, 8, 27],
+                 "triangular": [0, 1, 3, 6, 10], "pow2": [1, 2, 4, 8, 16, 3], "pow3": [1, 3, 9, 27, 23],
+                 "prime_gaps": [1, 2, 2, 4, 2, 4], "emirps": [13, 17, 31, 37, 71, 73, 79, 97, 107],
+                 "phi_phi_primes": [1, 1, 2, 2, 4, 4, 8], "primes_at_phi": [2, 2, 3, 3, 7, 3, 13],
+                 "p3301": [3299, 3298, 3296, 3294], "pi_digits": [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8, 9, 7, 9],
+                 "catalan": [1, 1, 2, 5, 14, 42, 132, 429], "lazy_caterer": [1, 2, 4, 7, 11, 16], "cake": [1, 2, 4, 8, 15, 26, 42]}
+        for k, v in first.items():
+            self.assertEqual(list(itertools.islice(T.STREAMS[k](), len(v))), v, k)
+            self.assertEqual(list(itertools.islice(T.STREAMS[k](), len(v))), v, k)       # the shared cache replays the same
+        self.assertEqual(list(itertools.islice(T.STREAMS["pi_digits"](), 1000))[-3:], [1, 9, 8])   # digits 998-1000 of pi
+
+    def test_affine_round_trip_and_cost(self):
+        r = list(range(29)); pos = list(range(29))
+        for a, b in ((1, 0), (2, 5), (28, 28), (17, 3)):
+            enc = T.apply([{"op": "affine", "a": a, "b": b, "mode": "add"}], r, pos)
+            self.assertEqual(sorted(enc), r)                                       # a bijection
+            self.assertEqual(T.apply([{"op": "affine", "a": a, "b": b}], enc, pos), r)
+        self.assertEqual(T.apply([{"op": "affine", "a": 28, "b": 28, "mode": "add"}], r, pos), T.apply([{"op": "atbash"}], r, pos))
+        from olp.bits import recipe_bits, L29
+        import math
+        self.assertAlmostEqual(recipe_bits([{"op": "affine", "a": 2, "b": 5}], 100), math.log2(len(T.OPS)) + math.log2(28) + L29 + 1)
+        with self.assertRaises(ValueError): T.apply([{"op": "affine", "a": 29, "b": 0}], r, pos)
+
 class Reports(unittest.TestCase):   # experiments the library cannot replay: checked for form, shown, never counted
     REP = {"id": "report-test", "kind": "report", "region": {"segments": [7, 15]}, "author": "someone",
            "method": "era PRNG streams as keys", "claim": "dead_end", "result": "best run at chance",

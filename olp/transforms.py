@@ -27,10 +27,77 @@ def _naturals():
     n = 0
     while True: yield n; n += 1
 
+def _phi(n):
+    r, m, d = n, n, 2
+    while d * d <= m:
+        if m % d == 0:
+            while m % d == 0: m //= d
+            r -= r // d
+        d += 1
+    return r - r // m if m > 1 else r
+
+def _is_prime(n): return n > 1 and all(n % d for d in range(2, int(n ** 0.5) + 1))
+
+def _lucas():
+    a, b = 2, 1
+    while True: yield a; a, b = b, a + b
+
+def _emirps():                                          # primes whose digit reversal is a different prime
+    for p in _primes():
+        q = int(str(p)[::-1])
+        if q != p and _is_prime(q): yield p
+
+def _nth_prime(i):                                      # 1-based: _nth_prime(1) = 2
+    while len(_PRIME_CACHE) < i: next(itertools.islice(_primes(), len(_PRIME_CACHE), None))
+    return _PRIME_CACHE[i - 1]
+
+def _pi_digits():                                       # 3, 1, 4, 1, 5, ... (Gibbons' unbounded spigot)
+    q, r, t, k, n, l = 1, 0, 1, 1, 3, 3
+    while True:
+        if 4 * q + r - t < n * t:
+            yield n
+            q, r, n = 10 * q, 10 * (r - n * t), (10 * (3 * q + r)) // t - 10 * n
+        else:
+            q, r, t, k, n, l = q * k, (2 * q + r) * l, t * l, k + 1, (q * (7 * k + 2) + r * l) // (t * l), l + 2
+
+def _cached(gen):
+    """Share one list of terms between all keys: a stream started 1,000 terms in costs no more than one at 0."""
+    cache, src = [], gen()
+    def g():
+        i = 0
+        while True:
+            if i == len(cache): cache.append(next(src))
+            yield cache[i]; i += 1
+    return g
+
+def _catalan():
+    c, n = 1, 0
+    while True: yield c; c = c * 2 * (2 * n + 1) // (n + 2); n += 1
+
+def _gaps():
+    it = _primes(); a = next(it)
+    for b in it: yield b - a; a = b
+
 STREAMS = {  # name -> generator of integers (reduced mod 29 when used)
     "primes": _primes,                                  # 2, 3, 5, 7, ...
     "totient_primes": lambda: (p - 1 for p in _primes()),   # phi(p) = p - 1 for the prime stream
     "fibonacci": _fib, "naturals": _naturals,
+    "phi": _cached(lambda: (_phi(n) for n in itertools.count(1))),                 # 1, 1, 2, 2, 4, 2, 6, ...
+    "lucas": _lucas,                                                      # 2, 1, 3, 4, 7, 11, ...
+    "squares": lambda: (n * n for n in itertools.count()),                # 0, 1, 4, 9, ...
+    "cubes": lambda: (n ** 3 for n in itertools.count()),                 # 0, 1, 8, 27, ...
+    "triangular": lambda: (n * (n + 1) // 2 for n in itertools.count()),  # 0, 1, 3, 6, ...
+    "pow2": lambda: (pow(2, n, N) for n in itertools.count()),            # 2^n (already mod 29)
+    "pow3": lambda: (pow(3, n, N) for n in itertools.count()),            # 3^n (already mod 29)
+    "prime_gaps": _cached(_gaps),                                                  # 1, 2, 2, 4, 2, 4, ...
+    "emirps": _cached(_emirps),                                                    # 13, 17, 31, 37, 71, ...
+    "phi_phi_primes": _cached(lambda: (_phi(p - 1) for p in _primes())),           # phi(phi(p)): 1, 1, 2, 2, 4, ...
+    "primes_at_phi": _cached(lambda: (_nth_prime(_phi(n)) for n in itertools.count(1))),   # p_(phi(n)), p_1 = 2
+    "p3301": _cached(lambda: (abs(3301 - p) for p in _primes())),                  # |3301 - p|: 3299, 3298, 3296, ...
+    "pi_digits": _cached(_pi_digits),                                              # 3, 1, 4, 1, 5, 9, ...
+    "catalan": _cached(_catalan),                                                  # 1, 1, 2, 5, 14, 42, ... (libergo)
+    "lazy_caterer": lambda: (n * (n + 1) // 2 + 1 for n in itertools.count()),     # 1, 2, 4, 7, 11, ... (libergo)
+    "cake": lambda: ((n ** 3 + 5 * n + 6) // 6 for n in itertools.count()),        # 1, 2, 4, 8, 15, 26, ... (libergo)
 }
 
 def _literal(rule, positions):
@@ -134,10 +201,20 @@ def op_autokey(runes, positions, step):
         out.append((x + sign * k) % N)
     return out
 
+def op_affine(runes, positions, step):
+    """x -> a*x + b mod 29 (mode add), or its inverse p = a^-1 (c - b) (mode sub, the default). 29 is prime, so
+    every a in 1..28 is invertible and the 812 (a, b) of one mode are every affine map."""
+    a, b = int(step["a"]) % N, int(step["b"]) % N
+    if a == 0: raise ValueError("affine: a must not be 0 mod 29")
+    if step.get("mode", "sub") == "add": return [(a * x + b) % N for x in runes]
+    ai = pow(a, N - 2, N)
+    return [(ai * (x - b)) % N for x in runes]
+
 OPS = {"atbash": op_atbash, "shift": op_shift, "vigenere": op_vigenere, "stream": op_stream, "reverse": op_reverse,
-       "difference": op_difference, "recurrence": op_recurrence, "progressive": op_progressive, "autokey": op_autokey}
+       "difference": op_difference, "recurrence": op_recurrence, "progressive": op_progressive, "autokey": op_autokey,
+       "affine": op_affine}
 PARAMS = {"atbash": set(), "shift": {"k", "mode"}, "vigenere": {"key", "mode", "literal"},
-          "stream": {"name", "skip", "mode", "literal"}, "reverse": set(), "difference": {"mode"}, "recurrence": {"a", "b", "s0", "s1", "mode", "literal"}, "progressive": {"key", "step", "mode", "literal"}, "autokey": {"primer", "map", "mode"}}
+          "stream": {"name", "skip", "mode", "literal"}, "reverse": set(), "difference": {"mode"}, "recurrence": {"a", "b", "s0", "s1", "mode", "literal"}, "progressive": {"key", "step", "mode", "literal"}, "autokey": {"primer", "map", "mode"}, "affine": {"a", "b", "mode"}}
 
 def apply(steps, runes, positions):
     for s in steps:
