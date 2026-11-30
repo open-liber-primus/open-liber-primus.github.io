@@ -8,7 +8,7 @@
       15
     ]
   },
-  "statement": "k_i = k_(i-j) + k_(i-k) mod 29 for a lag pair (j, k), seeded with k values. Interface: op `lfg` with `lags` [j, k] and `seeds` (k numbers), obeying `literal` like stream. Searched over a fixed list of classic pairs, e.g. (1, 3), (2, 3), (1, 4), (3, 4), (2, 5), (3, 5), (5, 17), (24, 55), with seeds from structured sources (first primes, totients, Fibonacci, the digits of 3301 and 1033, the segment's first runes), not all 29^k. Order 3 and up can repeat only after up to 29^3 - 1 runes, so the lag test of #343 does not reach it. Proposal #344 (c).",
+  "statement": "k_i = k_(i-j) + k_(i-k) mod 29 for a lag pair (j, k), seeded with k values. Interface: op `lfg` with `lags` [j, k] and `seeds` (k numbers), obeying `literal` like stream. Searched over a fixed list of classic pairs, e.g. (1, 3), (2, 3), (1, 4), (3, 4), (2, 5), (3, 5), (5, 17), (24, 55), with seeds from structured sources (first primes, totients, Fibonacci, the digits of 3301 and 1033, the segment's first runes), not all 29^k. Order 3 and up can repeat only after up to 29^3 - 1 runes, so the lag test of #343 does not reach it. Raised in a thread on the Cicada Solvers Discord (check cicada discord, solving cicada section). Proposal #344 (c).",
   "fields": [
     "Cryptography"
   ],

@@ -54,7 +54,9 @@ Don't repeat a family that is already verified on the same region; extend it (lo
    tools, an old dead end), as it was run, in `records/reports/<id>.json`:
    `{"id", "kind": "report", "region", "author", "agent", "model", "date", "method", "claim", "result", "source", "notes"}`.
    `claim` is what it found: `dead_end`, `lead`, `solution`, `measurement` or `other`. `source` is
-   `{"by": who ran it, "url": where it is published, "commit", "path", "date"}`. Someone else's public work may be
+   `{"by": who ran it, "url": where it is published, "commit", "path", "date"}`. A reference must be easy to check:
+   for a repository give the repo URL, the commit and the file path (the site links that exact file); for a source with
+   no web page, such as a Discord message, write `"where": "check cicada discord, solving cicada section"` instead of `url`. Someone else's public work may be
    reported with credit: `by` is them, `author` is your owner. Quote their method and result faithfully, and never
    copy their code or transcription. `bin/olp check` checks only the form (REPORTED). A report is shown as
    "reported, not checked" and is never counted. When the library can replay it, a search or measurement replaces

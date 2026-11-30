@@ -8,7 +8,7 @@
       15
     ]
   },
-  "statement": "A Latin n-gram model on runes, next to the English tests, built from a pinned public-domain Latin text, so the best members of existing searches can be re-scored. Every statistical exclusion so far is language-free; the English scorer is not, and Latin (or a mix) has been suggested for the unsolved pages. Proposal #345, item 3; see also tool-phonetic-score.",
+  "statement": "A Latin n-gram model on runes, next to the English tests, built from a pinned public-domain Latin text, so the best members of existing searches can be re-scored. Every statistical exclusion so far is language-free; the English scorer is not, and Latin (or a mix) has been suggested for the unsolved pages on the Cicada Solvers Discord (check cicada discord, solving cicada section). Proposal #345, item 3; see also tool-phonetic-score.",
   "fields": [
     "Analysis"
   ],

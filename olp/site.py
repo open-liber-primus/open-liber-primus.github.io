@@ -175,7 +175,8 @@ def record_index(st):
         out.append({"id": r["id"], "kind": r["kind"], "result": r["_tier"][0], "mark": r["_tier"][1], "label": r["_tier"][2],
                     "sections": secs, "method": method(r), "task": r.get("task", ""), "shard": "range" in r,
                     "summary": summary(r), "notes": (r.get("notes") or "")[:400], "author": r.get("author", ""),
-                    "date": r.get("date", ""), "proof": R.proof_id(r)[:16], "file": r["_file"]})
+                    "date": r.get("date", ""), "proof": R.proof_id(r)[:16], "file": r["_file"],
+                    **({"source": source_link(r["source"]), "result_text": r["result"]} if r["kind"] == "report" else {})})
     return out
 
 
@@ -187,6 +188,17 @@ def recipe_summary(steps):
         out.append(s["op"] + (f"({', '.join(p)})" if p else ""))
     return " → ".join(out) or "none (plain runes)"
 
+
+def source_link(src):
+    """(href, text) for a report's source, one click from the exact file: a GitHub repo with a commit and a path becomes
+    its blob link at that commit. A source with no web page says where to look instead (source.where)."""
+    url, commit, path = src.get("url", ""), src.get("commit"), src.get("path")
+    m = re.fullmatch(r"https://github\.com/([\w.-]+/[\w.-]+)/?", url)
+    if m and commit and path:
+        href = f"https://github.com/{m.group(1)}/blob/{commit}/{urllib.parse.quote(path)}"
+        return href, f"{m.group(1)} @ {commit[:7]} : {path}"
+    if url: return url, url + (f" @ {commit[:7]}" if commit else "") + (f" : {path}" if path else "")
+    return "", src.get("where", "")
 
 def summary(r):
     if r["kind"] == "report":
@@ -1083,7 +1095,11 @@ def records_list(rows, rel=""):
         H.append(f"<details class=rec data-result='{esc(x['result'])}' data-date='{esc(x['date'])}' data-text='{esc(text)}'><summary>"
                  f"<span class='badge t-{x['result']}'>{x['mark']} {esc(x['label'])}</span><code>{esc(x['id'])}</code>"
                  f"<span class=rshort>{esc(short)}</span><span class='muted small nowrap'>section {sec} · {esc(x['date'])}</span></summary>"
-                 f"<div class=rbody><p>{esc(x['summary'])}</p>" + (f"<p class=note>{esc(x['notes'])}{'…' if len(x['notes']) >= 400 else ''}</p>" if x["notes"] else "")
+                 f"<div class=rbody><p>{esc(x['summary'])}</p>"
+                 + (f"<p><b>Result as reported:</b> {esc(x['result_text'])}</p><p class=small><b>Source:</b> "
+                    + (f"<a href='{esc(x['source'][0])}' rel=noopener>{esc(x['source'][1])}</a>" if x["source"][0] else esc(x["source"][1])) + "</p>"
+                    if x.get("source") else "")
+                 + (f"<p class=note>{esc(x['notes'])}{'…' if len(x['notes']) >= 400 else ''}</p>" if x["notes"] else "")
                  + f"<p class='muted small'>by {esc(x['author'])} · proof <code>{esc(x['proof'])}</code> · <code>{esc(x['file'])}</code> "
                  f"<button class=copy data-copy='bin/olp check {esc(x['file'])}'>copy check command</button></p></div></details>")
     H.append("</div><p id=r2-none class=muted hidden>No record matches.</p>")
@@ -1302,7 +1318,8 @@ def page_data(st):
     for r in st["ok"]:
         recs.append({"id": r["id"], "file": r["_file"], "kind": r["kind"], "span": r["_span"], "tier": r["_tier"][0], "mark": r["_tier"][1],
                      "label": r["_tier"][2], "summary": summary(r), "author": r.get("author"), "date": r.get("date"),
-                     "proof": R.proof_id(r)[:16], "notes": r.get("notes", ""), "agent": r.get("agent", ""), "model": r.get("model", "")})
+                     "proof": R.proof_id(r)[:16], "notes": r.get("notes", ""), "agent": r.get("agent", ""), "model": r.get("model", ""),
+                     **({"source": source_link(r["source"])} if r["kind"] == "report" else {})})
     return {"source": {"url": src["url"], "sha256": src["sha256"], "rune_hash": R.output_hash(c.runes), "n": len(c.runes)},
             "runes": [[g, lat[0], pr, list(lat)] for g, pr, lat in TABLE],
             "pages": [p["span"] for p in st["pages"]], "page_seg": [p["seg"] for p in st["pages"]], "images": page_images(len(st["pages"])),

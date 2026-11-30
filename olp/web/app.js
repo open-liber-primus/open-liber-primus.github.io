@@ -100,7 +100,11 @@
       const it = el("div", "ritem");
       it.append(el("span", "badge t-" + r.tier, `${r.mark} ${r.label}`), el("code", null, r.id), el("div", null, r.summary));
       const meta = el("div", "muted small", `${r.author || ""} · ${r.date || ""} · proof ${r.proof} · verify: bin/olp check ${r.file}`);
-      it.append(meta); if (r.notes) it.append(el("div", "note", r.notes)); list.append(it);
+      it.append(meta); if (r.notes) it.append(el("div", "note", r.notes));
+      if (r.source) { const s = el("div", "small"); s.append("Source: ");
+        if (r.source[0]) { const a = el("a", null, r.source[1]); a.href = r.source[0]; a.rel = "noopener"; s.append(a); } else s.append(r.source[1]);
+        it.append(s); }
+      list.append(it);
     }
     // The page as published, loaded from the Uncovering Cicada wiki (not hosted here), beside the runes to compare.
     const im = (D.images || [])[i]; let body = text;
@@ -146,7 +150,11 @@
       const sc = el("td"); x.sections.slice(0, 3).forEach((k, i) => { if (i) sc.append(", "); const a = el("a", null, String(k)); a.href = `../s/${k}/`; sc.append(a); });
       if (x.sections.length > 3) sc.append("…"); tr.append(sc);
       const id = el("td"); id.append(el("code", null, x.id)); tr.append(id);
-      const w = el("td", null, x.summary); if (x.task) w.append(el("div", "muted small", "task " + x.task)); if (x.notes) { const d = el("details", "note"); d.append(el("summary", null, "notes"), x.notes); w.append(d); } tr.append(w);
+      const w = el("td", null, x.summary); if (x.task) w.append(el("div", "muted small", "task " + x.task)); if (x.notes) { const d = el("details", "note"); d.append(el("summary", null, "notes"), x.notes); w.append(d); }
+      if (x.source) { const s = el("div", "small"); s.append("Result as reported: " + x.result_text + " Source: ");
+        if (x.source[0]) { const a = el("a", null, x.source[1]); a.href = x.source[0]; a.rel = "noopener"; s.append(a); } else s.append(x.source[1]);
+        w.append(s); }
+      tr.append(w);
       tr.append(cell("td", "nowrap", x.author));
       const v = el("td"); const btn = el("button", "copy", "copy"); btn.dataset.copy = "bin/olp check " + x.file; v.append(btn); tr.append(v);
       return tr;

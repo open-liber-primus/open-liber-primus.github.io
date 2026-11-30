@@ -284,6 +284,13 @@ class Reports(unittest.TestCase):   # experiments the library cannot replay: che
 
     def test_form_is_checked_and_nothing_is_counted(self):
         self.assertEqual(R.check(self.REP)["status"], "reported")
+        discord = {**self.REP, "source": {"by": "a solver", "where": "check cicada discord, solving cicada section"}}
+        self.assertEqual(R.check(discord)["status"], "reported")                  # no web page: say where to look
+        self.assertNotEqual(R.check({**self.REP, "source": {"by": "x"}})["status"], "reported")
+        from olp import site
+        self.assertEqual(site.source_link({"by": "x", "url": "https://github.com/a/b", "commit": "627fa7c", "path": "docs/F 1.md"}),
+                         ("https://github.com/a/b/blob/627fa7c/docs/F%201.md", "a/b @ 627fa7c : docs/F 1.md"))
+        self.assertEqual(site.source_link(discord["source"]), ("", "check cicada discord, solving cicada section"))
         for bad in ({"claim": "solved"}, {"method": " "}, {"result": "x" * (R.MAX_TEXT + 1)},
                     {"source": {"url": "https://github.com/example/repo"}}, {"source": {"by": "x", "url": "ftp://x"}},
                     {"source": {"by": "x", "url": "https://x", "commit": "XYZ"}}, {"source": {"by": "x", "url": "https://x", "pr": 1}},

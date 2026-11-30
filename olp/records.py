@@ -22,7 +22,9 @@ kind "measurement": statistic, params, value, optional null {"shuffles": K, "tai
                     optional "model": "shuffle" (default) | "uniform"}: p = share of K seeded shuffles of the region
                     (or, with "uniform", of K seeded random-rune sequences of the same length) at least as extreme,
                     add-one smoothed. Shuffles keep the frequencies, so frequency statistics need "uniform".
-kind "report":      method, claim, result, source {"by", "url", optional "commit", "path", "date"}: an experiment someone
+kind "report":      method, claim, result, source {"by", "url" (with "commit" and "path" for a repository, so the site
+                    links the exact file) or, for a source with no web page, "where" ("check cicada discord, solving cicada
+                    section"); optional "date"}: an experiment someone
                     ran (here or elsewhere) that the library cannot replay, as they report it. claim is what they found:
                     "dead_end" | "lead" | "solution" | "measurement" | "other". Only its form is checked (status
                     REPORTED): it is shown, credited and searchable, but it never counts as coverage, never closes a
@@ -192,10 +194,13 @@ def check_report(rec):
     if rec["claim"] not in CLAIMS: return _fail(f"claim must be one of {list(CLAIMS)}")
     src = rec["source"]
     if not isinstance(src, dict): return _fail("source must be an object")
-    extra = set(src) - {"by", "url", "commit", "path", "date"}
+    extra = set(src) - {"by", "url", "commit", "path", "date", "where"}
     if extra: return _fail(f"unknown source fields {sorted(extra)}")
     if not isinstance(src.get("by"), str) or not src["by"].strip(): return _fail("source.by must name who ran the experiment")
-    if not isinstance(src.get("url"), str) or not src["url"].startswith("https://"): return _fail("source.url must be an https:// link")
+    if "url" in src or "where" not in src:
+        if not isinstance(src.get("url"), str) or not src["url"].startswith("https://"): return _fail("source.url must be an https:// link")
+    if "where" in src and (not isinstance(src["where"], str) or not src["where"].strip() or len(src["where"]) > 200):
+        return _fail("source.where must be short text saying where to look, e.g. \"check cicada discord, solving cicada section\"")
     if "commit" in src and not (isinstance(src["commit"], str) and 7 <= len(src["commit"]) <= 40
                                 and all(ch in "0123456789abcdef" for ch in src["commit"])):
         return _fail("source.commit must be a git commit id (7-40 lowercase hex digits)")
