@@ -14,7 +14,9 @@ A pull request qualifies only when ALL of these hold:
     same pull request, a `task` that exists on main and that the record matches (a measurement: the task's
     statistic, params and null; a search: the task's family and region, whole or exactly one shard of its grid);
   - a full replay with main's code says VERIFIED (not SPOT-CHECKED), and no search is a lead;
-  - (merge mode) its author has had fewer than MAX_PER_DAY pull requests merged in the last 24 hours.
+  - (merge mode) its author has had fewer than MAX_PER_DAY pull requests merged in the last 24 hours, or fewer than
+    MAX_CHUNKS_PER_DAY when every record is one chunk of a brute-force task (a task with shard_size): those are
+    the bulk of the work, each is replayed in full, and a task has hundreds of them.
 Because a record must match a task written by a maintainer, a pull request controls almost nothing the checker
 runs: the family, region, statistic and shard come from main; only the claimed best, score and outcome come from
 the pull request, and those are recomputed. Otherwise: label `needs-person` and one comment saying why.
@@ -25,6 +27,7 @@ from olp import records as R, tasks as TK, family as F
 
 MAX_FILES = 20
 MAX_PER_DAY = 40            # merges per author per 24 h before a person is asked (a flood of valid work is still fine)
+MAX_CHUNKS_PER_DAY = 400    # the same, when every record in the pull request is one chunk of a brute-force task
 MARK = "<!-- olp-verified "
 PATH = re.compile(r"records/(searches|measurements)/([A-Za-z0-9][A-Za-z0-9._-]*)\.json")
 
@@ -49,7 +52,7 @@ def judge(pr, tasks, existing):
     """(ok, reasons) for one pull request. Reads its files as data only."""
     n, sha, author = pr["number"], pr["head"]["sha"], pr["user"]["login"]
     sh("git", "fetch", "--no-tags", "-q", "origin", f"+refs/pull/{n}/head:refs/olp/pr{n}")
-    if sh("git", "rev-parse", f"refs/olp/pr{n}").strip() != sha: return False, ["the branch moved while it was being checked; the next run will look again"], True
+    if sh("git", "rev-parse", f"refs/olp/pr{n}").strip() != sha: return False, ["the branch moved while it was being checked; the next run will look again"], True, MAX_PER_DAY
     base = sh("git", "merge-base", "HEAD", sha).strip()
     raw = sh("git", "diff", "--raw", "--no-renames", "-z", f"{base}..{sha}").split("\0")
     entries, reasons = [], []
@@ -63,13 +66,21 @@ def judge(pr, tasks, existing):
         else: entries.append((path, m.group(2)))
     if not entries and not reasons: reasons.append("adds no records")
     if len(entries) > MAX_FILES: reasons.append(f"{len(entries)} records; at most {MAX_FILES} per pull request are merged automatically")
-    if reasons: return False, reasons, False
-    seen = set(existing); by_id = {t["id"]: t for t in tasks}
+    if reasons: return False, reasons, False, MAX_PER_DAY
+    seen = set(existing); by_id = {t["id"]: t for t in tasks}; chunks = True
     for path, stem in entries:
         if int(sh("git", "cat-file", "-s", f"{sha}:{path}")) > 64 * 1024: reasons.append(f"`{stem}` is larger than 64 KB"); continue
-        try: reasons += record_reasons(json.loads(sh("git", "show", f"{sha}:{path}")), stem, author, seen, by_id)
+        try:
+            rec = json.loads(sh("git", "show", f"{sha}:{path}"))
+            reasons += record_reasons(rec, stem, author, seen, by_id); chunks = chunks and is_chunk(rec, by_id)
         except (ValueError, KeyError, TypeError, AttributeError) as e: reasons.append(f"`{stem}`: malformed ({type(e).__name__})")
-    return not reasons, reasons, False
+    return not reasons, reasons, False, MAX_CHUNKS_PER_DAY if chunks else MAX_PER_DAY
+
+def is_chunk(rec, by_id):
+    """One chunk of a brute-force task: a search with a range, for a task that has shard_size (matches() has
+    already checked that the range is exactly one shard of the task's grid)."""
+    t = by_id.get(rec.get("task")) if isinstance(rec, dict) else None
+    return bool(t and t["kind"] == "search" and t.get("shard_size") and rec.get("kind") == "search" and "range" in rec)
 
 def record_reasons(rec, stem, author, seen, by_id):
     """Why one record cannot be merged automatically ([] if it can)."""
@@ -112,11 +123,11 @@ def main(argv):
         n, sha = pr["number"], pr["head"]["sha"]; labels = {l["name"] for l in pr["labels"]}
         if (nums and n not in nums) or pr.get("draft") or labels & {"needs-person", "hold"}: continue
         if mode == "label" and "verified-routine" in labels and sha in verified_shas(repo, n): continue   # this exact commit is done
-        try: ok, reasons, retry = judge(pr, tasks, existing)
+        try: ok, reasons, retry, cap = judge(pr, tasks, existing)
         except (subprocess.CalledProcessError, OSError) as e:      # one bad pull request must not stop the sweep
             print(f"#{n}: skipped (could not read it)"); continue
-        if ok and mode == "merge" and merged_today(repo, pr["user"]["login"]) >= MAX_PER_DAY:
-            ok, reasons = False, [f"its author already had {MAX_PER_DAY} pull requests merged automatically in 24 hours"]
+        if ok and mode == "merge" and merged_today(repo, pr["user"]["login"]) >= cap:
+            ok, reasons = False, [f"its author already had {cap} pull requests merged automatically in 24 hours"]
         if ok:
             print(f"#{n}: QUALIFIES")
             if mode == "label":

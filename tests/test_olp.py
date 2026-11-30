@@ -315,6 +315,10 @@ class AutoMerge(unittest.TestCase):
         t = next(t for t in TK.load() if t["id"] == "bruteforce-seg09-vigenere4")
         rec = {"kind": "search", "region": t["region"], "family": t["family"], "range": [56000, 84000]}
         self.assertTrue(am.matches(t, rec))                                        # one shard of the grid
+        by_id = {x["id"]: x for x in TK.load()}
+        self.assertTrue(am.is_chunk({**rec, "task": t["id"]}, by_id))              # a chunk: the higher daily cap
+        self.assertFalse(am.is_chunk({k: v for k, v in rec.items() if k != "range"} | {"task": t["id"]}, by_id))
+        self.assertFalse(am.is_chunk({"kind": "measurement", "task": "measure-seg09-lags"}, by_id))
         self.assertFalse(am.matches(t, {**rec, "range": [56000, 84001]}))          # off the grid
         self.assertFalse(am.matches(t, {**rec, "region": {"segment": 8}}))         # another section
         fam = copy.deepcopy(t["family"]); fam["vars"]["key"]["tuples"]["length"] = 3
