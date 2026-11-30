@@ -1,0 +1,24 @@
+{
+  "id": "measure-unsolved-entropy",
+  "title": "Shannon entropy of the rune frequencies, segments 7-15",
+  "kind": "measure",
+  "region": {
+    "segments": [
+      7,
+      15
+    ]
+  },
+  "statistic": "entropy",
+  "params": {},
+  "null": {
+    "shuffles": 999,
+    "tail": "low",
+    "model": "uniform"
+  },
+  "statement": "Entropy of the unsolved body's rune frequencies in bits, against random runes of the same length (log2 29 = 4.858 is the maximum). Reported as 4.8565 bits by micheloosterhof/aldegonde@8b8d8fb:hypotheses/cryptodiagnostics-page0-58.md. Statistic ported from mavicmed/lphelper.",
+  "fields": [
+    "Analysis"
+  ],
+  "depends_on": [],
+  "proposed_by": "Dauriel"
+}

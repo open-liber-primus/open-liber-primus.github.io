@@ -1,0 +1,17 @@
+{
+  "id": "tool-isomorph-cribs",
+  "title": "Isomorph crib matching",
+  "kind": "tool",
+  "region": {
+    "segments": [
+      7,
+      15
+    ]
+  },
+  "statement": "For each word, its letter pattern (first-occurrence numbering, e.g. 1,2,3,1) and, under a periodic or stream key, the pattern of key differences a crib would need; match dictionary words by rune length, gematria sum and pattern across the unsolved pages. cmbsolver/libergo has the pattern features (pkg/liberdatabase/dictionaryword.go, cmd/runedonkey) and localavaster/liber_primus_finds crib shift tables for common crib words on the unsolved pages. Complements tool-crib-key.",
+  "fields": [
+    "Cryptography"
+  ],
+  "depends_on": [],
+  "proposed_by": "Dauriel"
+}

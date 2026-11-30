@@ -1,0 +1,17 @@
+{
+  "id": "tool-running-key-corpus",
+  "title": "Running keys from public-domain books in runes",
+  "kind": "tool",
+  "region": {
+    "segments": [
+      7,
+      15
+    ]
+  },
+  "statement": "A key source for vigenere: a public-domain book, fetched at replay time from a pinned URL and checked by sha256 (like the transcription; never stored here), turned into runes by our own documented rule set, used as a running key at every offset, forwards or reversed. Prior work: ergoadams/csrkd (decoder.py) swept a running key from a rune-transliterated book at every offset; mortlach/project-runeberg holds about 25,900 Project Gutenberg books already in runes (one line per book, J written as U+16C2, which must become U+16C4), and cicadasolvers/txt holds the Latin sources with their PG headers, which say whether a book is public domain. Tools transliterate Latin to runes in slightly different ways; record the rule set used. Start with a short list of books the solved pages point at, public domain only.",
+  "fields": [
+    "Cryptography"
+  ],
+  "depends_on": [],
+  "proposed_by": "Dauriel"
+}

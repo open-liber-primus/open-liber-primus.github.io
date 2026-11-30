@@ -1,0 +1,17 @@
+{
+  "id": "tool-quadgram-score",
+  "title": "A rune quadgram score",
+  "kind": "tool",
+  "region": {
+    "segments": [
+      7,
+      15
+    ]
+  },
+  "statement": "A statistic `quadgram`: the sum of log10 P(q) over the overlapping rune 4-grams of the region, with a floor for unseen ones, from a table built from our pinned English reference texts (corpus/REFERENCE.json) so it can be rebuilt by anyone. ekardnam/LPDecrypter (MIT, data/4GramProbabilityData.csv, about 500,000 rune 4-grams) has such a table without the code that made it; several other projects score with quadgrams. Useful as a second scorer next to our English tests, and for measure tasks per segment.",
+  "fields": [
+    "Analysis"
+  ],
+  "depends_on": [],
+  "proposed_by": "Dauriel"
+}

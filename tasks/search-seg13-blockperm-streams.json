@@ -1,0 +1,217 @@
+{
+  "id": "search-seg13-blockperm-streams",
+  "title": "Block-permuted alphabets under the four streams, segment 13",
+  "kind": "search",
+  "region": {
+    "segment": 13
+  },
+  "family": {
+    "steps": [
+      {
+        "op": "substitution",
+        "alphabet": {
+          "var": "perm"
+        }
+      },
+      {
+        "op": "stream",
+        "name": {
+          "var": "s"
+        },
+        "skip": {
+          "var": "skip"
+        },
+        "mode": {
+          "var": "m"
+        }
+      }
+    ],
+    "vars": {
+      "perm": {
+        "values": [
+          [
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            14,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          [
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            28
+          ],
+          [
+            14,
+            13,
+            12,
+            11,
+            10,
+            9,
+            8,
+            7,
+            6,
+            5,
+            4,
+            3,
+            2,
+            1,
+            0,
+            28,
+            27,
+            26,
+            25,
+            24,
+            23,
+            22,
+            21,
+            20,
+            19,
+            18,
+            17,
+            16,
+            15
+          ],
+          [
+            13,
+            12,
+            11,
+            10,
+            9,
+            8,
+            7,
+            6,
+            5,
+            4,
+            3,
+            2,
+            1,
+            0,
+            28,
+            27,
+            26,
+            25,
+            24,
+            23,
+            22,
+            21,
+            20,
+            19,
+            18,
+            17,
+            16,
+            15,
+            14
+          ],
+          [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            28
+          ]
+        ]
+      },
+      "s": {
+        "values": [
+          "primes",
+          "totient_primes",
+          "fibonacci",
+          "naturals"
+        ]
+      },
+      "skip": {
+        "range": [
+          0,
+          199
+        ]
+      },
+      "m": {
+        "values": [
+          "sub",
+          "add"
+        ]
+      }
+    }
+  },
+  "statement": "Undo one of five Hebrew-style block permutations of the rune table (albam, albam-one, achbi, achbi-one, akhas, as defined in cmbsolver/cmbsolverwp@ad63a62:cmbsolver-runecalc/js/script.js), then a stream key, skips 0-199, subtract or add: 8,000 keys. A permutation alone leaves the IoC flat, so it only matters under a key, as an alphabet the key is added in. The per-cipher tables there are our source; the op is our own code.",
+  "fields": [
+    "Cryptography"
+  ],
+  "depends_on": [],
+  "proposed_by": "Dauriel"
+}

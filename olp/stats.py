@@ -117,5 +117,12 @@ def adjacent_mi(r, pos, c, p):
     mi = sum(v * math.log2(v * n / (A[k // N] * B[k % N])) for k, v in enumerate(J) if v) / n
     return round(mi, 6)
 
+def entropy(r, pos, c, p):
+    """Shannon entropy of the rune frequencies in bits (uniform: log2 29 = 4.858; English runes about 4.2). Ported from
+    mavicmed/lphelper's statistics."""
+    n = len(r); f = [0] * N
+    for x in r: f[x] += 1
+    return round(-sum(k / n * math.log2(k / n) for k in f if k), 6) if n else 0.0
+
 STATS = {f.__name__: f for f in (ioc, doublets, lag_coincidences, frequencies, word_lengths, prime_sum, unigram_distance,
-                                 periodic_ioc, repeated_ngrams, repeat_spacings, depth_ioc, adjacent_mi)}
+                                 periodic_ioc, repeated_ngrams, repeat_spacings, depth_ioc, adjacent_mi, entropy)}

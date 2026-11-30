@@ -1,0 +1,17 @@
+{
+  "id": "tool-select-by-sequence",
+  "title": "Keep or drop the runes at a sequence's positions",
+  "kind": "tool",
+  "region": {
+    "segments": [
+      7,
+      15
+    ]
+  },
+  "statement": "An op that keeps (or drops) the runes at the indices given by a stream (primes, Fibonacci, ...), from 0 or 1, as in cmbsolver/libergo (Apache-2.0, cmd/winchafftext/main.go). It shortens the text, so the scoring of a shortened output and the meaning of positions after it must be settled first (word marks no longer line up).",
+  "fields": [
+    "Cryptography"
+  ],
+  "depends_on": [],
+  "proposed_by": "Dauriel"
+}

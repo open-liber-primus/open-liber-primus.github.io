@@ -15,7 +15,8 @@ COST = {   # the charge of each op in words, shown on the site; keep it next to 
     "recurrence": "+ 4 log2 29 for a, b and the two seeds + 1 for the mode",
     "progressive": "+ log2 29 per key rune + the key length + log2 29 for the step + 1 for the mode",
     "autokey": "+ log2 29 per primer rune + the primer length + 1 for the map + 1 for the mode",
-    "affine": "+ log2 28 for a + log2 29 for b + 1 for the mode"}
+    "affine": "+ log2 28 for a + log2 29 for b + 1 for the mode",
+    "substitution": "+ log2(29!) for the alphabet + 1 for the mode"}
 
 def recipe_bits(steps, region_len):
     b = 0.0
@@ -30,6 +31,7 @@ def recipe_bits(steps, region_len):
         elif op == "progressive": b += _int(len(s["key"])) + len(s["key"]) * L29 + L29 + 1   # key, step, mode
         elif op == "autokey": b += _int(len(s["primer"])) + len(s["primer"]) * L29 + 2   # primer, map, mode
         elif op == "affine": b += math.log2(N - 1) + L29 + 1                    # a, b, mode
+        elif op == "substitution": b += math.lgamma(N + 1) / math.log(2) + 1    # any of 29! alphabets, mode
         elif op not in ("atbash", "reverse"): raise ValueError(f"no bit cost for op {op!r}: add its charge here and in COST")
         lit = s.get("literal") or {}
         if lit.get("positions") is not None: b += _int(len(lit["positions"])) + len(lit["positions"]) * math.log2(max(region_len, 2))

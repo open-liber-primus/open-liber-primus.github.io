@@ -1,0 +1,17 @@
+{
+  "id": "tool-trithemius-marks",
+  "title": "A Trithemius shift that counts word marks",
+  "kind": "tool",
+  "region": {
+    "segments": [
+      7,
+      15
+    ]
+  },
+  "statement": "p_i = c_i - (j mod m) where j counts every character including word separators, as in cmbsolver/libergo (pkg/utility/cipher/trithemius.go, DecryptTrithemiusCipher). Our naturals stream counts runes only; this needs the transcription's mark positions. Also the rule from the CICADA2K16 RuneSolver.py kept in cijhho123/cicada3301 (dualcipher): the shift grows by a after each rune and by b at each word mark.",
+  "fields": [
+    "Cryptography"
+  ],
+  "depends_on": [],
+  "proposed_by": "Dauriel"
+}

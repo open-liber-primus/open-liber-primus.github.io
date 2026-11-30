@@ -1,6 +1,6 @@
 """Self-test of the verifier. Run: python3 -I tests/test_olp.py
 Known solutions must verify and match the pinned known plaintext; every way of cheating must be rejected."""
-import copy, json, os, re, sys, unittest
+import math, copy, json, os, re, sys, unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, ROOT)
 import random
 from olp import corpus, records as R, transforms as T, family as F, tasks as TK, score as S, words as W, power as P, stats as ST
@@ -257,6 +257,20 @@ class MoreStreamsAndAffine(unittest.TestCase):   # tool-more-streams, tool-affin
         import math
         self.assertAlmostEqual(recipe_bits([{"op": "affine", "a": 2, "b": 5}], 100), math.log2(len(T.OPS)) + math.log2(28) + L29 + 1)
         with self.assertRaises(ValueError): T.apply([{"op": "affine", "a": 29, "b": 0}], r, pos)
+
+class SubstitutionAndEntropy(unittest.TestCase):   # ported from cicada-solvers tools
+    def test_substitution(self):
+        r = list(range(29)); pos = r
+        albam = [15 + x if x <= 13 else (14 if x == 14 else x - 15) for x in range(29)]
+        enc = T.apply([{"op": "substitution", "alphabet": albam, "mode": "add"}], r, pos)
+        self.assertEqual(enc, albam)
+        self.assertEqual(T.apply([{"op": "substitution", "alphabet": albam}], enc, pos), r)
+        self.assertEqual(T.apply([{"op": "substitution", "alphabet": [28 - x for x in range(29)]}], r, pos), T.apply([{"op": "atbash"}], r, pos))
+        with self.assertRaises(ValueError): T.apply([{"op": "substitution", "alphabet": [0] * 29}], r, pos)
+
+    def test_entropy(self):
+        self.assertAlmostEqual(ST.entropy(list(range(29)) * 3, None, None, {}), math.log2(29), places=5)
+        self.assertEqual(ST.entropy([4] * 10, None, None, {}), 0.0)
 
 class Reports(unittest.TestCase):   # experiments the library cannot replay: checked for form, shown, never counted
     REP = {"id": "report-test", "kind": "report", "region": {"segments": [7, 15]}, "author": "someone",

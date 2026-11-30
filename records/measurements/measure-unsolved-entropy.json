@@ -1,0 +1,25 @@
+{
+ "id": "measure-unsolved-entropy",
+ "kind": "measurement",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statistic": "entropy",
+ "params": {},
+ "value": 4.856504,
+ "null": {
+  "shuffles": 999,
+  "tail": "low",
+  "p_value": 0.524,
+  "model": "uniform"
+ },
+ "task": "measure-unsolved-entropy",
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-11-30",
+ "notes": "4.856504 bits against log2 29 = 4.858 for perfectly even counts and about 4.24 for the solved English pages (segment 1 decrypted). micheloosterhof/aldegonde@8b8d8fb:hypotheses/cryptodiagnostics-page0-58.md reports H = 4.8565 bits on the same 12,956 runes; this agrees. Against random runes of the same length, low tail, p = 0.524: the frequencies are as even as random text. Statistic ported from mavicmed/lphelper."
+}

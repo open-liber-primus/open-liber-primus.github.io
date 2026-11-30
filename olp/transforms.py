@@ -210,11 +210,22 @@ def op_affine(runes, positions, step):
     ai = pow(a, N - 2, N)
     return [(ai * (x - b)) % N for x in runes]
 
+def op_substitution(runes, positions, step):
+    """A general monoalphabetic map: mode add sends x to alphabet[x], mode sub (the default) inverts it. alphabet is a
+    permutation of 0..28: a keyed alphabet, or a block permutation such as albam, achbi or akhas (ported from
+    cmbsolver/cmbsolverwp and ekardnam/LPDecrypter, our own code)."""
+    al = [int(v) for v in step["alphabet"]]
+    if sorted(al) != list(range(N)): raise ValueError("substitution: alphabet must be a permutation of 0..28")
+    if step.get("mode", "sub") == "add": return [al[x] for x in runes]
+    inv = [0] * N
+    for i, v in enumerate(al): inv[v] = i
+    return [inv[x] for x in runes]
+
 OPS = {"atbash": op_atbash, "shift": op_shift, "vigenere": op_vigenere, "stream": op_stream, "reverse": op_reverse,
        "difference": op_difference, "recurrence": op_recurrence, "progressive": op_progressive, "autokey": op_autokey,
-       "affine": op_affine}
+       "affine": op_affine, "substitution": op_substitution}
 PARAMS = {"atbash": set(), "shift": {"k", "mode"}, "vigenere": {"key", "mode", "literal"},
-          "stream": {"name", "skip", "mode", "literal"}, "reverse": set(), "difference": {"mode"}, "recurrence": {"a", "b", "s0", "s1", "mode", "literal"}, "progressive": {"key", "step", "mode", "literal"}, "autokey": {"primer", "map", "mode"}, "affine": {"a", "b", "mode"}}
+          "stream": {"name", "skip", "mode", "literal"}, "reverse": set(), "difference": {"mode"}, "recurrence": {"a", "b", "s0", "s1", "mode", "literal"}, "progressive": {"key", "step", "mode", "literal"}, "autokey": {"primer", "map", "mode"}, "affine": {"a", "b", "mode"}, "substitution": {"alphabet", "mode"}}
 
 def apply(steps, runes, positions):
     for s in steps:
