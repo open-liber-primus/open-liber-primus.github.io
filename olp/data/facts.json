@@ -69,7 +69,7 @@
     "unsolved-repeated-4grams",
     "unsolved-repeated-5grams"
    ],
-   "plain": "With a short repeating key, common words that happen to line up with the key come out as identical runs of runes. Here runs of 4 and 5 runes repeat about as often as in random runes. (Unencrypted English repeats them thousands of times.)",
+   "plain": "With a short repeating key, common words that happen to line up with the key come out as identical runs of runes. Here runs of 4 and 5 runes repeat about as often as in random runes.",
    "implies": "Common words are not encrypted the same way twice more often than chance: the key does not repeat over short distances."
   },
   {

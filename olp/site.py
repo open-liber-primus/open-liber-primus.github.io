@@ -490,6 +490,8 @@ def submissions_section():
 
 
 _REF = {}
+REPEAT_SENSITIVE = {"repeated_ngrams", "repeat_spacings", "depth_ioc"}   # counts that a repeated English sample would inflate
+
 def stat_reference(name, params, n):
     """What a scalar statistic gives on a region of n runes (a) for random runes: mean and central 95% of 200 seeded
     samples, and (b) for English: the mean over windows of the solved plaintext (olp/power.py control text)."""
@@ -499,8 +501,11 @@ def stat_reference(name, params, n):
         f = STS.STATS[name]; rng = _r.Random(f"olp-ref-{name}-{n}")
         xs = sorted(f([rng.randrange(N) for _ in range(n)], list(range(n)), st_corpus(), params) for _ in range(120))
         t = P.control_text(); L = len(t)
-        eng = [f([t[(o + i) % L] for i in range(n)], list(range(n)), st_corpus(), params) for o in range(0, L, max(1, L // 16))][:16]
-        _REF[key] = {"random": (sum(xs) / len(xs), xs[3], xs[116]), "english": sum(eng) / len(eng)}
+        if n > L and name in REPEAT_SENSITIVE: eng = None   # a longer window repeats the sample, which these statistics would count
+        else:
+            eng = [f([t[(o + i) % L] for i in range(n)], list(range(n)), st_corpus(), params) for o in range(0, L, max(1, L // 16))][:16]
+            eng = sum(eng) / len(eng)
+        _REF[key] = {"random": (sum(xs) / len(xs), xs[3], xs[116]), "english": eng}
     return _REF[key]
 
 
@@ -568,7 +573,7 @@ def section_stats(st, s):
             ref = stat_reference(name, r["params"], n) if n >= 50 else None
             p = (r.get("null") or {}).get("p_value")
             H.append(f"<tr><td>{esc(stat_label(name, r['params']))}</td><td class=num><b>{r['value']:,}</b></td>"
-                     + (f"<td class=num>{ref['random'][1]:.3g} – {ref['random'][2]:.3g}</td><td class=num>{ref['english']:.3g}</td>" if ref else "<td></td><td></td>")
+                     + (f"<td class=num>{ref['random'][1]:.3g} – {ref['random'][2]:.3g}</td><td class=num>{'' if ref['english'] is None else format(ref['english'], '.3g')}</td>" if ref else "<td></td><td></td>")
                      + f"<td class=num>{p if p is not None else ''}</td></tr>")
         H.append("</table>")
     for (name, _), r in sorted(have.items()):
@@ -589,7 +594,13 @@ TRUST = ("You don't have to take our word for any number: each one can be re-run
          "git, Python and a copy of the repository). What you still rely on is listed under <a href='{rel}how/'>How we check</a>.")
 GLOSSARY = [
     ("Record", "A small file that says exactly what was computed and what came out: a measurement, a key search, a test of a kind of "
-     "cipher, a decryption, or an idea. The checking program re-runs it; nothing is shown unless it passes."),
+     "cipher, a decryption, or an idea. The checking program re-runs it; only records that pass count as evidence. Reports (accounts of "
+     "work that cannot be re-run yet) are records too, but shown apart and labelled “reported, not checked”."),
+    ("Runes and letters", "The 29 runes and the letters they stand for, in order: "
+     + ", ".join(f"{g} {lat[0].upper()}" for g, _, lat in TABLE)
+     + ". Some runes stand for two letters (TH, EO, NG, OE, AE, IA/IO, EA), so English words are often shorter in runes."),
+    ("Shuffle", "The same runes as the text, put in a random new order. Comparing with shuffles shows whether the ORDER of the runes "
+     "matters, with their counts kept. A result outside all of N shuffles is rarer than 1 in N; it does not say how much rarer."),
     ("The checker", "The checking program, bin/olp check. It re-runs a record from the transcription and must get the same result "
      "(numbers agree to six decimal places)."),
     ("Re-run (replay)", "Run a record again yourself: install git and Python 3, clone the repository, run bin/olp fetch once, then "
@@ -599,7 +610,7 @@ GLOSSARY = [
     ("Section", "A part of the book that Cicada marked off as a unit; each solved section used one cipher throughout. The book has 18 "
      "(numbered 0–17 here); 7–15 are unsolved. The files call sections “segments”."),
     ("Page", "One page of the transcription, numbered 0–71 here. The community numbers the second part of the book separately: its "
-     "pages 0–55 are pages 15–69 here (its page 50 has no runes and is skipped)."),
+     "pages 0–49 are pages 15–64 here, and its pages 51–57 are pages 65–71 (its page 50 has no runes)."),
     ("Rune numbers and primes", "Each of the 29 runes has a position (0–28) and a prime number (ᚠ = 2, ᚢ = 3, … ᛠ = 109). Ciphers "
      "work on the positions: adding a key number and wrapping around at 29."),
     ("F rule", "On the solved pages some ᚠ (F) runes were left unencrypted and did not use up the key. A kind of cipher “with the F rule” "
@@ -658,8 +669,12 @@ def _value_line(r):
         label = PLAIN_STAT.get(nm, stat_label(nm, ps)).format(**{k: x for k, x in ps.items() if not isinstance(x, list)})
         ref = stat_reference(nm, ps, n); p = (r.get("null") or {}).get("p_value")
         fm = lambda x: f"{x:,.0f}" if abs(x) >= 1000 else f"{x:.4g}"
-        return (f"<b>{esc(label)}: {v}</b> · random runes give {fm(ref['random'][1])} to {fm(ref['random'][2])} · English text gives about {fm(ref['english'])}"
-                + (f" · random runes come out at least this far {p * 100:.1f}% of the time" if p is not None else ""))
+        nl = r.get("null") or {}; K = int(nl.get("shuffles", 0) or 0)
+        how = "shuffles of this text (same runes, new order)" if nl.get("model", "shuffle") == "shuffle" else "random rune sequences of the same length"
+        chance = ("" if p is None else f" · in {K:,} {how}, " + (f"none came out this far (so rarer than 1 in {K:,})" if abs(p - 1 / (K + 1)) < 1e-9
+                  else f"{p * 100:.1f}% came out at least this far"))
+        eng = ("" if ref["english"] is None else f" · English text gives about {fm(ref['english'])}")
+        return f"<b>{esc(label)}: {v}</b> · random runes give {fm(ref['random'][1])} to {fm(ref['random'][2])}{eng}{chance}"
     if nm == "frequencies":
         return f"<b>count of each of the 29 runes: {min(v)} to {max(v)}</b> · even would be {n / N:.0f} each"
     if nm == "lag_coincidences":
@@ -672,8 +687,9 @@ def _value_line(r):
         return (f"<b>IoC of the columns for key lengths 1 to {ks[-1]}: {min(v.values()):.3f} to {v[hi]:.3f}</b> (largest at {hi}) · "
                 "random runes give about 1.0 · English under the right key length gives about 1.8")
     if nm == "adjacent_mi_profile":
+        rr = stat_reference("adjacent_mi", {"lag": 1}, n)["random"]
         return (f"<b>mutual information at distances 1 to {max(int(k) for k in v)}: {min(v.values()):.3f} to {max(v.values()):.3f} bits</b> "
-                f"· random runes of this length give about {stat_reference('adjacent_mi', {'lag': 1}, n)['random'][0]:.3f}")
+                f"· random runes of this length give {rr[1]:.3f} to {rr[2]:.3f} (short texts score higher by chance)")
     if nm == "word_lengths":
         tot = sum(v.values()); two = v.get("2", 0)
         return f"<b>{tot:,} words; {two} of them ({100 * two / tot:.1f}%) have two runes</b> · longest: {max(int(k) for k in v)} runes"
@@ -836,7 +852,7 @@ def stats_page(st):
             rows.append({"section": sg["k"], "n": n, "value": f(r["value"]) if r else None, "raw": r["value"] if r else None,
                          "p_value": (r.get("null") or {}).get("p_value") if r else None, "record": r["id"] if r else None,
                          "random95": [round(f(ref["random"][1]), 6), round(f(ref["random"][2]), 6)] if ref else None,
-                         "english": round(f(ref["english"]), 6) if ref else None})
+                         "english": round(f(ref["english"]), 6) if ref and ref["english"] is not None else None})
         ylabel = norm[0] if norm else stat_label(nm, ps) + (" (bits)" if nm == "unigram_distance" else "")
         data.append({"statistic": nm, "params": ps, "plotted": ylabel, "sections": rows})
         doc = " ".join((STS.STATS[nm].__doc__ or "").split())
@@ -1886,10 +1902,12 @@ def build(d):
          f"<header class=hero><div class=wrap><p class=eyebrow>Liber Primus · an open, verifiable record · not affiliated with Cicada 3301 · " + GH + "</p><h1>open-liber-primus</h1><p class=updated>last commit " + last_commit() + "</p>"
          "<ul class=points><li>What is known about the unsolved pages of the Liber Primus, which kinds of cipher are already ruled out, "
          "and ideas that people and AI agents propose, each with the one test that decides it.</li>"
-         "<li>Everything is backed by a <b>record</b>: a small file that says exactly what was computed and what came out. A checking "
-         "program re-runs every record before the site shows it, and anyone can re-run it on their own computer.</li>"
-         "<li><b>In short so far:</b> the unsolved pages look like random runes, except that a rune is almost never followed by itself. "
-         "That alone rules out the kinds of cipher used on the solved pages.</li></ul>"
+         "<li>Every result counted as evidence is a <b>record</b>: a small file that says exactly what was computed and what came out. A "
+         "checking program re-runs it before the site shows it, and anyone can re-run it on their own computer. Accounts of work that "
+         "cannot be re-run yet (reports) and hunches are shown apart, labelled as not checked.</li>"
+         "<li><b>In short so far:</b> the unsolved pages look like random runes, except that a rune is followed by itself only a fifth "
+         "as often as chance. Together with the even rune counts, that rules out the forms of the solved pages' ciphers tested so far "
+         "(repeating keys of up to 60 runes, the prime-number keys), and fixed letter swaps.</li></ul>"
          "<p class=values><b>What we value.</b> Curiosity, not ego: a shared effort to figure out, together, what the book is "
          "about. Everyone who tries is credited, dead ends included, and nobody owns the answer.</p>"
          f"<div class=join><span class=when>Help with one prompt · give this to your AI agent</span><code>{esc(HELP_PROMPT)}</code>"
