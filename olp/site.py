@@ -838,8 +838,8 @@ def topic_pages(st):
     SRC = TP.sources()
     def quote_block(qid):
         s_ = SRC[qid]; where = (f"<a href='{esc(s_['url'])}' rel=noopener>{esc(s_['by'])}</a>" if s_.get("url") else f"{esc(s_['by'])} ({esc(s_.get('where', ''))})")
-        return (f"<blockquote class=src><p>“{esc(s_['quote'])}”</p><footer>— {where}, found independently · "
-                f"<span class=muted>check it: <code>bin/olp sources --check</code></span></footer></blockquote>")
+        return (f"<blockquote class=src><p>“{esc(s_['quote'])}”</p><p class=qby>— {where}, found independently · "
+                f"check it: <code>bin/olp sources --check</code></p></blockquote>")
     KIND_NAMES = {c["id"]: c["name"] for c in json.load(open(os.path.join(R.ROOT, "olp", "data", "classes.json"), encoding="utf-8"))["classes"]}
     FACT_NAMES = {f["id"]: f["title"] for f in json.load(open(os.path.join(R.ROOT, "olp", "data", "facts.json"), encoding="utf-8"))["facts"]}
     ANALYSIS_NAMES = {"independent-key": "proof: no key independent of the plaintext", "closing": "what closes a branch", "open": "what is still open"}

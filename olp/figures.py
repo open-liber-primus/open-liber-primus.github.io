@@ -28,7 +28,7 @@ STYLE = ("<style>.pub text{font-family:Helvetica,Arial,sans-serif;fill:#1a1a1a}.
          f".pub .floor{{stroke:{VERM};stroke-width:2.2}}.pub .ref{{stroke:{GREY};stroke-width:1.2;stroke-dasharray:5 3}}"
          f".pub .refE{{stroke:{ORANGE};stroke-width:1.4;stroke-dasharray:5 3}}.pub .line{{fill:none;stroke:{BLUE};stroke-width:1.2}}"
          f".pub .pt{{fill:{BLUE}}}.pub .hl{{fill:{VERM}}}.pub .bar{{fill:#a6a6a6}}.pub .barH{{fill:{BLUE}}}"
-         f".pub .vout{{fill:{BLUE}}}.pub .vin{{fill:{GREEN}}}.pub g.c:hover .hov{{fill:rgba(0,0,0,.04)}}</style>")
+         f".pub .vout{{fill:{BLUE}}}.pub .vin{{fill:{GREEN}}}.pub .vn{{fill:#6b6b6b;font-weight:400}}.pub g.c:hover .hov{{fill:rgba(0,0,0,.04)}}</style>")
 
 
 def esc(s): return html.escape(str(s), quote=True)
@@ -49,7 +49,7 @@ class Panel:
     """A white figure panel: headline and subtitle, legend row, y axis with outward ticks, faint grid."""
     def __init__(self, w, h, lo, hi, ylabel, xlabel, title="", subtitle="", left=66, right=132, bottom=46, zero=False, verdicts=False):
         top = 86 if subtitle else 70
-        bottom += 16 if verdicts else 0
+        bottom += 3 + 13 * verdicts
         pad = (hi - lo) * 0.06 or 1
         self.ticks = _ticks((min(lo, 0) if zero else lo - pad), hi + pad); self.lo, self.hi = self.ticks[0], self.ticks[-1]
         self.w, self.h, self.L, self.R, self.T, self.B = w, h, left, right, top, bottom
@@ -100,15 +100,18 @@ def _marker(cx, cy, ok):
             else f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="4.5" class="out"/>')
 
 
-def strip(cols, ylabel, xlabel, title="", subtitle="", refs=(), legend=(), zero=False, w=740, h=360):
-    """cols: [{label, box: (q01, q25, q50, q75, q99) | None, ci: (lo, hi) | None, value, ok, control, floor | None, verdict, tip}]."""
+def strip(cols, ylabel, xlabel, title="", subtitle="", refs=(), legend=(), zero=False, clip=None, vlabel="", w=740, h=370):
+    """cols: [{label, box: (q01, q25, q50, q75, q99) | None, ci: (lo, hi) | None, value, ok, control, floor | None, verdict, tip}].
+    clip: top of the y axis; an interval reaching past it ends in an arrow."""
     vals = [v for c in cols for v in ((c.get("box") or ()) + tuple(c.get("ci") or ()) + (c["value"], c.get("floor") if c.get("floor") is not None else c["value"]))] + [y for y, _, _ in refs]
-    P = Panel(w, h, min(vals), max(vals), ylabel, xlabel, title, subtitle, zero=zero, verdicts=True); cw = P.pw / len(cols)
+    if clip is not None: vals = [min(v, clip) for v in vals]
+    lines = max([len((c.get("verdict") or "").split("\n")) for c in cols if c.get("verdict")] or [0])
+    P = Panel(w, h - 13 * (2 - lines), min(vals), max(vals), ylabel, xlabel, title, subtitle, zero=zero, verdicts=lines); cw = P.pw / len(cols)
     ctrl = [i for i, c in enumerate(cols) if c["control"]]
     if ctrl:
-        x0 = P.L + cw * ctrl[0]
-        P.o.append(f'<rect x="{x0:.1f}" y="{P.T}" width="{cw * len(ctrl):.1f}" height="{P.ph}" class="ctrl"/>'
-                   f'<text x="{x0 + cw * len(ctrl) / 2:.1f}" y="{P.T + 13}" text-anchor="middle" class="tk">solved controls</text>')
+        P.o.append(f'<rect x="{P.L + cw * ctrl[0]:.1f}" y="{P.T}" width="{cw * len(ctrl):.1f}" height="{P.ph}" class="ctrl"/>')
+        legend = list(legend) + [('<rect x="0" y="-5" width="11" height="10" class="ctrl" stroke="#b9d9c6"/>', "solved sections")]
+    if vlabel: P.o.append(f'<text x="{P.L - 7}" y="{P.T + P.ph + 31}" text-anchor="end" class="tk">{esc(vlabel)}</text>')
     for i, c in enumerate(cols):
         cx = P.L + cw * (i + 0.5); bw = min(16, cw * 0.4)
         P.o.append(f'<g class=c><title>{esc(c["tip"])}</title><rect x="{P.L + cw * i:.1f}" y="{P.T}" width="{cw:.1f}" height="{P.ph}" class="hov" fill="transparent"/>')
@@ -123,15 +126,17 @@ def strip(cols, ylabel, xlabel, title="", subtitle="", refs=(), legend=(), zero=
         if c.get("floor") is not None:
             P.o.append(f'<line x1="{cx - cw * 0.32:.1f}" x2="{cx + cw * 0.32:.1f}" y1="{P.Y(c["floor"]):.1f}" y2="{P.Y(c["floor"]):.1f}" class="floor"/>')
         if c.get("ci"):
-            lo, hi = c["ci"]
-            P.o.append(f'<line x1="{cx:.1f}" x2="{cx:.1f}" y1="{P.Y(hi):.1f}" y2="{P.Y(lo):.1f}" class="ci"/>'
-                       f'<line x1="{cx - 4:.1f}" x2="{cx + 4:.1f}" y1="{P.Y(hi):.1f}" y2="{P.Y(hi):.1f}" class="ci"/>'
-                       f'<line x1="{cx - 4:.1f}" x2="{cx + 4:.1f}" y1="{P.Y(lo):.1f}" y2="{P.Y(lo):.1f}" class="ci"/>')
+            lo, hi = c["ci"]; cut = hi > P.hi; top = P.Y(min(hi, P.hi))
+            P.o.append(f'<line x1="{cx:.1f}" x2="{cx:.1f}" y1="{top:.1f}" y2="{P.Y(lo):.1f}" class="ci"/>'
+                       + (f'<path d="M{cx - 4:.1f},{top + 6:.1f} L{cx:.1f},{top:.1f} L{cx + 4:.1f},{top + 6:.1f}" fill="none" class="ci"/>'
+                          f'<text x="{cx + 6:.1f}" y="{top + 26:.1f}" class="tk">to {_f(hi)}</text>' if cut else
+                          f'<line x1="{cx - 4:.1f}" x2="{cx + 4:.1f}" y1="{top:.1f}" y2="{top:.1f}" class="ci"/>')
+                       + f'<line x1="{cx - 4:.1f}" x2="{cx + 4:.1f}" y1="{P.Y(lo):.1f}" y2="{P.Y(lo):.1f}" class="ci"/>')
         P.o.append(_marker(cx + (bw / 2 + 7 if c.get("box") else 0), P.Y(c["value"]), c["ok"]) + "</g>")
         P.o.append(f'<line x1="{cx:.1f}" x2="{cx:.1f}" y1="{P.T + P.ph}" y2="{P.T + P.ph + 4}" class="axis"/>'
                    f'<text x="{cx:.1f}" y="{P.T + P.ph + 17}" text-anchor="middle" class="tk">{esc(c["label"])}</text>')
-        if c.get("verdict"):
-            P.o.append(f'<text x="{cx:.1f}" y="{P.T + P.ph + 31}" text-anchor="middle" class="vd {"vin" if c["ok"] else "vout"}">{esc(c["verdict"])}</text>')
+        for j, line in enumerate((c.get("verdict") or "").split("\n")):
+            if line: P.o.append(f'<text x="{cx:.1f}" y="{P.T + P.ph + 31 + 13 * j}" text-anchor="middle" class="vd {c.get("vclass") or ("vin" if c["ok"] else "vout")}">{esc(line)}</text>')
     for y, lab, cls in refs: P.ref(y, lab, cls)
     P.legend(legend)
     return P.close()
@@ -225,7 +230,7 @@ def kind_figure(kind_id, records):
     sub = (f"Each real section shows {direction} than all {draws} simulated ciphers" if nout == len(un) else
            f"Where ruled out, the real section shows {direction} than 99% of {draws} simulated ciphers")
     svg = strip(cols, name, "section", title, sub, zero=cl["statistic"] == "doublets",
-                legend=[(SYM_BOX, f"{draws} simulated ciphers on English (box 25–75%, whiskers 1–99%)"), (SYM_OUT, "real: ruled out"), (SYM_IN, "real: fits")])
+                legend=[(SYM_BOX, f"{draws} simulated ciphers (box 25–75%, whiskers 1–99%)"), (SYM_OUT, "real: ruled out"), (SYM_IN, "real: fits")])
     cap = (f"{esc(cl['plain'])} For each section, {draws} such ciphers are drawn at random and applied to English of the section's length; "
            "the box plot shows what they give, the marker shows the real section. The kind is ruled out where the real value lies beyond 99% "
            "of the simulations (p ≤ 0.01). Shaded: solved sections. "
@@ -239,23 +244,24 @@ def bound_figure(records):
     from . import analyses as A
     res = A.doublet_bound(records); cols = []
     for r in res["regions"]:
-        if "segments" in r["region"]: continue
-        k = r["region"]["segment"]; n = r["runes"] - 1; p = r["observed"] / n
+        pooled = "segments" in r["region"]
+        k = "7–15" if pooled else r["region"]["segment"]; n = r["runes"] - 1; p = r["observed"] / n
         z = 1.96; den = 1 + z * z / n; ctr = (p + z * z / (2 * n)) / den; hw = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den   # Wilson
         floor = r["least_expected"] / n * 100
-        verdict = ("above ✓" if r["control"] else ("below" if p * 100 < floor else "at"))
-        cols.append({"label": str(k), "box": None, "ci": (max(0, ctr - hw) * 100, (ctr + hw) * 100), "value": p * 100, "floor": floor,
+        verdict = f"{r['p']:.2g}\nabove ✓" if r["control"] else (f"{r['p']:.1g}\nruled out" if pooled and r["closed"] else f"{r['p']:.2g}")
+        cols.append({"label": "all, pooled" if pooled else str(k), "box": None, "vclass": None if pooled or r["control"] else "vn", "ci": (max(0, ctr - hw) * 100, (ctr + hw) * 100), "value": p * 100, "floor": floor,
                      "ok": r["control"], "control": r["control"], "verdict": verdict,
-                     "tip": f"section {k}: {r['observed']} repeated neighbours in {n:,} pairs ({p * 100:.2f}%); least an independent key gives: {floor:.2f}%"})
+                     "tip": f"section{'s' if pooled else ''} {k}: {r['observed']} repeated neighbours in {n:,} pairs ({p * 100:.2f}%); least an independent key gives: {floor:.2f}%"})
     whole = res["regions"][0]; fl = whole["least_expected"]
     svg = strip(cols, "repeated neighbours (% of pairs)", "section",
                 f"No key independent of the plaintext: sections 7–15 have {whole['observed']} repeats, at least {fl:.0f} would be needed",
                 f"Pooled chance under the bound: {whole['p']:.0e}. Solved controls (independent keys) sit well above their floors.",
-                zero=True, refs=[(100 / N, "random runes", "ref"), (fl / (whole["runes"] - 1) * 100, "floor (pooled)", "refE")],
-                legend=[(SYM_OUT, "unsolved section, 95% interval"), (SYM_IN, "solved control"), (SYM_FLOOR, "least any independent key gives")])
+                zero=True, clip=4.2, vlabel="chance", refs=[(100 / N, "random runes", "ref")],
+                legend=[(SYM_OUT, "unsolved, 95% interval"), (SYM_IN, "solved, 95% interval"), (SYM_FLOOR, "least any independent key gives")])
     cap = ("Share of neighbouring pairs that are the same rune, with 95% Wilson intervals. Red bars: the least any key that ignores the "
-           "plaintext could produce on that section (cautious bound from this book's own English; see the proof on Analyses). Under each "
-           "section: below, at or above its floor. Each section alone is short; pooled, sections 7–15 fall far below the floor.")
+           "plaintext could produce on that text (cautious bound from this book's own English; see the proof on Analyses). Chance: "
+           "how likely so few repeats would be if such a key had made the text. One section alone is too short to decide (grey); all unsolved "
+           "sections together sit clearly below the floor (left). The solved sections, encrypted with such keys, sit above theirs.")
     return svg, cap
 
 
