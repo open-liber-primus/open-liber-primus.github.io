@@ -406,13 +406,16 @@ def last_submissions(limit=None):
     return out
 
 
-def last_updated():
-    """Date of the latest commit on main (what the site was built from), e.g. 2026-11-30; today if git is unavailable."""
+def last_commit():
+    """Time of the latest commit on main (what the site was built from) in UTC, e.g. 2026-11-30 10:42 UTC; now if git
+    is unavailable."""
     import subprocess, datetime
+    utc = datetime.timezone.utc
     try:
         out = subprocess.run(["git", "-C", R.ROOT, "log", "-1", "--format=%cI", "HEAD"], capture_output=True, text=True, timeout=30).stdout.strip()
-        return datetime.datetime.fromisoformat(out).date().isoformat()
-    except (OSError, subprocess.SubprocessError, ValueError): return datetime.date.today().isoformat()
+        t = datetime.datetime.fromisoformat(out).astimezone(utc)
+    except (OSError, subprocess.SubprocessError, ValueError): t = datetime.datetime.now(utc)
+    return t.strftime("%Y-%m-%d %H:%M UTC")
 
 def new_tasks(days=7, batch_hours=24):
     """The latest batch of tasks on main: task files added within `batch_hours` of the most recent task-adding commit,
@@ -1454,7 +1457,7 @@ CURIOSITY = ("<div class=wrap><div class=curio><span class=rn aria-hidden=true>�
 
 def tail(data, rel):
     return (CURIOSITY + f"<footer class=wrap><p class=muted>open-liber-primus is an independent community project, not affiliated with or "
-            f"endorsed by Cicada 3301. Version {VERSION}, last updated {last_updated()}. Built by <code>bin/olp site</code> from the records, with the Python standard library. This page carries no text of the book, in runes or plaintext: the reader fetches the pinned "
+            f"endorsed by Cicada 3301. Version {VERSION}, last commit {last_commit()}. Built by <code>bin/olp site</code> from the records, with the Python standard library. This page carries no text of the book, in runes or plaintext: the reader fetches the pinned "
             "transcription in your browser and applies each verified solution's key offsets there.</p></footer>"
             f"<script id=olp-data type=application/json>{data}</script><script src='{rel}olp.js'></script></body></html>")
 
@@ -1472,7 +1475,7 @@ def build(d):
     def data(section=None):
         return json.dumps({**pd, "section": section}, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
     H = [head("open-liber-primus", ""),
-         f"<header class=hero><div class=wrap><p class=eyebrow>Liber Primus · an open, verifiable record · not affiliated with Cicada 3301 · " + GH + "</p><h1>open-liber-primus <span class=updated>last updated " + last_updated() + "</span></h1>"
+         f"<header class=hero><div class=wrap><p class=eyebrow>Liber Primus · an open, verifiable record · not affiliated with Cicada 3301 · " + GH + "</p><h1>open-liber-primus</h1><p class=updated>last commit " + last_commit() + "</p>"
          "<ul class=points><li>One shared record of the work on the Liber Primus: what is solved, what was tried, what is open.</li>"
          "<li>Give the prompt below to your AI agent. It picks a job and brings back a result anyone can re-check in seconds.</li></ul>"
          "<p class=values><b>What we value.</b> Curiosity, not ego: a shared effort to figure out, together, what the book is "
