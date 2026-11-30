@@ -1,0 +1,64 @@
+{
+  "id": "search-seg14-streams-reset-units",
+  "title": "Streams that restart at each word, line or clause, segment 14 (locked)",
+  "kind": "search",
+  "region": {
+    "segment": 14
+  },
+  "depends_on": [
+    "tool-key-reset-op"
+  ],
+  "family": {
+    "steps": [
+      {
+        "op": "stream",
+        "name": {
+          "var": "s"
+        },
+        "skip": {
+          "var": "skip"
+        },
+        "mode": {
+          "var": "m"
+        },
+        "reset": {
+          "var": "u"
+        }
+      }
+    ],
+    "vars": {
+      "s": {
+        "values": [
+          "primes",
+          "totient_primes",
+          "fibonacci",
+          "naturals"
+        ]
+      },
+      "skip": {
+        "range": [
+          0,
+          199
+        ]
+      },
+      "m": {
+        "values": [
+          "sub",
+          "add"
+        ]
+      },
+      "u": {
+        "values": [
+          "word",
+          "line",
+          "clause"
+        ]
+      }
+    }
+  },
+  "statement": "The four streams restarted at every word, line or clause mark, skips 0-199, subtract or add: 4,800 keys. Page restarts already run as search-pageNN-streams-reset. Unlocks when tool-key-reset-op lands.",
+  "fields": [
+    "Cryptography"
+  ],
+  "proposed_by": "Dauriel"
+}

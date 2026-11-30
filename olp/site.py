@@ -688,7 +688,7 @@ FIELDS = {   # what kind of work a task is: shown as tags, with these descriptio
     "Tool": "build a new op, statistic or data file the library lacks (a code pull request, read by a person)",
 }
 STATES = {"ready": "ready: can start now", "progress": "in progress: some chunks done",
-          "waiting": "waiting: needs another task first", "done": "completed"}
+          "waiting": "waiting: needs another task first, or locked until a tool is built", "done": "completed"}
 
 
 def task_fields(t):
@@ -1058,6 +1058,9 @@ def task_status(t, st):
     done = set(x["id"] for x in st["tasks"] if x["_done_by"])
     waits = [d for d in t.get("depends_on", []) if d not in done]
     if t["_done_by"]: return "done", "DONE by " + ", ".join(t["_done_by"][:5]) + (" ..." if len(t["_done_by"]) > 5 else "")
+    tools = [d for d in waits if d.startswith("tool-")]
+    if tools: return "waiting", "LOCKED until " + ", ".join(tools) + " is built and merged" + (
+        "; also WAITING on " + ", ".join(d for d in waits if d not in tools) if len(tools) < len(waits) else "")
     if waits: return "waiting", "WAITING on " + ", ".join(waits)
     return "ready", "READY"
 
@@ -1268,7 +1271,8 @@ def section_page(st, s):
 
 def agent_txt(t, st):
     k, status = task_status(t, st)
-    if k == "waiting": status += " (do those first, or pick another job with bin/olp next)"
+    if k == "waiting": status += (" (build that tool first, see its task, or pick another job with bin/olp next)" if status.startswith("LOCKED")
+                                  else " (do those first, or pick another job with bin/olp next)")
     do, done_when = task_do(t)
     return f"""open-liber-primus task {t['id']}: {t['title']}
 (plain text for AI agents; {SITE}/t/{t['id']}/agent.txt)

@@ -8,7 +8,7 @@
       15
     ]
   },
-  "statement": "29 is prime, so every a in 1..28 is invertible: 812 keys, including x -> x^-1 style multiplications. Several public toolkits have it (relikd/LiberPrayground, ToldByNun/Parcae, cicada-solvers/LiberPrimusSolver) but no outcome on the unsolved pages is recorded anywhere we found. Also a keyed form (a and b from a stream).",
+  "statement": "29 is prime, so every a in 1..28 is invertible: 812 keys, including x -> x^-1 style multiplications. Several public toolkits have it (relikd/LiberPrayground, ToldByNun/Parcae, cicada-solvers/LiberPrimusSolver) but no outcome on the unsolved pages is recorded anywhere we found. Also a keyed form (a and b from a stream). Interface (the locked tasks search-segNN-affine use it): an op `affine` with parameters a (1..28) and b (0..28) and mode: \"sub\" (the default) undoes c = a*p + b, so p = a^-1 (c - b) mod 29; \"add\" applies x -> a*x + b. The 812 keys of mode sub are every affine map, so one mode covers the family.",
   "fields": [
     "Cryptography"
   ],

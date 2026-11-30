@@ -1,0 +1,43 @@
+{
+  "id": "search-seg15-affine",
+  "title": "Every affine map x -> a*x + b, segment 15 (locked)",
+  "kind": "search",
+  "region": {
+    "segment": 15
+  },
+  "depends_on": [
+    "tool-affine-op"
+  ],
+  "family": {
+    "steps": [
+      {
+        "op": "affine",
+        "a": {
+          "var": "a"
+        },
+        "b": {
+          "var": "b"
+        }
+      }
+    ],
+    "vars": {
+      "a": {
+        "range": [
+          1,
+          28
+        ]
+      },
+      "b": {
+        "range": [
+          0,
+          28
+        ]
+      }
+    }
+  },
+  "statement": "All 812 affine substitutions mod 29. A monoalphabetic map keeps the flat IoC, so this mainly closes the family formally and gives the op a first use. Unlocks when tool-affine-op lands.",
+  "fields": [
+    "Cryptography"
+  ],
+  "proposed_by": "Dauriel"
+}

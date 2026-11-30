@@ -8,7 +8,7 @@
       15
     ]
   },
-  "statement": "Two statistics behind the lag-5 discussion: (1) lag-k coincidences counted only inside words; (2) paired coincidences, M_i and M_(i+d) both true where M_i = (c_i == c_(i+5)). Our lag_coincidences gives the total at lag 5 (479 on segments 7-15, the same as reported elsewhere), not these. Reported values: within-word lag 5 = 104 of 2,105 (murphyaidanbusiness-ux/liberprimus@627fa7c:toolbox/CONSTRAINTS.md); micheloosterhof/aldegonde@8b8d8fb:hypotheses/negative-control-battery.md gives the within-word lag-5 rate z +3.45 against a null that keeps the doublet rate. Any null here must keep the doublets too (see tool-hypothesis-null).",
+  "statement": "Two statistics behind the lag-5 discussion: (1) lag-k coincidences counted only inside words; (2) paired coincidences, M_i and M_(i+d) both true where M_i = (c_i == c_(i+5)). Our lag_coincidences gives the total at lag 5 (479 on segments 7-15, the same as reported elsewhere), not these. Reported values: within-word lag 5 = 104 of 2,105 (murphyaidanbusiness-ux/liberprimus@627fa7c:toolbox/CONSTRAINTS.md); micheloosterhof/aldegonde@8b8d8fb:hypotheses/negative-control-battery.md gives the within-word lag-5 rate z +3.45 against a null that keeps the doublet rate. Any null here must keep the doublets too (see tool-hypothesis-null). Interface (the locked tasks measure-unsolved-within-word-lags and -paired-lags use it): statistic `within_word_lags`, params {\"lags\": [...]}, value {lag: count of i with r_i == r_(i+lag) and both in the same word}; statistic `paired_lags`, params {\"lag\": L, \"d\": [...]}, value {d: count of i with M_i and M_(i+d)}, M_i = (r_i == r_(i+L)).",
   "fields": [
     "Analysis"
   ],

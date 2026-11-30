@@ -1,0 +1,36 @@
+{
+  "id": "measure-unsolved-within-word-lags",
+  "title": "Within-word lag coincidences 1-12, segments 7-15 (locked)",
+  "kind": "measure",
+  "region": {
+    "segments": [
+      7,
+      15
+    ]
+  },
+  "statistic": "within_word_lags",
+  "params": {
+    "lags": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ]
+  },
+  "depends_on": [
+    "tool-lag5-echo"
+  ],
+  "statement": "Coincidences r_i == r_(i+k) counted only inside words, k = 1-12. Two public projects report lag 5 at 104 of 2,105 within-word pairs (about 4.9%, against 3.4% for random runes); this puts the number in a verified record. Unlocks when tool-lag5-echo lands.",
+  "fields": [
+    "Analysis"
+  ],
+  "proposed_by": "Dauriel"
+}

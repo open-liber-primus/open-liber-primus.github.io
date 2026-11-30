@@ -1,0 +1,64 @@
+{
+  "id": "search-seg09-more-streams",
+  "title": "Thirteen more integer sequences as key streams, segment 9 (locked)",
+  "kind": "search",
+  "region": {
+    "segment": 9
+  },
+  "shard_size": 2000,
+  "depends_on": [
+    "tool-more-streams"
+  ],
+  "family": {
+    "steps": [
+      {
+        "op": "stream",
+        "name": {
+          "var": "s"
+        },
+        "skip": {
+          "var": "skip"
+        },
+        "mode": {
+          "var": "m"
+        }
+      }
+    ],
+    "vars": {
+      "s": {
+        "values": [
+          "phi",
+          "lucas",
+          "squares",
+          "cubes",
+          "triangular",
+          "pow2",
+          "pow3",
+          "prime_gaps",
+          "emirps",
+          "phi_phi_primes",
+          "primes_at_phi",
+          "p3301",
+          "pi_digits"
+        ]
+      },
+      "skip": {
+        "range": [
+          0,
+          999
+        ]
+      },
+      "m": {
+        "values": [
+          "sub",
+          "add"
+        ]
+      }
+    }
+  },
+  "statement": "Each new sequence from tool-more-streams as a key stream, started 0-999 terms in, subtract or add: 26,000 keys in chunks of 2,000. Other projects report most of these as tried with their own scores; this is the replay under ours. Unlocks when tool-more-streams lands.",
+  "fields": [
+    "Cryptography"
+  ],
+  "proposed_by": "Dauriel"
+}

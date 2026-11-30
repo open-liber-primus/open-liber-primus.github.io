@@ -8,7 +8,7 @@
       15
     ]
   },
-  "statement": "Add to STREAMS: phi(n), Lucas, squares, cubes, triangular, 2^n, 3^n, prime gaps, emirps, phi(phi(p)), p_(phi(n)), |3301 - p| and the digits of pi. Each is reported as tried elsewhere (Leo-Y-Zhang/LiberPrimusAnalysis@0b90716:docs/FINDINGS.md lists about 20 sequences at offsets 0-199; micheloosterhof/aldegonde@8b8d8fb:hypotheses/no-integer-keystream-anywhere.md uses 24 generators; yo-yo-yo-jbo/cicada_tools@717625c:experiments.py codes several more) but none can be replayed here yet. Once landed, each gets a streams task per segment.",
+  "statement": "Add to STREAMS: phi(n), Lucas, squares, cubes, triangular, 2^n, 3^n, prime gaps, emirps, phi(phi(p)), p_(phi(n)), |3301 - p| and the digits of pi. Each is reported as tried elsewhere (Leo-Y-Zhang/LiberPrimusAnalysis@0b90716:docs/FINDINGS.md lists about 20 sequences at offsets 0-199; micheloosterhof/aldegonde@8b8d8fb:hypotheses/no-integer-keystream-anywhere.md uses 24 generators; yo-yo-yo-jbo/cicada_tools@717625c:experiments.py codes several more) but none can be replayed here yet. Once landed, each gets a streams task per segment. Interface (the locked tasks search-segNN-more-streams use it): STREAMS names phi, lucas, squares, cubes, triangular, pow2, pow3, prime_gaps, emirps, phi_phi_primes, primes_at_phi, p3301, pi_digits = phi(n) for n >= 1, Lucas 2, 1, 3, ..., n^2, n^3, n(n+1)/2 and 2^n, 3^n for n >= 0, gaps p_(n+1) - p_n, emirps (13, 17, 31, ...), phi(phi(p_n)) = phi(p_n - 1), p_(phi(n)) for n >= 1, |3301 - p_n|, and the decimal digits of pi (3, 1, 4, ...), each reduced mod 29 by the stream op as now.",
   "fields": [
     "Cryptography"
   ],

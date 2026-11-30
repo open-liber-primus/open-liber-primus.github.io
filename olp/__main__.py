@@ -152,7 +152,9 @@ def main(argv):
         return 0
     if cmd == "shard":
         first = "--first" in args; args = [x for x in args if x != "--first"]
-        t = next(t for t in TK.load() if t["id"] == args[0]); n = F.size(t["family"])
+        ts = TK.load(); t = next(t for t in ts if t["id"] == args[0]); n = F.size(t["family"])
+        locks = [d["id"] for d in ts if d["id"] in t.get("depends_on", []) and d["kind"] == "tool" and not d.get("landed")]
+        if locks: print(f"{t['id']} is LOCKED until {', '.join(locks)} is built and merged; pick another job with bin/olp next"); return 1
         pairs = [(r, R.check(r, replay=False)) for r in R.load_all()]
         cv = TK.coverage(t, pairs); grid = TK.shards(t, n)
         def covered(lo, hi): return any(a <= lo and hi <= b for a, b in cv["intervals"])

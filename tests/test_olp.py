@@ -300,7 +300,7 @@ class PageImages(unittest.TestCase):   # links to the wiki's page images: their 
 class Tasks(unittest.TestCase):
     def test_tasks_are_a_dag_with_known_kinds(self):
         ts = TK.order(TK.load())
-        pos = {t["id"]: i for i, t in enumerate(ts)}
+        pos = {t["id"]: i for i, t in enumerate(ts)}; ids = {t["id"]: t for t in ts}
         c = corpus.load()
         for t in ts:
             self.assertIn(t["kind"], ("solve", "search", "measure", "tool"))
@@ -309,7 +309,11 @@ class Tasks(unittest.TestCase):
                 self.assertGreater(F.size(t["family"]), 0)
                 a, b = c.span(t["region"])                                          # each record (or chunk) replays in full
                 self.assertLessEqual(int(t.get("shard_size", F.size(t["family"]))) * (b - a), R.FULL_BUDGET, t["id"])
-            if t["kind"] == "measure": self.assertIn(t["statistic"], ST.STATS)       # no task for a statistic not built yet
+            locked = any(ids[d]["kind"] == "tool" and not ids[d].get("landed") for d in t.get("depends_on", []))
+            if t["kind"] == "measure" and not locked: self.assertIn(t["statistic"], ST.STATS, t["id"])   # built, or locked until it is
+            if t["kind"] == "search" and not locked:                              # every op exists and member 0 runs
+                fam = F.member(t["family"], 0); self.assertTrue(all(s["op"] in T.OPS for s in fam), t["id"])
+                T.apply(fam, c.runes[a:a + 50], list(range(a, a + 50)))
             if t["kind"] == "tool": self.assertEqual(TK.done_by(t, []), [t["landed"]] if t.get("landed") else [])
             for d in t.get("depends_on", []): self.assertLess(pos[d], pos[t["id"]])
             for d in t.get("after", []): self.assertIn(d, pos)                    # a soft link names a real task

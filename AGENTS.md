@@ -84,6 +84,7 @@ proof id on every existing record. A person reads every library pull request bef
 Tools already asked for are listed as tasks of kind `tool` (`tasks/tool-*.json`, tag Tool on the site): each says what
 to build and which runs it unlocks. Take one, build it in its own pull request, and set the task's `landed` field to
 that pull request (e.g. `"landed": "#412"`); it is done when that pull request is merged. Never automerged.
+Tasks that need a tool are LOCKED until it lands: they name it in `depends_on` and already use the op or statistic name and parameters its task statement gives, so a tool built to that interface unlocks them as soon as `landed` is set. If the interface has to change, update the locked tasks in the same pull request.
 An idea that does not fit the tools yet goes in an issue (template "Task proposal").
 
 ## Something that breaks an assumption?
