@@ -16,14 +16,15 @@ recipe bits, so a one-member family holding a long key is charged like that key.
 `log10 p_adjusted <= -6`. The nine known solutions score between 10^-29 and 10^-473; a key forced to make English out of
 300 unsolved runes scores 10^+271 (rejected).
 
-**Second test: words in fixed slots.** The Liber Primus keeps its word marks through encryption, so whoever proposes
-a decryption cannot choose where words fall. Only the word, clause, paragraph, segment and chapter marks
-(`- . & $ §`) end a word: a line or page break without one falls inside a word (on the solved pages every such break
-cuts one word, "pil/grim"; issue #26). A solution must also put dictionary words (`olp/data/english_words.json`)
-into those slots: the number of slots filled with a word is compared with what uniform random runes would give, an
-exact Poisson-binomial tail, with the same bit charge and threshold (`olp/words.py`). Text that only looks English
-to the trigram model (THETHETHE…) fails. A solution is VERIFIED only if it passes both tests; all nine seeds do
-(between 10^-43 and beyond 10^-300 on the words test).
+**Supporting evidence: dictionary words at the word marks.** The Liber Primus keeps its word separators through
+encryption, so whoever proposes a decryption cannot choose where its words begin and end. Only the word, clause,
+paragraph, segment and chapter marks (`- . & $ §`) end a word; a line or page break without one falls inside a word
+(on the solved pages every such break cuts one word, "pil/grim"; issue #26). For a solution the checker also counts
+how many of these words are in a dictionary (`olp/data/english_words.json`) against what random runes would give
+(`olp/words.py`), and shows the result to the person who reads it. It is not a requirement: Cicada's own spellings
+(for example "widsom" on segment 1) and transcription errors can keep real plaintext out of any dictionary. All nine
+known solutions pass it easily (between 10^-43 and beyond 10^-300). A solution is VERIFIED when it reproduces and
+passes the English test above; a person then reads it before it counts.
 
 **Searches.** Members of a family are numbered, so any member can be rebuilt. A search is replayed in full up to 5e7
 rune-steps (about 25 s), otherwise on a sample seeded by the record's proof id (status SPOT-CHECKED). The claimed best

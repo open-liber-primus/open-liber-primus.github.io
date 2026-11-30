@@ -84,8 +84,9 @@ def check(rec, replay=True):
             bits = B.recipe_bits(rec["recipe"], n)
             ev = S.evidence(out, bits)
             if not ev["significant"]: return _fail("output reproduces but is not significant after paying for the recipe", evidence=ev)
+            # Supporting evidence only, shown to the person who reads the solution: Cicada's own spellings (e.g.
+            # "widsom") and transcription errors can keep real plaintext out of the dictionary.
             wv = W.evidence(out, a, b, c, bits, W.reverses(rec["recipe"]))
-            if not wv["significant"]: return _fail("output passes the trigram test but not the dictionary-word test", evidence=ev, words=wv)
             return {"status": "verified", "evidence": ev, "words": wv}
         if kind == "search":
             fam = rec["family"]; size = F.size(fam)

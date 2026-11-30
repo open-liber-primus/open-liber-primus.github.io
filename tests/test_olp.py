@@ -283,6 +283,16 @@ class FloatTolerance(unittest.TestCase):
         self.assertTrue(R._same({"22": 0.992554, "23": [1, 2.0]}, {"22": 0.992553, "23": [1, 2.000001]}))
         self.assertFalse(R._same({"22": 0.99}, {"22": 0.99, "23": 1.0})); self.assertFalse(R._same([1, 2], [1, 3]))
 
+class WordsSupportOnly(unittest.TestCase):
+    def test_a_solution_is_not_rejected_by_the_word_test_alone(self):
+        rec = json.load(open(os.path.join(ROOT, "records", "solutions", "seg01-vigenere-divinity.json")))
+        real = W.evidence
+        try:
+            W.evidence = lambda *a, **k: {**real(*a, **k), "significant": False}
+            res = R.check(rec)
+        finally: W.evidence = real
+        self.assertEqual(res["status"], "verified"); self.assertFalse(res["words"]["significant"])
+
 class Reports(unittest.TestCase):   # experiments the library cannot replay: checked for form, shown, never counted
     REP = {"id": "report-test", "kind": "report", "region": {"segments": [7, 15]}, "author": "someone",
            "method": "era PRNG streams as keys", "claim": "dead_end", "result": "best run at chance",
