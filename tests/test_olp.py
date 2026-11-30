@@ -376,6 +376,18 @@ class Analyses(unittest.TestCase):
         controls = [r for r in res["regions"] if r["control"]]                  # solved with independent keys: never closed
         self.assertEqual(len(controls), 3); self.assertFalse(any(r["closed"] for r in controls))
 
+class Topics(unittest.TestCase):
+    def test_every_citation_resolves(self):
+        from olp import topics as TP
+        ids = {r["id"] for r in R.load_all()}; tasks = {t["id"] for t in TK.load()}
+        kinds = {c["id"] for c in json.load(open(os.path.join(ROOT, "olp", "data", "classes.json"), encoding="utf-8"))["classes"]}
+        facts = {f["id"] for f in json.load(open(os.path.join(ROOT, "olp", "data", "facts.json"), encoding="utf-8"))["facts"]}
+        ts = TP.load(); tids = {t["id"] for t in ts}
+        self.assertIn("alberti-cipher", tids); self.assertIn("start-here", tids)
+        for t in ts: self.assertEqual(TP.problems(t, ids, tasks, kinds, facts, tids), [], t["id"])
+        html_ = TP.render("## H\n- a **b** [record:x]\n\nsee `c` <script>", lambda k, r: f"<a>{k}:{r}</a>")
+        self.assertIn("<h2>H</h2>", html_); self.assertIn("<a>record:x</a>", html_); self.assertNotIn("<script>", html_)
+
 class Reports(unittest.TestCase):   # experiments the library cannot replay: checked for form, shown, never counted
     REP = {"id": "report-test", "kind": "report", "region": {"segments": [7, 15]}, "author": "someone",
            "method": "era PRNG streams as keys", "claim": "dead_end", "result": "best run at chance",

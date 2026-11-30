@@ -384,6 +384,24 @@
     window.addEventListener("hashchange", open); open();
   }
 
+  // Topics: search box and tag buttons (also ?tag=... in the address).
+  const tpl = document.getElementById("tp-list");
+  if (tpl) {
+    const cards = [...tpl.querySelectorAll(".tcard")], q = $("#tp-q"), btns = [...document.querySelectorAll(".tagbtn")];
+    let tag = new URLSearchParams(location.search).get("tag") || "";
+    function apply() {
+      const words = q.value.toLowerCase().split(/\s+/).filter(Boolean); let n = 0;
+      for (const c of cards) {
+        const ok = words.every(w => c.dataset.text.includes(w)) && (!tag || c.dataset.tags.split("|").includes(tag));
+        c.hidden = !ok; n += ok;
+      }
+      btns.forEach(b => b.classList.toggle("on", b.dataset.tag === tag));
+      $("#tp-none").hidden = n > 0;
+    }
+    btns.forEach(b => b.addEventListener("click", () => { tag = tag === b.dataset.tag ? "" : b.dataset.tag; apply(); }));
+    q.addEventListener("input", apply); apply();
+  }
+
   // Front-page records: search, result, and how recent (newest 20 by default; the list is already newest first).
   const rl = document.getElementById("r2-list");
   if (rl) {

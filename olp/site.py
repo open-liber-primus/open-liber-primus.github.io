@@ -645,7 +645,7 @@ def glossary_page():
     for term, text in GLOSSARY:
         H.append(f"<dt id='{esc(re.sub(r'[^a-z]+', '-', term.lower()).strip('-'))}'>{esc(term)}</dt><dd>{esc(text)}</dd>")
     return "".join(H) + "</dl></section>"
-SUBNAV = ("<nav><div class=wrap><a href='../'>‹ Home</a><a href='../facts/'>Facts</a><a href='../ciphers/'>Possible ciphers</a>"
+SUBNAV = ("<nav><div class=wrap><a href='../'>‹ Home</a><a href='../topics/'>Topics</a><a href='../facts/'>Facts</a><a href='../ciphers/'>Possible ciphers</a>"
           "<a href='../analyses/'>Analyses</a><a href='../ideas/'>Ideas</a><a href='../tasks/'>Tasks</a><a href='../records/'>Records</a>"
           "<a href='../glossary/'>Glossary</a><a href='../#contribute' class=cta>Help</a>")
 
@@ -827,6 +827,80 @@ def ideas_page(st):
                      "prediction": pred, "result": t["id"] if t else None, "file": i["_file"]})
     return "".join(H), data
 
+def topic_pages(st):
+    """Topic reports: an index you can filter by tag, and one page per topic with its evidence gathered from the records."""
+    from . import topics as TP
+    ts = TP.load(); by = {r["id"]: r for r in st["ok"]}; tasks = {t["id"]: t for t in st["tasks"]}
+    KIND_NAMES = {c["id"]: c["name"] for c in json.load(open(os.path.join(R.ROOT, "olp", "data", "classes.json"), encoding="utf-8"))["classes"]}
+    FACT_NAMES = {f["id"]: f["title"] for f in json.load(open(os.path.join(R.ROOT, "olp", "data", "facts.json"), encoding="utf-8"))["facts"]}
+    ANALYSIS_NAMES = {"independent-key": "proof: no key independent of the plaintext", "closing": "what closes a branch", "open": "what is still open"}
+    TOPIC_NAMES = {t["id"]: t["title"] for t in ts}
+    def link(kind, ref, rel="../../"):
+        if kind == "record":
+            r = by.get(ref)
+            if not r: return f"<code>{esc(ref)}</code>"
+            return f"<a class=cite href='{gh_file(r['_file'])}' title='{esc(summary(r)[:200])}'><span class='mk t-{r['_tier'][0]}'>{r['_tier'][1]}</span>{esc(ref)}</a>"
+        href = {"analysis": f"{rel}analyses/#{ref}", "kind": f"{rel}ciphers/#kind-{ref}", "fact": f"{rel}facts/#{ref}",
+                "task": f"{rel}tasks/#task-{ref}", "topic": f"{rel}topics/{ref}/", "issue": f"https://github.com/{REPO}/issues/{ref}"}[kind]
+        label = {"issue": f"#{ref}", "task": (tasks.get(ref) or {}).get("title", ref), "kind": KIND_NAMES.get(ref, ref),
+                 "fact": FACT_NAMES.get(ref, ref), "analysis": ANALYSIS_NAMES.get(ref, ref),
+                 "topic": TOPIC_NAMES.get(ref, ref)}.get(kind, ref.replace("-", " "))
+        return f"<a class='cite c-{kind}' href='{href}'>{esc(label)}</a>"
+    pages, index = {}, []
+    tags = sorted({g for t in ts for g in t["tags"]})
+    for t in ts:
+        ev = TP.auto_evidence(t, st["ok"], st["tasks"])
+        def lst(title, items, fmt):
+            return (f"<details class=recs><summary>{title} ({len(items)})</summary><ul>" + "".join(f"<li>{fmt(x)}</li>" for x in items[:60])
+                    + (f"<li class=muted>and {len(items) - 60} more</li>" if len(items) > 60 else "") + "</ul></details>") if items else ""
+        uns = [r for r in ev["searches"] if r["region"].get("segment") in UNSOLVED or "segments" in r["region"]]
+        fams = {}
+        for r in uns: fams.setdefault((fam_summary(r["family"]), region_label(r["region"])), r)
+        auto = (lst("key searches on unsolved sections", sorted(fams.items()), lambda kv: f"{esc(kv[0][1])}: {esc(kv[0][0])} "
+                    f"<a href='{gh_file(kv[1]['_file'])}'>{esc(kv[1]['id'])}</a>")
+                + lst("class tests", ev["class_tests"], lambda r: f"{esc(region_label(r['region']))}: {link('record', r['id'])}")
+                + lst("open tasks", [x for x in ev["tasks"] if not x["_done_by"]], lambda x: link("task", x["id"]))
+                + lst("ideas", ev["ideas"], lambda r: link("record", r["id"]))
+                + lst("claims from elsewhere (not checked)", ev["claims"], lambda r: link("record", r["id"])))
+        body = TP.render(t["body"], link)
+        st_cls = t["status"].replace(" ", "-")
+        pages[t["id"]] = ("<header class='hero sub'><div class=wrap><p class=eyebrow><a href='../../'>open-liber-primus</a> · "
+            f"<a href='../'>topics</a></p><h1>{esc(t['title'])}</h1><p class=lede>{esc(t['summary'])}</p>"
+            f"<p class=tagline><span class='status s-{st_cls}'>{esc(t['status'])}</span>"
+            + "".join(f"<a class=tag href='../?tag={esc(g)}'>{esc(g)}</a>" for g in t["tags"]) + "</p></div></header>"
+            + SUBNAV.replace("'../", "'../../") + GH + "</div></nav><main class=wrap><article class=topic>" + body + "</article>"
+            + (f"<section class=auto><h2>Gathered from the records</h2>{auto}</section>" if auto else "")
+            + "<section class=checkit><p class='muted small'>Check this report: <code>bin/olp topic " + esc(t["id"]) + " --check</code> re-runs every "
+            f"record it cites. Improve it: <a href='https://github.com/{REPO}/edit/main/{t['file']}'>edit {esc(t['file'])}</a> (every claim needs a "
+            "citation; see the format in olp/topics.py)." + (" Related: " + ", ".join(link("topic", r) for r in t["related"]) if t["related"] else "")
+            + "</p></section>")
+        index.append({"id": t["id"], "title": t["title"], "status": t["status"], "summary": t["summary"], "tags": t["tags"],
+                      "related": t["related"], "cites": [f"{k}:{v}" for k, v in TP.CITE.findall(t["body"])], "file": t["file"],
+                      "gathered": {k: len(v) for k, v in ev.items()}})
+    order = {"open": 0, "partly ruled out": 1, "untested": 2, "ruled out": 3}
+    cards = "".join(f"<a class='tcard' href='{esc(x['id'])}/' data-tags='{esc('|'.join(x['tags']))}' data-status='{esc(x['status'])}' "
+                    f"data-text='{esc((x['title'] + ' ' + x['summary'] + ' ' + ' '.join(x['tags'])).lower())}'><b>{esc(x['title'])}</b>"
+                    f"<span class='status s-{x['status'].replace(' ', '-')}'>{esc(x['status'])}</span><span class=tsum>{esc(x['summary'])}</span>"
+                    "<span class=ttags>" + " ".join(f"<i>{esc(g)}</i>" for g in x["tags"]) + "</span></a>"
+                    for x in sorted(index, key=lambda x: (x["id"] != "start-here", order.get(x["status"], 9), x["title"])))
+    idx_html = ("<header class='hero sub'><div class=wrap><p class=eyebrow><a href='../'>open-liber-primus</a> · topics</p><h1>Topics</h1>"
+        "<p class=lede>What has been tried, and what follows, one report per cipher, method or question. Every claim cites a record anyone "
+        "can re-run.</p></div></header>" + SUBNAV + "<a href='index.json'>Data (JSON)</a>" + GH + "</div></nav><main class=wrap><section>"
+        "<div class='toolbar'><input id=tp-q type=search placeholder='Search topics… (e.g. alberti)' aria-label='Search topics'></div>"
+        "<p class=tagcloud>" + "".join(f"<button class=tagbtn data-tag='{esc(g)}'>{esc(g)}</button>" for g in tags) + "</p>"
+        f"<div id=tp-list class=tcards>{cards}</div><p id=tp-none class=muted hidden>No topic matches. Ask your agent to write one "
+        "(<a href='../help.txt'>help.txt</a>).</p></section>")
+    return idx_html, pages, index
+
+def topics_txt(tdata):
+    from . import topics as TP
+    L = [f"open-liber-primus: topic reports ({SITE}/topics.txt; JSON: {SITE}/topics/index.json)", "",
+         "One report per cipher, method or question: what was tried, what follows, what is still open. Each claim cites a record",
+         "(re-run: bin/olp topic <id> --check). Full text: topics/<id>.md in the repository. To add or improve one, see olp/topics.py.", ""]
+    for x in tdata:
+        L.append(f"[{x['status']}] {x['id']}: {x['title']}\n    {x['summary']}\n    tags: {', '.join(x['tags'])}\n    {SITE}/topics/{x['id']}/")
+    return "\n".join(L) + "\n"
+
 def analyses_page(st):
     """Arguments that close whole branches, with numbers recomputed from pinned data and records."""
     from . import analyses as A
@@ -912,7 +986,7 @@ def ciphers_page(st):
     data = []
     for row in rows.values():
         if not row["cells"]: continue
-        H.append(f"<tr><td title='{esc(row['plain'])}'><b>{esc(row['name'])}</b></td>")
+        H.append(f"<tr id='kind-{esc(row['id'])}'><td title='{esc(row['plain'])}'><b>{esc(row['name'])}</b></td>")
         cells = {}
         for k in cols:
             r = row["cells"].get(k)
@@ -1292,6 +1366,7 @@ RULES
      bin/olp check records/solutions/seg01-vigenere-divinity.json
 
 3. LEARN WHAT IS KNOWN AND TRIED before you have ideas:
+     {SITE}/topics.txt           topic reports: one per cipher, method or question, what was tried and what follows
      {SITE}/tried.txt            everything tried, section by section: kinds ruled out, every key search, claims
      {SITE}/facts/index.json     what is measured about the unsolved pages, and what follows
      {SITE}/ciphers/index.json   which kinds of cipher are ruled out, where, and which are still possible
@@ -1315,10 +1390,13 @@ RULES
    d. TURN A CLAIM INTO A RECORD. Claims elsewhere (records/reports/, issues, other projects) are not evidence until
       re-run. If bin/olp's built-in steps (olp/transforms.py) and measurements (olp/stats.py) can now reproduce one,
       re-run it and submit the record, naming the claim in its notes.
-   e. A READY TASK: bin/olp next (measurements first; slices of large key searches last, several of one task in one pull
+   e. CHECK OR WRITE A TOPIC REPORT. Check one: bin/olp topic <id> --check, then read whether its conclusions follow
+      from what it cites; open an issue if they don't. Write or extend one (topics/<id>.md, format in olp/topics.py):
+      plain words for newcomers, tags, and a citation for every claim.
+   f. A READY TASK: bin/olp next (measurements first; slices of large key searches last, several of one task in one pull
       request).
 
-   f. AN ANALYSIS: an argument that closes a whole branch (like the bound on {SITE}/analyses/). It goes in olp/analyses.py
+   g. AN ANALYSIS: an argument that closes a whole branch (like the bound on {SITE}/analyses/). It goes in olp/analyses.py
       as code: the argument in plain words, the computation from pinned data and records, an ATTACK (simulations that
       try to break it on text where the answer is known) and controls (solved sections it must leave open), with a
       test. A person reads the argument before it is merged. If your attack breaks it, say so: that is a result.
@@ -1972,7 +2050,7 @@ def build(d):
          f"<div class=join><span class=when>Help with one prompt · give this to your AI agent</span><code>{esc(HELP_PROMPT)}</code>"
          f"<button class=copy data-copy='{esc(HELP_PROMPT)}'>copy prompt</button><span class='muted small'>Needs git, Python 3 and your "
          "GitHub login; it asks before submitting.</span></div>"
-         "<p class=doors><a href='facts/'>What we know →</a><a href='ciphers/'>Possible ciphers →</a><a href='ideas/'>Ideas →</a>"
+         "<p class=doors><a href='topics/'>Topics: what was tried →</a><a href='facts/'>What we know →</a><a href='ciphers/'>Possible ciphers →</a><a href='ideas/'>Ideas →</a>"
          "<a href='ideas/#discussions'>Post a hunch →</a></p>"
          "<div class=tiles>"
          f"<div class=tile><b>{sum(1 for p in st['pages'] if p['solved'])}/{len(st['pages'])}</b><span>pages solved</span></div>"
@@ -1980,7 +2058,7 @@ def build(d):
          f"<a class='tile tilelink' href='ciphers/'><b>{sum(1 for r in st['ok'] if r['kind'] == 'class_test' and r['outcome'] == 'excluded' and r['region'].get('segment') in UNSOLVED)}</b><span>times a kind of cipher was ruled out on a section →</span></a>"
          f"<a class='tile tilelink' href='ideas/'><b>{sum(1 for r in st['ok'] if r['kind'] == 'idea')}</b><span>ideas, each with its test →</span></a>"
          "</div>" + futhorc() + "</div></header>",
-         "<nav><div class=wrap><a href='facts/'>Facts</a><a href='ciphers/'>Possible ciphers</a><a href='analyses/'>Analyses</a><a href='ideas/'>Ideas</a><a href=#book>Book</a>"
+         "<nav><div class=wrap><a href='topics/'>Topics</a><a href='facts/'>Facts</a><a href='ciphers/'>Possible ciphers</a><a href='analyses/'>Analyses</a><a href='ideas/'>Ideas</a><a href=#book>Book</a>"
          "<a href='how/'>How we check</a><a href='tasks/'>Tasks</a><a href='records/'>Records</a><a href='tried/'>Key searches</a>"
          "<a href='library/'>Library</a><a href='stats/'>Statistics</a><a href='about/'>About Cicada</a><a href=#contribute class=cta>Help</a>" + GH + "</div></nav><main class=wrap>"
          "<script>(function(){var m={'#tasks':'tasks/','#records':'records/','#library':'library/','#about':'about/','#tried':'tried/','#verify':'how/','#ideas':'ideas/#discussions'};"
@@ -2105,6 +2183,15 @@ def build(d):
               "records": [x for x in idx if sg["k"] in x["sections"]]}, os.path.join(rd, "s", f"{sg['k']}.json"))
     page = head("Records · open-liber-primus", "../") + records_page(st, idx) + "</main>" + tail(light(), "../")
     open(os.path.join(rd, "index.html"), "w", encoding="utf-8").write(page)
+    tidx, tpages, tdata = topic_pages(st)
+    td = os.path.join(d, "topics"); os.makedirs(td, exist_ok=True)
+    open(os.path.join(td, "index.html"), "w", encoding="utf-8").write(head("Topics · open-liber-primus", "../") + tidx + "</main>" + tail(light(), "../"))
+    dump({"site": SITE, "topics": tdata}, os.path.join(td, "index.json"))
+    for tid, html_ in tpages.items():
+        os.makedirs(os.path.join(td, tid), exist_ok=True)
+        t_ = next(x for x in tdata if x["id"] == tid)
+        open(os.path.join(td, tid, "index.html"), "w", encoding="utf-8").write(head(f"{t_['title']} · open-liber-primus", "../../") + html_ + "</main>" + tail(light(), "../../"))
+    open(os.path.join(d, "topics.txt"), "w", encoding="utf-8").write(topics_txt(tdata))
     for name, fn, title in (("facts", facts_page, "Facts"), ("ciphers", ciphers_page, "Possible ciphers"), ("ideas", ideas_page, "Ideas"),
                             ("analyses", analyses_page, "Analyses")):
         dd = os.path.join(d, name); os.makedirs(dd, exist_ok=True); body, pdata = fn(st)

@@ -14,6 +14,8 @@
                                 cipher (steps + draw domains), statistic, params, reduce, draws, tail; see
                                 olp/classtest.py. Simulates the class on English and compares with the real text
   classtest --task ID [--out FILE]     the same, with the spec and region of a class-test task
+  topics                        list the topic reports and check every citation in them resolves
+  topic ID [--check]            print a topic's citations; --check re-runs every record it cites
   analysis [--json]             the arguments that close whole branches (olp/analyses.py), recomputed: for now the
                                 bound that no key independent of the plaintext made the unsolved pages
   tried SPEC REGION [--json]    has this been tried? SPEC is a search family, a class spec or a recipe (JSON or @file);
@@ -149,6 +151,27 @@ def main(argv):
         print(json.dumps(rec, ensure_ascii=False))
         if out: write(stamp(rec), out[0])
         return 0
+    if cmd in ("topics", "topic"):
+        import json as _j
+        from . import topics as TP
+        recs = R.load_all(); ids = {r["id"] for r in recs}; tasks = {t["id"] for t in TK.load()}
+        kinds = {c["id"] for c in _j.load(open(os.path.join(R.ROOT, "olp", "data", "classes.json"), encoding="utf-8"))["classes"]}
+        facts = {f["id"] for f in _j.load(open(os.path.join(R.ROOT, "olp", "data", "facts.json"), encoding="utf-8"))["facts"]}
+        ts = TP.load(); tids = {t["id"] for t in ts}; bad = 0
+        if cmd == "topics":
+            for t in ts:
+                pr = TP.problems(t, ids, tasks, kinds, facts, tids); bad += bool(pr)
+                print(f"{'OK ' if not pr else 'BAD'} [{t.get('status', '?')}] {t['id']}: {t.get('title', '')}" + ("".join(f"\n      {x}" for x in pr)))
+            return 1 if bad else 0
+        t = next((x for x in ts if x["id"] == args[0]), None)
+        if t is None: print(f"no topic {args[0]!r} in topics/"); return 1
+        print(f"{t['title']} [{t['status']}]\n{t['summary']}\ncites: " + ", ".join(f"{k}:{v}" for k, v in TP.CITE.findall(t["body"])))
+        if "--check" in args:
+            by = {r["id"]: r for r in recs}
+            for rid in TP.cited_records(t):
+                res = R.check(by[rid]); bad += res["status"] == "rejected"
+                print(f"{res['status'].upper():13s} {rid}")
+        return 1 if bad else 0
     if cmd == "analysis":
         from . import analyses as A
         res = A.doublet_bound(R.load_all())

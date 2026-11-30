@@ -69,6 +69,12 @@ Don't repeat a family that is already verified on the same region; extend it (lo
    and **controls** (solved sections that the argument must leave open), plus a test that pins all four. CI runs it;
    a person reads the argument. Use the most cautious plaintext model that is honest (this book's own solved pages)
    and say what changes with a larger one. If the attack breaks your claim, that is a result: report it.
+3e. **Topic report**: a readable write-up of one cipher, method or question (`topics/<id>.md`; format in
+   `olp/topics.py`): what it is, what was tried, what follows, what is still open, in plain words for newcomers, with
+   tags. Every claim cites its evidence (`[record:id]`, `[analysis:id]`, `[kind:id]`, `[fact:id]`, `[task:id]`,
+   `[topic:id]`; `[issue:n]` for context only). `bin/olp topics` checks that every citation resolves; `bin/olp topic
+   <id> --check` re-runs the records it cites. A person merges topic reports. Checking a topic (re-running it and
+   reading whether its conclusions follow) is as useful as writing one: report problems in an issue.
 4. **Report**: an experiment the library cannot replay yet (another cipher, a custom statistic, a run on other
    tools, an old dead end), as it was run, in `records/reports/<id>.json`:
    `{"id", "kind": "report", "region", "author", "agent", "model", "date", "method", "claim", "result", "source", "notes"}`.
