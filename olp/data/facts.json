@@ -1,0 +1,75 @@
+{
+ "about": "Facts about the unsolved pages (segments 7-15) shown on the Facts page. Each fact names the records that measure it; the numbers on the page come from those records, which anyone can replay with bin/olp check. Only the explanations are written here.",
+ "facts": [
+  {
+   "id": "flat-frequencies",
+   "title": "Every rune is about equally common",
+   "records": [
+    "measure-unsolved-ioc",
+    "measure-unsolved-entropy",
+    "unsolved-frequencies"
+   ],
+   "plain": "In English some letters are far more common than others, and a cipher that swaps each letter for a fixed rune keeps that unevenness. The unsolved pages have none: each of the 29 runes appears about 1 time in 29. The index of coincidence (IoC) measures this: 1.0 for random runes, about 1.8 for English runes.",
+   "implies": "The key changes from rune to rune. A fixed swap of letters (a substitution) or a reordering of English (a transposition) alone is ruled out."
+  },
+  {
+   "id": "few-doublets",
+   "title": "The same rune almost never appears twice in a row",
+   "records": [
+    "measure-unsolved-doublets"
+   ],
+   "plain": "In random runes, a rune is followed by the same rune about 1 time in 29: about 447 times in these 12,956 runes. The unsolved pages have 86, a fifth of that. English plaintext under the ciphers of the solved pages would show the normal rate.",
+   "implies": "Something avoids repeats. None of the cipher classes tested so far does that by itself. A rule that changes the key when a repeat would appear fits (open question #25)."
+  },
+  {
+   "id": "neighbours-only",
+   "title": "Only direct neighbours are affected",
+   "records": [
+    "measure-unsolved-lags-200"
+   ],
+   "plain": "Count how often a rune equals the rune k places later. For k = 1 the count is low (86); for every other distance up to 200 it is what random runes give, about 1 in 29.",
+   "implies": "Whatever prevents repeats looks only one rune back."
+  },
+  {
+   "id": "no-repeating-key",
+   "title": "No repeating key up to 100 runes",
+   "records": [
+    "unsolved-periodic-ioc"
+   ],
+   "plain": "Split the text into columns as if a key of length L repeated; with the right L, each column is a simple swap and shows English-like unevenness. For every L up to 100 the columns are as even as random runes.",
+   "implies": "A repeating key (Vigenère and its relatives) of length up to 100 is ruled out, unless something breaks the repetition; see Possible ciphers for which variants are ruled out by replayable tests."
+  },
+  {
+   "id": "no-neighbour-information",
+   "title": "A rune says nothing about its neighbours",
+   "records": [
+    "measure-unsolved-adjacent-mi-lag1",
+    "measure-unsolved-adjacent-mi-lag2",
+    "measure-unsolved-adjacent-mi-lag3",
+    "measure-unsolved-adjacent-mi-lag4",
+    "measure-unsolved-adjacent-mi-lag5"
+   ],
+   "plain": "Mutual information measures how much knowing one rune tells you about the rune k places later. In English it is large (some pairs like TH are common). Here it is at the level of random runes for k = 1 to 5, and per section for k = 1 to 100.",
+   "implies": "A cipher where each rune is keyed by the cipher rune before it (ciphertext autokey), under any fixed alphabet, would show it; it is ruled out."
+  },
+  {
+   "id": "no-repeated-phrases",
+   "title": "Repeated sequences occur only by chance",
+   "records": [
+    "unsolved-repeated-4grams",
+    "unsolved-repeated-5grams"
+   ],
+   "plain": "In a text encrypted with a short repeating key, common words at the same key position produce identical runs of runes. Here runs of 4 and 5 runes repeat about as often as in random runes.",
+   "implies": "Common words are not enciphered the same way twice: another sign the key does not repeat over short distances."
+  },
+  {
+   "id": "word-lengths",
+   "title": "Word lengths are unusual",
+   "records": [
+    "measure-unsolved-word-lengths"
+   ],
+   "plain": "The book keeps its word separators, so word lengths can be counted without decrypting anything: 2,896 words here. Two-rune words are 15% of them; in English they are over 20%.",
+   "implies": "Open. Either the separators are not plaintext word boundaries, or the language or spelling differs. Other projects count 2,921 and 2,928 words with other conventions; that difference is not resolved."
+  }
+ ]
+}

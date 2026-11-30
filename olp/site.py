@@ -581,6 +581,91 @@ def section_stats(st, s):
     return "".join(H) + "</section>"
 
 
+UNSOLVED = [7, 8, 9, 11, 12, 13, 14, 15]
+SUBNAV = ("<nav><div class=wrap><a href='../'>‹ Home</a><a href='../facts/'>Facts</a><a href='../ciphers/'>Possible ciphers</a>"
+          "<a href='../records/'>Records</a><a href='../stats/'>Statistics</a><a href='../#contribute' class=cta>Help</a>")
+
+def gh_file(path): return f"https://github.com/{REPO}/blob/main/{path}"
+
+def _value_line(r):
+    """One record's number in plain form, with what random runes and English give when the statistic is a number."""
+    v = r["value"]
+    if isinstance(v, (int, float)) and set(r["region"]) == {"segments"} or isinstance(v, (int, float)) and "segment" in r["region"]:
+        c = corpus.load(); a, b = c.span(r["region"]); ref = stat_reference(r["statistic"], r["params"], b - a)
+        p = (r.get("null") or {}).get("p_value")
+        return (f"<b>{esc(stat_label(r['statistic'], r['params']))} = {v}</b> · random runes: {ref['random'][1]:.4g} to {ref['random'][2]:.4g}"
+                f" · English: {ref['english']:.4g}" + (f" · chance of a value this far out: p = {p}" if p is not None else ""))
+    return f"<b>{esc(stat_label(r['statistic'], r['params']))}</b>: {esc(json.dumps(v)[:160])}"
+
+def facts_page(st):
+    """What is known about the unsolved pages: each fact explained in plain words, with its numbers taken from records."""
+    F = json.load(open(os.path.join(R.ROOT, "olp", "data", "facts.json"), encoding="utf-8"))["facts"]
+    by = {r["id"]: r for r in st["ok"]}
+    H = ["<header class='hero sub'><div class=wrap><p class=eyebrow><a href='../'>open-liber-primus</a> · facts</p>"
+         "<h1>What we know about the unsolved pages</h1><p class=lede>Measured properties of the ciphertext of segments 7–15 "
+         "(12,956 runes), in plain words. Every number comes from a record that you or your agent can replay with one command, "
+         "and gets the same result on any machine. Nothing here asks you to trust anyone.</p></div></header>" + SUBNAV
+         + "<a href='index.json'>Data (JSON)</a>" + GH + "</div></nav><main class=wrap>"]
+    data = []
+    for f in F:
+        rs = [by[i] for i in f["records"] if i in by]
+        H.append(f"<section class=fact id='{esc(f['id'])}'><h2>{esc(f['title'])}</h2><p>{esc(f['plain'])}</p><ul class=factnums>")
+        for r in rs:
+            H.append(f"<li>{_value_line(r)} <span class='muted small'>· record <a href='{gh_file(r['_file'])}'><code>{esc(r['id'])}</code></a> · "
+                     f"replay: <code>bin/olp check {esc(r['_file'])}</code></span></li>")
+        H.append(f"</ul><p><b>What follows:</b> {esc(f['implies'])}</p></section>")
+        data.append({**{k: f[k] for k in ("id", "title", "plain", "implies")},
+                     "records": [{"id": r["id"], "file": r["_file"], "statistic": r["statistic"], "params": r["params"], "value": r["value"],
+                                  "p_value": (r.get("null") or {}).get("p_value")} for r in rs]})
+    H.append("<section><h2>Add a fact</h2><p>Measure something new with <code>bin/olp measure</code> (it writes a record anyone can "
+             "replay), then propose its explanation for this page in a pull request to <code>olp/data/facts.json</code>. A fact needs "
+             "its record, a comparison with random runes and with English, and one plain sentence on what follows from it.</p></section>")
+    return "".join(H), data
+
+def ciphers_page(st):
+    """Which cipher classes the unsolved pages rule out: one row per class, one cell per segment, from class-test records only."""
+    CL = json.load(open(os.path.join(R.ROOT, "olp", "data", "classes.json"), encoding="utf-8"))["classes"]
+    key = lambda r: R.canon([r["cipher"], r["statistic"]])
+    rows = {key(cl): {**cl, "cells": {}} for cl in CL}
+    for r in st["ok"]:
+        if r["kind"] != "class_test": continue
+        k = key(r)
+        if k not in rows: rows[k] = {"id": r["id"], "name": f"Class of {r['id']}", "plain": "A class added by a record; its definition is in the record.", "cells": {}}
+        seg = r["region"].get("segment")
+        if seg is not None: rows[k]["cells"][seg] = r
+    cols = UNSOLVED + [1, 5]
+    H = ["<header class='hero sub'><div class=wrap><p class=eyebrow><a href='../'>open-liber-primus</a> · possible ciphers</p>"
+         "<h1>Which ciphers could have made these pages?</h1><p class=lede>Instead of trying keys one by one, a class test asks whether "
+         "<i>any</i> cipher of a kind could have produced a section. It encrypts English (the solved pages) with many randomly drawn ciphers "
+         "of that kind and compares one measurement with the real text. If the real text lies beyond nearly all of them (p ≤ 0.01), the "
+         "kind is ruled out there. Every cell links to its record; anyone can replay it.</p></div></header>" + SUBNAV
+         + "<a href='index.json'>Data (JSON)</a>" + GH + "</div></nav><main class=wrap><section>"
+         "<p class=muted>⊘ ruled out · ○ not ruled out by this test (still possible) · blank: not tested yet. Sections 1 and 5 are "
+         "solved; they are controls: a kind of cipher they really use must not be ruled out there. Assumptions behind every cell: the "
+         "plaintext is English like the solved pages, and the cipher is of the kind exactly as described.</p>"
+         "<div class=scroll><table class=ciphers><tr><th>kind of cipher</th>" + "".join(f"<th>{k}</th>" for k in UNSOLVED)
+         + "<th class=ctrl>1 (solved)</th><th class=ctrl>5 (solved)</th></tr>"]
+    data = []
+    for row in rows.values():
+        if not row["cells"]: continue
+        H.append(f"<tr><td><b>{esc(row['name'])}</b><div class='muted small'>{esc(row['plain'])}</div></td>")
+        cells = {}
+        for k in cols:
+            r = row["cells"].get(k)
+            if not r: H.append(f"<td{' class=ctrl' if k in (1, 5) else ''}></td>"); continue
+            out = r["outcome"] == "excluded"; cells[k] = {"outcome": r["outcome"], "p_value": r["p_value"], "record": r["id"], "file": r["_file"]}
+            H.append(f"<td class='{'out' if out else 'open'}{' ctrl' if k in (1, 5) else ''}'><a href='{gh_file(r['_file'])}' "
+                     f"title='{esc(r['id'])}: this text {r['value']}, the kind gives {r['simulated']['min']} to {r['simulated']['max']}, p = {r['p_value']}'>"
+                     f"{'⊘' if out else '○'}</a></td>")
+        H.append("</tr>")
+        data.append({"id": row["id"], "name": row["name"], "plain": row["plain"], "segments": cells})
+    H.append("</table></div></section><section><h2>Test a new kind of cipher</h2><p>Write the kind as decryption steps with random "
+             "draws (key length, key, mixed alphabet…), pick a measurement it should change, and run "
+             "<code>bin/olp classtest @spec.json '{\"segment\": 1}'</code> on a solved section first: it must not rule out a cipher that is "
+             "really there. Then run it on the unsolved sections and submit the records (<code>records/classtests/</code>). "
+             "See <a href='../explore.txt'>explore.txt</a> for agents.</p></section>")
+    return "".join(H), data
+
 def stats_page(st):
     """One statistic across all sections, against chance and English: the descriptive-statistics overview (/stats/)."""
     segs = st["segs"]; solved = {sg["k"] for sg in segs if sg["solved"]}
@@ -1587,7 +1672,7 @@ def build(d):
          f"<a class='tile tilelink' href='#tried'><b>{cells.get('excluded', 0)}</b><span>methods tried and failed →</span></a>"
          f"<a class='tile tilelink' href='#tasks'><b>{sum(1 for t in st['tasks'] if not t['_done_by'])}</b><span>open tasks →</span></a>"
          "</div>" + futhorc() + "</div></header>",
-         "<nav><div class=wrap><a href=#book>Book</a><a href=#tried>What was tried</a>"
+         "<nav><div class=wrap><a href='facts/'>Facts</a><a href='ciphers/'>Possible ciphers</a><a href=#book>Book</a><a href=#tried>What was tried</a>"
          "<a href=#verify>How we verify</a><a href=#tasks>Tasks</a><a href=#records>Records</a><a href=#library>Library</a><a href=#about>About Cicada</a>"
          "<a href='stats/'>Statistics</a><a href=#latest>Latest</a><a href=#ideas>Ideas</a><a href=#contribute class=cta>Contribute</a>" + GH + "</div></nav><main class=wrap>",
          # --- book
@@ -1691,6 +1776,10 @@ def build(d):
               "records": [x for x in idx if sg["k"] in x["sections"]]}, os.path.join(rd, "s", f"{sg['k']}.json"))
     page = head("Records · open-liber-primus", "../") + records_page(st, idx) + "</main>" + tail(data(), "../")
     open(os.path.join(rd, "index.html"), "w", encoding="utf-8").write(page)
+    for name, fn, title in (("facts", facts_page, "Facts"), ("ciphers", ciphers_page, "Possible ciphers")):
+        dd = os.path.join(d, name); os.makedirs(dd, exist_ok=True); body, pdata = fn(st)
+        open(os.path.join(dd, "index.html"), "w", encoding="utf-8").write(head(f"{title} · open-liber-primus", "../") + body + "</main>" + tail(data(), "../"))
+        dump({"site": SITE, name: pdata}, os.path.join(dd, "index.json"))
     sd_ = os.path.join(d, "stats"); os.makedirs(sd_, exist_ok=True); body, sdata = stats_page(st)
     open(os.path.join(sd_, "index.html"), "w", encoding="utf-8").write(head("Statistics · open-liber-primus", "../") + body + "</main>" + tail(data(), "../"))
     dump({"note": "random95: central 95% for uniform random runes of the section's length; english: mean over windows of the solved plaintext",

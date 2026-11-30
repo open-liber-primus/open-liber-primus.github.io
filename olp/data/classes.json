@@ -1,0 +1,405 @@
+{
+ "about": "Cipher classes shown on the Possible ciphers page. A class test record belongs to a class when its cipher (steps and draws) is exactly the one here; a record with a new cipher appears as its own class. Names and descriptions are plain words; the evidence is the records.",
+ "classes": [
+  {
+   "id": "vigenere-1-20-plain",
+   "name": "Repeating key, 1–20 runes",
+   "plain": "A short key word used over and over, added to every rune (the Vigenère cipher). Segment 5 of the book is like this.",
+   "cipher": {
+    "steps": [
+     {
+      "op": "vigenere",
+      "key": {
+       "var": "key"
+      },
+      "literal": {
+       "var": "lit"
+      }
+     }
+    ],
+    "vars": {
+     "key": {
+      "key": {
+       "length": [
+        1,
+        20
+       ]
+      }
+     },
+     "lit": {
+      "values": [
+       {}
+      ]
+     }
+    }
+   },
+   "statistic": "periodic_ioc"
+  },
+  {
+   "id": "vigenere-1-20-f-skip",
+   "name": "Repeating key, 1–20 runes, F runes skipped",
+   "plain": "As above, but every F rune is left as it is and does not use up the key, the rule found on the solved pages (segment 1).",
+   "cipher": {
+    "steps": [
+     {
+      "op": "vigenere",
+      "key": {
+       "var": "key"
+      },
+      "literal": {
+       "var": "lit"
+      }
+     }
+    ],
+    "vars": {
+     "key": {
+      "key": {
+       "length": [
+        1,
+        20
+       ]
+      }
+     },
+     "lit": {
+      "values": [
+       {
+        "runes": [
+         "ᚠ"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "statistic": "periodic_ioc"
+  },
+  {
+   "id": "vigenere-21-60-plain",
+   "name": "Repeating key, 21–60 runes",
+   "plain": "A longer key word or phrase used over and over, added to every rune.",
+   "cipher": {
+    "steps": [
+     {
+      "op": "vigenere",
+      "key": {
+       "var": "key"
+      },
+      "literal": {
+       "var": "lit"
+      }
+     }
+    ],
+    "vars": {
+     "key": {
+      "key": {
+       "length": [
+        21,
+        60
+       ]
+      }
+     },
+     "lit": {
+      "values": [
+       {}
+      ]
+     }
+    }
+   },
+   "statistic": "periodic_ioc"
+  },
+  {
+   "id": "vigenere-21-60-f-skip",
+   "name": "Repeating key, 21–60 runes, F runes skipped",
+   "plain": "A longer repeating key with the F rule of the solved pages.",
+   "cipher": {
+    "steps": [
+     {
+      "op": "vigenere",
+      "key": {
+       "var": "key"
+      },
+      "literal": {
+       "var": "lit"
+      }
+     }
+    ],
+    "vars": {
+     "key": {
+      "key": {
+       "length": [
+        21,
+        60
+       ]
+      }
+     },
+     "lit": {
+      "values": [
+       {
+        "runes": [
+         "ᚠ"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "statistic": "periodic_ioc"
+  },
+  {
+   "id": "quagmire-1-20-plain",
+   "name": "Repeating key inside mixed alphabets, 1–20 runes",
+   "plain": "A short repeating key added after the runes are swapped by one secret alphabet, and swapped again by another afterwards (Quagmire I–IV and similar).",
+   "cipher": {
+    "steps": [
+     {
+      "op": "substitution",
+      "alphabet": {
+       "var": "s2"
+      }
+     },
+     {
+      "op": "vigenere",
+      "key": {
+       "var": "key"
+      },
+      "literal": {
+       "var": "lit"
+      }
+     },
+     {
+      "op": "substitution",
+      "alphabet": {
+       "var": "s1"
+      }
+     }
+    ],
+    "vars": {
+     "s1": {
+      "permutation": {}
+     },
+     "s2": {
+      "permutation": {}
+     },
+     "key": {
+      "key": {
+       "length": [
+        1,
+        20
+       ]
+      }
+     },
+     "lit": {
+      "values": [
+       {}
+      ]
+     }
+    }
+   },
+   "statistic": "periodic_ioc"
+  },
+  {
+   "id": "quagmire-1-20-f-skip",
+   "name": "Repeating key inside mixed alphabets, F runes skipped",
+   "plain": "The same, with the F rule of the solved pages.",
+   "cipher": {
+    "steps": [
+     {
+      "op": "substitution",
+      "alphabet": {
+       "var": "s2"
+      }
+     },
+     {
+      "op": "vigenere",
+      "key": {
+       "var": "key"
+      },
+      "literal": {
+       "var": "lit"
+      }
+     },
+     {
+      "op": "substitution",
+      "alphabet": {
+       "var": "s1"
+      }
+     }
+    ],
+    "vars": {
+     "s1": {
+      "permutation": {}
+     },
+     "s2": {
+      "permutation": {}
+     },
+     "key": {
+      "key": {
+       "length": [
+        1,
+        20
+       ]
+      }
+     },
+     "lit": {
+      "values": [
+       {
+        "runes": [
+         "ᚠ"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "statistic": "periodic_ioc"
+  },
+  {
+   "id": "gromark-digits",
+   "name": "Digit keys under a mixed alphabet (Gromark-type)",
+   "plain": "A long key made only of the numbers 0–9, added to each rune, then a secret alphabet swap (Gronsfeld, Gromark).",
+   "cipher": {
+    "steps": [
+     {
+      "op": "substitution",
+      "alphabet": {
+       "var": "perm"
+      }
+     },
+     {
+      "op": "vigenere",
+      "key": {
+       "var": "key"
+      }
+     }
+    ],
+    "vars": {
+     "perm": {
+      "permutation": {}
+     },
+     "key": {
+      "key": {
+       "length": "n",
+       "alphabet": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+       ]
+      }
+     }
+    }
+   },
+   "statistic": "ioc"
+  },
+  {
+   "id": "autokey-mixed",
+   "name": "Plaintext autokey inside mixed alphabets",
+   "plain": "Each rune is keyed by the plaintext rune 1 to 20 places before it (its position in the alphabet or its prime value), with secret alphabet swaps before and after.",
+   "cipher": {
+    "steps": [
+     {
+      "op": "substitution",
+      "alphabet": {
+       "var": "s3"
+      }
+     },
+     {
+      "op": "autokey",
+      "primer": {
+       "var": "pr"
+      },
+      "map": {
+       "var": "m"
+      }
+     },
+     {
+      "op": "substitution",
+      "alphabet": {
+       "var": "s1"
+      }
+     }
+    ],
+    "vars": {
+     "s1": {
+      "permutation": {}
+     },
+     "s3": {
+      "permutation": {}
+     },
+     "pr": {
+      "key": {
+       "length": [
+        1,
+        20
+       ]
+      }
+     },
+     "m": {
+      "values": [
+       "index",
+       "prime"
+      ]
+     }
+    }
+   },
+   "statistic": "ioc"
+  },
+  {
+   "id": "recurrence2",
+   "name": "Keys from a two-term rule",
+   "plain": "Each key value is computed from the two before it, k(n+1) = a·k(n) + b·k(n−1) mod 29, like the Fibonacci numbers but with any a, b and starting pair.",
+   "cipher": {
+    "steps": [
+     {
+      "op": "recurrence",
+      "a": {
+       "var": "a"
+      },
+      "b": {
+       "var": "b"
+      },
+      "s0": {
+       "var": "s0"
+      },
+      "s1": {
+       "var": "s1"
+      }
+     }
+    ],
+    "vars": {
+     "a": {
+      "range": [
+       0,
+       28
+      ]
+     },
+     "b": {
+      "range": [
+       0,
+       28
+      ]
+     },
+     "s0": {
+      "range": [
+       0,
+       28
+      ]
+     },
+     "s1": {
+      "range": [
+       0,
+       28
+      ]
+     }
+    }
+   },
+   "statistic": "lag_z"
+  }
+ ]
+}
