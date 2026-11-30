@@ -14,6 +14,9 @@
                                 cipher (steps + draw domains), statistic, params, reduce, draws, tail; see
                                 olp/classtest.py. Simulates the class on English and compares with the real text
   classtest --task ID [--out FILE]     the same, with the spec and region of a class-test task
+  tried SPEC REGION [--json]    has this been tried? SPEC is a search family, a class spec or a recipe (JSON or @file);
+                                the answer comes from the records: tried, partly (and what is not covered), kind tested,
+                                elsewhere, planned, claimed (see olp/coverage.py)
   idea ID [--out FILE]          run the test an idea record (records/ideas/ID.json) committed to, and write its record
   ideas                         every idea with its state: waiting for its test, held up, or failed
   shard TASK [--batch N] [--first]  brute force: pick an uncovered shard of a search task (random unless --first) and
@@ -143,6 +146,12 @@ def main(argv):
         if task: rec["task"] = task[0]
         print(json.dumps(rec, ensure_ascii=False))
         if out: write(stamp(rec), out[0])
+        return 0
+    if cmd == "tried":
+        from . import coverage as CV
+        as_json = "--json" in args; args = [x for x in args if x != "--json"]
+        rep_ = CV.tried(arg_json(args[0]), arg_json(args[1]))
+        print(json.dumps(rep_, indent=1, default=list) if as_json else CV.text(rep_))
         return 0
     if cmd in ("idea", "ideas"):
         from . import ideas as I

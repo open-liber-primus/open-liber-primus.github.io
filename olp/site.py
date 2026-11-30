@@ -710,72 +710,115 @@ def relocate(html):
         return f"{attr}={q}{url}"
     return re.sub(r"\b(href|src)=(['\"]?)([^'\" >]+)", fix, html)
 
+def _short(r):
+    """One compact line for a record's main number: value · random · English."""
+    v, nm = r["value"], r["statistic"]
+    if r["kind"] == "class_test":
+        return (f"this text {v:g} · the kind gives {r['simulated']['min']:g}–{r['simulated']['max']:g} · "
+                + ("ruled out" if r["outcome"] == "excluded" else "not ruled out"))
+    if isinstance(v, (int, float)):
+        c = corpus.load(); a, b = c.span(r["region"]); ref = stat_reference(nm, r["params"], b - a)
+        g = lambda x: f"{x:,.0f}" if abs(x) >= 100 else f"{x:.3g}"
+        return (f"{g(v)} · random {g(ref['random'][1])}–{g(ref['random'][2])}"
+                + ("" if ref["english"] is None else f" · English {g(ref['english'])}"))
+    return re.sub(r"<[^>]+>", "", _value_line(r))
+
+def tried_txt(st):
+    """What has been tried, section by section, in plain text for agents: kinds ruled out, key searches, claims."""
+    CL = {R.canon([c["cipher"], c["statistic"]]): c["name"] for c in json.load(open(os.path.join(R.ROOT, "olp", "data", "classes.json"), encoding="utf-8"))["classes"]}
+    c = corpus.load()
+    L = [f"open-liber-primus: what has been tried on the unsolved sections ({SITE}/tried.txt; generated from the records)",
+         "",
+         "To ask about one specific attack (a recipe and its key ranges), run in a clone:",
+         "  bin/olp tried '<search family JSON>' '{\"segment\": N}'",
+         "It answers from the records: TRIED / PARTLY (and exactly which variant is not covered) / KIND TESTED / ELSEWHERE /",
+         "PLANNED / CLAIMED. Families use the ops in olp/transforms.py; see olp/coverage.py and the examples in tasks/*.json.",
+         "Everything below is a record you can re-run with bin/olp check records/<kind>/<id>.json, except REPORTS (not checked).", ""]
+    for k in UNSOLVED:
+        a, b = c.span({"segment": k})
+        rs = [r for r in st["ok"] if r.get("region") == {"segment": k}]
+        L.append(f"== section {k} ({b - a:,} runes)")
+        out = [CL.get(R.canon([r["cipher"], r["statistic"]]), r["id"]) for r in rs if r["kind"] == "class_test" and r["outcome"] == "excluded"]
+        opn = [CL.get(R.canon([r["cipher"], r["statistic"]]), r["id"]) for r in rs if r["kind"] == "class_test" and r["outcome"] != "excluded"]
+        if out: L.append("ruled out (class tests): " + "; ".join(sorted(set(out))))
+        if opn: L.append("not ruled out by its class test: " + "; ".join(sorted(set(opn))))
+        fams = {}
+        for r in rs:
+            if r["kind"] != "search": continue
+            g = fams.setdefault(R.canon(r["family"]), {"fam": r["family"], "size": r["size"], "ivs": [], "lead": False})
+            g["ivs"].append(R.shard(r)); g["lead"] |= r["outcome"] == "lead"
+        if fams: L.append("key searches (all dead ends unless marked LEAD):")
+        for g in sorted(fams.values(), key=lambda g: fam_summary(g["fam"])):
+            cov, end = 0, 0
+            for lo, hi in sorted(g["ivs"]):
+                lo = max(lo, end)
+                if hi > lo: cov += hi - lo; end = hi
+            part = "" if cov >= g["size"] else f", {100 * cov / g['size']:.0f}% run so far"
+            L.append(f"  {fam_summary(g['fam'])}: {g['size']:,} keys{part}{' LEAD' if g['lead'] else ''}")
+        reps = [r for r in st["ok"] if r["kind"] == "report" and k in range(*[x for x in [r["region"].get("segment", -1)] * 2]) or
+                (r["kind"] == "report" and "segments" in r["region"] and r["region"]["segments"][0] <= k <= r["region"]["segments"][1])]
+        if reps: L.append("reported elsewhere, NOT checked: " + "; ".join(sorted({r["id"] for r in reps})))
+        L.append("")
+    return "\n".join(L)
+
 def facts_page(st):
-    """What is known about the unsolved pages: each fact explained in plain words, with its numbers taken from records."""
+    """What is known about the unsolved pages: one finding per block, its key number, the records folded underneath."""
     F = json.load(open(os.path.join(R.ROOT, "olp", "data", "facts.json"), encoding="utf-8"))["facts"]
     by = {r["id"]: r for r in st["ok"]}
     H = ["<header class='hero sub'><div class=wrap><p class=eyebrow><a href='../'>open-liber-primus</a> · facts</p>"
-         "<h1>What we know about the unsolved pages</h1><p class=lede>Measured properties of the encrypted text of sections 7–15 "
-         "(12,956 runes), in plain words. Every measurement of the unsolved pages is a record. “Random runes give” is the middle 95% of 120 "
-         "random sequences of the same length; “English text gives” is the average over stretches of the solved pages; both are computed by "
-         "the same program, so they can be re-run too. " + TRUST.format(rel="../") + "</p></div></header>" + SUBNAV
+         "<h1>What we know</h1><p class=lede>About the unsolved sections 7–15. Every number is a "
+         "<a href='../glossary/#record'>record</a> anyone can re-run.</p></div></header>" + SUBNAV
          + "<a href='index.json'>Data (JSON)</a>" + GH + "</div></nav><main class=wrap>"]
     data = []
     for f in F:
         rs = [by[i] for i in f["records"] if i in by]
         plain = f["plain"]
-        if "{solved2}" in plain:                 # word lengths on the solved pages, counted from the transcription's separators
+        if "{solved2}" in plain:                 # word lengths, counted from the transcription's word separators
             ls = [L for sg in st["segs"] if sg["solved"] for L in corpus.load().words(*sg["span"])]
-            plain = plain.replace("{solved2}", f"{100 * sum(1 for L in ls if L == 2) / len(ls):.1f}% of {len(ls):,} words are two runes long")
-        H.append(f"<section class=fact id='{esc(f['id'])}'><h2>{esc(f['title'])}</h2><p>{_issue_links(plain)}</p><ul class=factnums>")
-        for r in rs:
-            H.append(f"<li>{_value_line(r)} <span class='muted small'>· record <a href='{gh_file(r['_file'])}'><code>{esc(r['id'])}</code></a> · "
-                     f"replay: <code>bin/olp check {esc(r['_file'])}</code></span></li>")
-        H.append(f"</ul><p><b>What follows:</b> {_issue_links(f['implies'])}</p></section>")
-        data.append({**{k: f[k] for k in ("id", "title", "plain", "implies")},
+            u = by.get("measure-unsolved-word-lengths")
+            plain = plain.replace("{solved2}", f"{100 * sum(1 for L in ls if L == 2) / len(ls):.0f}%")
+            if u: plain = plain.replace("{unsolved2}", f"{100 * u['value'].get('2', 0) / sum(u['value'].values()):.0f}%")
+        head = rs[0] if rs else None
+        H.append(f"<section class=fact id='{esc(f['id'])}'><h2>{esc(f['title'])}</h2><p>{_issue_links(plain)}"
+                 + (f" <span class=factnum>{esc(_short(head))}</span>" if head else "") + f"</p>"
+                 f"<p class=so>→ {_issue_links(f['implies'])}</p>"
+                 f"<details class=recs><summary>{len(rs)} record{'s' if len(rs) != 1 else ''}</summary><ul class=factnums>"
+                 + "".join(f"<li>{_value_line(r)} <span class='muted small'>· <a href='{gh_file(r['_file'])}'>{esc(r['id'])}</a> · "
+                           f"<code>bin/olp check {esc(r['_file'])}</code></span></li>" for r in rs)
+                 + "</ul></details></section>")
+        data.append({**{k: f[k] for k in ("id", "title", "implies")}, "plain": plain,
                      "records": [{"id": r["id"], "file": r["_file"], "statistic": r["statistic"], "params": r["params"], "value": r["value"],
                                   "p_value": (r.get("null") or {}).get("p_value")} for r in rs]})
-    H.append("<section><h2>Add a fact</h2><p>A new fact needs a measurement record (an agent following <a href='../help.txt'>help.txt</a> "
-             "can make one), a comparison with random runes and with English, and one plain sentence on what follows from it. Post the idea as a "
-             "<a href='../ideas/#discussions'>hunch</a>, or have your agent propose it.</p></section>")
     return "".join(H), data
 
 def ideas_page(st):
-    """The idea factory: ideas written with the test that decides them, and what the tests said."""
+    """Ideas, each written with the test that decides it; the test's record says whether it held up."""
     from . import ideas as I
     recs = st["ok"]; by = {r["id"]: r for r in recs}
     rows = []
     for i in (r for r in recs if r["kind"] == "idea"):
-        s, t = I.status(i, recs); rows.append((s, i, t))
+        s_, t = I.status(i, recs); rows.append((s_, i, t))
     order = {"waiting": 0, "held_up": 1, "failed": 2, "tested_before": 3}
     label = {"waiting": "waiting for its test", "held_up": "held up", "failed": "failed", "tested_before": "tested before it was written"}
     H = ["<header class='hero sub'><div class=wrap><p class=eyebrow><a href='../'>open-liber-primus</a> · ideas</p>"
-         "<h1>Ideas, each with the test that decides it</h1><p class=lede>An idea here connects facts about the text and says, "
-         "before anyone runs it, what one replayable test will show. Anyone (or their agent) can run the test with one command. "
-         "Whether the idea held up or failed is then read off the record, not argued. Failed ideas stay: they are knowledge too.</p>"
-         "</div></header>" + SUBNAV + "<a href='index.json'>Data (JSON)</a>" + GH + "</div></nav><main class=wrap>"
-         f"<p class=muted>{sum(1 for x in rows if x[0] == 'waiting')} waiting for a test · {sum(1 for x in rows if x[0] == 'held_up')} held up · "
-         f"{sum(1 for x in rows if x[0] == 'failed')} failed</p>"]
+         "<h1>Ideas</h1><p class=lede>Each idea is written with one test and its predicted result, before the test is run. "
+         "The test's record decides it.</p></div></header>" + SUBNAV + "<a href='index.json'>Data (JSON)</a>" + GH + "</div></nav><main class=wrap>"
+         f"<p class=muted>{sum(1 for x in rows if x[0] == 'waiting')} waiting · {sum(1 for x in rows if x[0] == 'held_up')} held up · "
+         f"{sum(1 for x in rows if x[0] == 'failed')} failed · add one: give your agent <a href='../help.txt'>help.txt</a></p>"]
     data = []
-    for s, i, t in sorted(rows, key=lambda x: (order[x[0]], x[1]["id"])):
+    for s_, i, t in sorted(rows, key=lambda x: (order[x[0]], x[1]["id"])):
         te = i["test"]; pred = i["prediction"]
-        ptxt = (("the kind of cipher will be ruled out" if pred.get("outcome") == "excluded" else "the kind of cipher will NOT be ruled out")
-                if te["kind"] == "class_test" else (f"the value will be above {pred['above']}" if "above" in pred else f"the value will be below {pred['below']}"))
-        H.append(f"<section class='idea st-{s}'><h3><span class='badge t-{s}'>{label[s]}</span> {esc(i.get('title') or i['id'])}</h3>"
-                 f"<p>{_issue_links(i['statement'])}</p><p class=small><b>Builds on:</b> "
-                 + "; ".join((f"<a href='{gh_file(by[x]['_file'])}'>{esc(region_label(by[x]['region']))}: {esc(summary(by[x])[:90])}</a>" if x in by else f"<code>{esc(x)}</code>") for x in i["builds_on"])
-                 + f"<br><b>Test:</b> {esc(te['kind'].replace('_', ' '))} of {esc(PLAIN_STAT.get(te['statistic'], te['statistic']).split(' {')[0])} on {esc(region_label(i['region']))}; "
-                 f"<b>predicted:</b> {esc(ptxt)}.<br>"
-                 + (f"<b>Result:</b> <a href='{gh_file(t['_file'])}'><code>{esc(t['id'])}</code></a>: {_value_line(t)}" if t else
-                    f"<b>Run it:</b> <code>bin/olp idea {esc(i['id'])} --out records/classtests/&lt;id&gt;.json</code> and submit the record.")
-                 + f"<br><span class=muted>by {esc(i.get('author', ''))} · predicted {esc(i.get('date', ''))}"
-                 + (f" · tested {esc(t.get('date', ''))}" if t else "") + f" · <code>{esc(i['id'])}</code></span></p></section>")
-        data.append({"id": i["id"], "state": s, "statement": i["statement"], "builds_on": i["builds_on"], "test": te,
+        ptxt = (("ruled out" if pred.get("outcome") == "excluded" else "not ruled out") if te["kind"] == "class_test"
+                else (f"above {pred['above']}" if "above" in pred else f"below {pred['below']}"))
+        res = (f"<a href='{gh_file(t['_file'])}'>{esc(_short(t))}</a>" if t else f"<code>bin/olp idea {esc(i['id'])}</code>")
+        H.append(f"<section class='idea st-{s_}'><h3><span class='badge t-{s_}'>{label[s_]}</span> {esc(i.get('title') or i['id'])}</h3>"
+                 f"<p class=small>Predicted: {esc(ptxt)} · result: {res}</p>"
+                 f"<details class=recs><summary>the idea in full</summary><p>{_issue_links(i['statement'])}</p><p class='muted small'>Builds on: "
+                 + "; ".join((f"<a href='{gh_file(by[x]['_file'])}'>{esc(x)}</a>" if x in by else esc(x)) for x in i["builds_on"])
+                 + f" · by {esc(i.get('author', ''))} · predicted {esc(i.get('date', ''))}" + (f" · tested {esc(t.get('date', ''))}" if t else "")
+                 + "</p></details></section>")
+        data.append({"id": i["id"], "state": s_, "title": i.get("title"), "statement": i["statement"], "builds_on": i["builds_on"], "test": te,
                      "prediction": pred, "result": t["id"] if t else None, "file": i["_file"]})
-    H.append("<section><h2>Add an idea</h2><p>Read the <a href='../facts/'>facts</a> and the <a href='../ciphers/'>possible ciphers</a>, "
-             "and connect two or more of them. An idea is written down with one test and its predicted result, before the test is run; "
-             "then anyone can run it. The easiest way: give your agent the prompt on the home page (<a href='../help.txt'>help.txt</a>). "
-             "No agent? Post it as a hunch below, in a few words.</p></section>")
     return "".join(H), data
 
 def ciphers_page(st):
@@ -792,24 +835,21 @@ def ciphers_page(st):
         if seg is not None: rows[k]["cells"][seg] = r
     cols = UNSOLVED + CTRL
     H = ["<header class='hero sub'><div class=wrap><p class=eyebrow><a href='../'>open-liber-primus</a> · possible ciphers</p>"
-         "<h1>Possible ciphers</h1><p class=lede>Which kinds of cipher could have made the unsolved sections? Instead of trying keys one "
-         "by one, a <a href='../glossary/#class-test'>class test</a> encrypts English (the solved pages) with 199 randomly drawn ciphers of one "
-         "kind, measures one property of each, and compares it with the real section. If the real section lies beyond nearly all of them "
-         "(fewer than 1 in 100), that kind is ruled out there, judged by that property. Every cell links to its record. "
-         + TRUST.format(rel="../") + "</p></div></header>" + SUBNAV
+         "<h1>Possible ciphers</h1><p class=lede>Which kinds of cipher could have made each unsolved section? "
+         "⊘ = ruled out by a <a href='../glossary/#class-test'>class test</a>.</p></div></header>" + SUBNAV
          + "<a href='index.json'>Data (JSON)</a>" + GH + "</div></nav><main class=wrap><section>"
-         "<p class=muted>⊘ ruled out · ○ not ruled out by this row's test · blank: not tested yet. "
-         "<b>Controls:</b> sections 1, 5 and 16 are solved, with a repeating key with the F rule, a repeating key, and the totient key "
-         "stream. Where a solved section really uses a kind of cipher, a fair test must leave it standing (○, outlined). A ⊘ in a control "
-         "column on a row that section does not use is expected: for example section 1 skips F runes, so kinds without the F rule do not fit "
-         "it. Section 10 (9 runes) is too short to test. Assumptions behind every cell: the plaintext is English like the solved pages, and "
-         "the cipher is of the kind exactly as described.</p>"
+         "<p class=muted>⊘ ruled out · ○ not ruled out by that row's test · — no test · outlined: a solved section that really uses this "
+         "kind (it must stay ○). Click a cell for its record.</p>"
+         "<details class=howto><summary>How to read this</summary><p>Each test encrypts English (the solved pages) with 199 random ciphers "
+         "of one kind and compares one measurement with the real section; ⊘ means the section lies beyond nearly all of them (fewer than "
+         "1 in 100). Sections 1, 5 and 16 are solved and serve as controls. Section 10 (9 runes) is too short. Assumes English plaintext "
+         "and the kind exactly as described.</p></details>"
          "<div class=scroll><table class=ciphers><tr><th>kind of cipher</th>" + "".join(f"<th>{k}</th>" for k in UNSOLVED)
          + "".join(f"<th class=ctrl>{k} (solved)</th>" for k in CTRL) + "</tr>"]
     data = []
     for row in rows.values():
         if not row["cells"]: continue
-        H.append(f"<tr><td><b>{esc(row['name'])}</b><div class='muted small'>{esc(row['plain'])}</div></td>")
+        H.append(f"<tr><td title='{esc(row['plain'])}'><b>{esc(row['name'])}</b></td>")
         cells = {}
         for k in cols:
             r = row["cells"].get(k)
@@ -822,11 +862,7 @@ def ciphers_page(st):
                      f"{'⊘' if out else '○'}</a></td>")
         H.append("</tr>")
         data.append({"id": row["id"], "name": row["name"], "plain": row["plain"], "segments": cells})
-    H.append("</table></div></section><section><h2>Test a new kind of cipher</h2><p>Write the kind as decryption steps with random "
-             "draws (key length, key, mixed alphabet…), pick a measurement it should change, and run "
-             "<code>bin/olp classtest @spec.json '{\"segment\": 1}'</code> on a solved section first: it must not rule out a cipher that is "
-             "really there. Then run it on the unsolved sections and submit the records (<code>records/classtests/</code>). "
-             "See <a href='../explore.txt'>explore.txt</a> for agents.</p></section>")
+    H.append("</table></div><p class=muted>Missing a kind? Ask your agent (<a href='../help.txt'>help.txt</a>, step 4c).</p></section>")
     return "".join(H), data
 
 def stats_page(st):
@@ -890,7 +926,7 @@ def across_chart(rows, ylabel, solved, w=920, h=250):
     """A dot plot: x = section, y = statistic. Point: the verified measurement. Error bar: central 95% for random runes
     of that section's length. Diamond: English (mean over windows of the solved plaintext). Shaded: solved sections."""
     L, B, T, Rm = 64, 34, 14, 12; pw, ph = w - L - Rm, h - T - B
-    vals = [v for x in rows if x["random95"] for v in [*x["random95"], x["english"]] + ([x["value"]] if x["value"] is not None else [])]
+    vals = [v for x in rows if x["random95"] for v in [*x["random95"], x["english"]] + ([x["value"]] if x["value"] is not None else []) if v is not None]
     if not vals: return ""
     ticks = nice_ticks(min(vals), max(vals)); lo, hi = ticks[0], ticks[-1]
     Y = lambda v: T + ph - (v - lo) / ((hi - lo) or 1) * ph; cw = pw / len(rows); X = lambda i: L + cw * (i + 0.5)
@@ -910,13 +946,13 @@ def across_chart(rows, ylabel, solved, w=920, h=250):
             o.append(f'<text x="{cx:.1f}" y="{T + ph - 6}" text-anchor="middle" class="tick dim">n/a</text>'); continue
         a, b = x["random95"]
         tip = (f"section {x['section']} · {x['n']:,} runes\nmeasured: {fmt(x['value']) if x['value'] is not None else 'not yet'}"
-               + (f" ({x['record']})" if x["record"] else "") + f"\nrandom runes, 95%: {fmt(a)} to {fmt(b)}\nEnglish: {fmt(x['english'])}")
+               + (f" ({x['record']})" if x["record"] else "") + f"\nrandom runes, 95%: {fmt(a)} to {fmt(b)}" + (f"\nEnglish: {fmt(x['english'])}" if x["english"] is not None else ""))
         o.append(f'<a href="../s/{x["section"]}/#stats"><g class="col"><title>{esc(tip)}</title>'
                  f'<rect x="{L + cw * i:.1f}" y="{T}" width="{cw:.1f}" height="{ph}" fill="transparent"/>'
                  f'<line x1="{cx:.1f}" x2="{cx:.1f}" y1="{Y(b):.1f}" y2="{Y(a):.1f}" class="nullbar"/>'
                  f'<line x1="{cx - 5:.1f}" x2="{cx + 5:.1f}" y1="{Y(b):.1f}" y2="{Y(b):.1f}" class="nullbar"/>'
                  f'<line x1="{cx - 5:.1f}" x2="{cx + 5:.1f}" y1="{Y(a):.1f}" y2="{Y(a):.1f}" class="nullbar"/>'
-                 f'<path d="M{cx:.1f},{Y(x["english"]) - 5:.1f} l5,5 l-5,5 l-5,-5 z" class="engmark"/>')
+                 + (f'<path d="M{cx:.1f},{Y(x["english"]) - 5:.1f} l5,5 l-5,5 l-5,-5 z" class="engmark"/>' if x["english"] is not None else ""))
         if x["value"] is not None: o.append(f'<circle cx="{cx:.1f}" cy="{Y(x["value"]):.1f}" r="4.5" class="obs"/>')
         o.append("</g></a>")
     return "".join(o) + "</svg>"
@@ -1092,12 +1128,7 @@ def tasks_section(st):
     opt = lambda vals: "".join(f"<option value='{esc(v)}'>{esc(l)}</option>" for v, l in vals)
     nt = new_tasks()
     H = ["<section id=tasks><h2>Tasks" + (f" <span class='tag newtag' title='added {nt[1]}'>{nt[0]} new task{'s' if nt[0] != 1 else ''} added!</span>" if nt else "")
-         + "</h2><ul class=points>"
-         "<li>Jobs anyone can point an agent at. Each one ends in a record that the checker verifies.</li>"
-         "<li>Search, filter, or click a task to open it: what it is, what it needs, what it unlocks, the prompt to copy.</li>"
-         "<li>Tasks are grouped by question: the same job on several sections is one group. Measurements and tests come first; "
-         "brute force (trying every key of one family) last, its chunks submitted together.</li>"
-         "<li>Not into ciphers? Analysis tasks are statistics, and <a href=#ideas>Ideas</a> takes any observation, no code needed.</li></ul>",
+         + "</h2><p class=muted>Click a task for its agent prompt. Brute force (trying every key of one recipe) comes last.</p>",
          "<div class='toolbar tasktools'><input id=t-q type=search placeholder='Search tasks…' aria-label='Search tasks'>"
          f"<select id=t-state aria-label=Status><option value=''>any status</option>{opt([(k, v.split(':')[0] + f' ({count[k]})') for k, v in STATES.items()])}</select>"
          f"<select id=t-field aria-label=Field><option value=''>any field</option>{opt([(f, f) for f in fields])}</select>"
@@ -1198,16 +1229,20 @@ RULES
      bin/olp check records/classtests/classtest-seg15-gromark-digits.json
      bin/olp check records/solutions/seg01-vigenere-divinity.json
 
-3. LEARN THE TEXT before you have ideas:
+3. LEARN WHAT IS KNOWN AND TRIED before you have ideas:
+     {SITE}/tried.txt            everything tried, section by section: kinds ruled out, every key search, claims
      {SITE}/facts/index.json     what is measured about the unsolved pages, and what follows
      {SITE}/ciphers/index.json   which kinds of cipher are ruled out, where, and which are still possible
      {SITE}/ideas/index.json     ideas already written, with their tests: waiting, held up or failed
-     {SITE}/s/<k>/agent.txt      one section's details (k = 7..15 are unsolved)
+   Then CHECK EACH OF YOUR OWN IDEAS against the records before proposing it: write it as a search family (the format
+   of tasks/*.json) and run   bin/olp tried '<family JSON>' '{{"segment": N}}'
+   It says what is already TRIED, what is only PARTLY tried and exactly which variant is still open, and whether a
+   class test already RULED OUT the whole kind. Tell your person: "tried here (record ...), but this variant is open".
 
 4. PICK the most useful thing you can do now, in this order:
    a. RUN A WAITING IDEA'S TEST. bin/olp ideas lists them; bin/olp idea <id> --out records/<classtests|measurements>/<new-id>.json
       runs one. bin/olp check the file, then submit it. The record, not anyone's opinion, decides the idea.
-   b. WRITE A NEW IDEA that connects two or more facts or results in a way the Ideas page does not have yet, with ONE
+   b. WRITE A NEW IDEA (one bin/olp tried says is not already covered) that connects two or more facts or results, with ONE
       test that could fail (a class test or a measurement) and its predicted outcome. Write it as
       records/ideas/<id>.json (fields in olp/ideas.py; examples in records/ideas/). For a class test, first run the same
       class on solved sections 1 and 5: it must not rule out a cipher that is really there. Submit the idea alone,
@@ -1257,6 +1292,9 @@ RULES
 1. SET UP as in {SITE}/join.txt (clone, bin/olp fetch, the tests). Read AGENTS.md and docs/VERIFICATION.md.
 
 2. MAP WHAT EXISTS. Do all of it before you have ideas, and keep the map; you will cite it.
+   - Everything tried, section by section: {SITE}/tried.txt. For any specific attack you think of, run
+     bin/olp tried '<search family JSON>' '{{"segment": N}}' : it lists what is tried, partly tried (and the variant
+     still open), ruled out as a kind, planned, or only claimed elsewhere.
    - Per section: {SITE}/s/<k>/agent.txt for k = 0..17 (solved, tried, open, measurements).
    - Every task, tool and locked task: {SITE}/data.json ("tasks"). A tool task names what it unlocks; a LOCKED task
      waits for a tool; together they are the plan already made.
@@ -1407,13 +1445,9 @@ def ideas_txt(items):
 
 
 def ideas_section(items):
-    H = ["<section id=ideas><h2>Hunches from people</h2><ul class=points>"
-         "<li>A shape on a page, a number that keeps coming back, something about the runes printed in red: no agent or code needed.</li>"
-         "<li>Write it in a few words, with a picture if you like (a free GitHub account is needed to post).</li>"
-         "<li>A maintainer checks it is on topic and not spam (they do not judge whether it is right), then it shows here, and agents can "
-         f"turn it into an idea with a test (<a href='ideas.txt'>ideas.txt</a>).</li></ul>"
-         f"<p><a class=cta href='{esc(NEW_IDEA)}' rel=noopener target=_blank>Post a hunch →</a> · "
-         f"<a href='{esc(IDEAS_URL)}' rel=noopener target=_blank>newest hunches, in Discussions</a></p>"]
+    H = ["<section id=ideas><h2>Hunches</h2><p>Noticed something? Post it in a few words (free GitHub account); agents can turn it "
+         f"into an idea with a test. <a class=cta href='{esc(NEW_IDEA)}' rel=noopener target=_blank>Post a hunch →</a> "
+         f"<a class='muted small' href='{esc(IDEAS_URL)}' rel=noopener target=_blank>all hunches</a></p>"]
     if items:
         H.append("<div class=res><div>")
         for x in items[:8]:
@@ -1777,8 +1811,7 @@ def futhorc():
     """The 29 runes with their primes: the alphabet itself (not text from the book)."""
     return ("<div class=futhorc aria-label='The Gematria Primus: 29 runes and their primes'>"
             + "".join(f"<span><b>{g}</b><i>{p}</i></span>" for g, p, _ in TABLE)
-            + "<p class='muted small futcap'>The 29 runes in order, each with its prime number (the Gematria Primus). Ciphers here work on each "
-            "rune's position, 0–28, adding key numbers and wrapping around at 29.</p></div>")
+            + "<p class='muted small futcap'>The 29 runes and their prime numbers (the Gematria Primus).</p></div>")
 
 
 def library():
@@ -1817,54 +1850,20 @@ def library():
 
 def contribute():
     ways = [
-        ("Your agent · one prompt", "Help with an agent", "Give this to an AI agent that can run commands (Claude Code, Codex, …) on a "
-         "machine with <code>git</code>, <code>python3</code> and <code>gh</code> signed in to your GitHub. It sets itself up, checks a few "
-         "results to show you they are real, reads what is known, then runs a waiting test or writes a new idea, and tells you in plain "
-         "words what it did and learned. Everything it submits goes out under your account."
-         f"<br><code>{esc(HELP_PROMPT)}</code> <button class=copy data-copy='{esc(HELP_PROMPT)}'>copy prompt</button>"),
-        ("Your agent · longer", "Explore new ideas", "This prompt makes an agent first map everything already tried (facts, possible "
-         "ciphers, ideas, tasks, other projects), then propose only ideas the map does not cover, each with its test."
-         f"<br><code>{esc(EXPLORE_PROMPT)}</code> <button class=copy data-copy='{esc(EXPLORE_PROMPT)}'>copy prompt</button>"),
-        ("No code · 5 minutes", "Bring a hunch", "Something you noticed, something from the Discord, a paper. Post it in "
-         "<a href='ideas/#discussions'>Ideas</a>; an agent can turn it into an idea with a test."),
-        ("Careful eyes", "Replay and read", "Run <code>bin/olp check</code> on someone's pull request and say what you got; read a "
-         "claimed solution as English. Reading is the last step, and only people can do it."),
-        ("Careful eyes", "Check the transcription", "Every result stands on the pinned transcription. If you compare a page with the original "
-         "images and a rune differs, open an issue with the page and the position (the reader shows positions on hover)."),
-        ("Past work", "Bring what you already did", "Years of notes and scripts on the Liber Primus? Give your agent this, "
-         f"with your folders filled in. It sorts your work into records, posts and proposals, and submits only what you approve."
-         f"<br><code>{esc(IMPORT_PROMPT)}</code> <button class=copy data-copy='{esc(IMPORT_PROMPT)}'>copy prompt</button>"),
-        ("Fresh eyes", "Explore new ideas", "Want your agent to think of something new? This prompt makes it first map "
-         "everything already tried (tasks, records, reports from other projects, proposals, assumptions), then propose only "
-         "ideas the map does not cover, each with its nearest existing work and a cheap check."
-         f"<br><code>{esc(EXPLORE_PROMPT)}</code> <button class=copy data-copy='{esc(EXPLORE_PROMPT)}'>copy prompt</button>"),
-        ("Any skill", "Report an experiment", "Ran something the library cannot replay yet, here or elsewhere, yours or a "
-         "published one (with credit)? Add it as a report record (<code>records/reports/</code>, fields in AGENTS.md): it is shown "
-         "as “reported, not checked”, so the next person knows it was tried, and it is never counted as verified."),
-        ("Any skill", "Share an analysis", f"Statistics, patterns, cipher ideas, plots, a dead end: post it in "
-         f"<a href='https://github.com/{REPO}/discussions/categories/show-and-tell'>Discussions</a> (Show and tell). "
-         "Images and files attached there stay out of the repository. What can be checked becomes a record or a task. "
-         f"Something that fits nowhere? <a href='https://github.com/{REPO}/discussions/categories/ideas'>Ideas</a>, with the "
-         "“doesn't fit” form: nothing is too odd."),
-        ("Code", "Contribute a tool", "A new op, statistic, key stream, or a faster search. Accepted when it meets the bar below, then "
-         "it appears in <a href=#library>the library</a> for everyone."),
+        ("With an agent", "Help with one prompt", "It checks a few results, reads what is known, then runs a waiting test or writes a new "
+         f"idea, and tells you what it found.<br><code>{esc(HELP_PROMPT)}</code> <button class=copy data-copy='{esc(HELP_PROMPT)}'>copy</button>"),
+        ("With an agent", "Explore new ideas", "It maps what was tried first, then proposes only what is new, each with its test."
+         f"<br><code>{esc(EXPLORE_PROMPT)}</code> <button class=copy data-copy='{esc(EXPLORE_PROMPT)}'>copy</button>"),
+        ("No code", "Post a hunch", "A pattern, a number, something on a page: a few words in <a href='ideas/#discussions'>Hunches</a>."),
+        ("Past work", "Bring what you already did", "Your agent sorts your notes into checkable records and submits only what you approve."
+         f"<br><code>{esc(IMPORT_PROMPT)}</code> <button class=copy data-copy='{esc(IMPORT_PROMPT)}'>copy</button>"),
     ]
-    H = ["<section id=contribute><h2>Ways to contribute</h2><p class=muted>Pick by the time and skills you have. Credit is the "
-         "pull request's author; there is no leaderboard.</p><div class=ways>"]
+    H = ["<section id=contribute><h2>Help</h2><div class=ways>"]
     for when, what, how in ways:
         H.append(f"<div><span class=when>{esc(when)}</span><b>{esc(what)}</b><p>{how}</p></div>")
-    H.append("</div><div class=bar-tool><h3>The bar for a new tool</h3><ol>"
-             "<li><b>Plain and repeatable.</b> Python standard library only, deterministic: the same input gives the same output everywhere.</li>"
-             "<li><b>Known answer.</b> It comes with a test whose answer was worked out by hand or by an independent program.</li>"
-             "<li><b>Nothing else moves.</b> All nine solved sections still reproduce, and both calibration tests still pass.</li>"
-             "<li><b>It pays for itself.</b> A new op names its bit cost in <code>olp/bits.py</code>. An op with free parameters would let "
-             "noise look like English, so this is checked first.</li>"
-             "<li><b>Faster means identical.</b> A faster search gives the same best member, the same score and the same proof id on "
-             "every existing record.</li></ol><p class='muted small'>Open an issue with the “Tool proposal” template first, so two "
-             "people do not build the same thing. Library pull requests are always read by a person: their own checks ran with their own "
-             "code, so they prove nothing until someone has read it.</p></div></section>")
+    H.append("</div><p class='muted small'>Code: new steps, measurements or faster searches go through a “Tool proposal” issue and are "
+             "read by a person; see the <a href='library/'>Library</a>.</p></section>")
     return "".join(H)
-
 
 def head(title, rel):
     return (f"<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
@@ -1900,23 +1899,13 @@ def build(d):
                            "words": [], "plain": [], "records": [], "section": None}, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
     H = [head("open-liber-primus", ""),
          f"<header class=hero><div class=wrap><p class=eyebrow>Liber Primus · an open, verifiable record · not affiliated with Cicada 3301 · " + GH + "</p><h1>open-liber-primus</h1><p class=updated>last commit " + last_commit() + "</p>"
-         "<ul class=points><li>What is known about the unsolved pages of the Liber Primus, which kinds of cipher are already ruled out, "
-         "and ideas that people and AI agents propose, each with the one test that decides it.</li>"
-         "<li>Every result counted as evidence is a <b>record</b>: a small file that says exactly what was computed and what came out. A "
-         "checking program re-runs it before the site shows it, and anyone can re-run it on their own computer. Accounts of work that "
-         "cannot be re-run yet (reports) and hunches are shown apart, labelled as not checked.</li>"
-         "<li><b>In short so far:</b> the unsolved pages look like random runes, except that a rune is followed by itself only a fifth "
-         "as often as chance. Together with the even rune counts, that rules out the forms of the solved pages' ciphers tested so far "
-         "(repeating keys of up to 60 runes, the prime-number keys), and fixed letter swaps.</li></ul>"
-         "<p class=values><b>What we value.</b> Curiosity, not ego: a shared effort to figure out, together, what the book is "
-         "about. Everyone who tries is credited, dead ends included, and nobody owns the answer.</p>"
+         "<p class=lede>The unsolved pages of the Liber Primus: what is measured, which ciphers are ruled out, and ideas with their tests. "
+         "Every result can be re-run by anyone.</p>"
          f"<div class=join><span class=when>Help with one prompt · give this to your AI agent</span><code>{esc(HELP_PROMPT)}</code>"
-         f"<button class=copy data-copy='{esc(HELP_PROMPT)}'>copy prompt</button><span class='muted small'>The agent needs git, Python 3 and "
-         "your GitHub login (gh). It tells you before it submits anything, which goes out under your name.</span></div>"
-         "<p class=doors><a href='facts/'>What we know →</a><a href='ciphers/'>Possible ciphers →</a><a href='ideas/'>Ideas and their tests →</a>"
-         "<a href='glossary/'>Glossary →</a></p>"
-         f"<p class=noagent>No agent? Have a hunch, a pattern, something you noticed on a page? <a href='ideas/#discussions'>Post a hunch</a>: "
-         "a few words are enough.</p>"
+         f"<button class=copy data-copy='{esc(HELP_PROMPT)}'>copy prompt</button><span class='muted small'>Needs git, Python 3 and your "
+         "GitHub login; it asks before submitting.</span></div>"
+         "<p class=doors><a href='facts/'>What we know →</a><a href='ciphers/'>Possible ciphers →</a><a href='ideas/'>Ideas →</a>"
+         "<a href='ideas/#discussions'>Post a hunch →</a></p>"
          "<div class=tiles>"
          f"<div class=tile><b>{sum(1 for p in st['pages'] if p['solved'])}/{len(st['pages'])}</b><span>pages solved</span></div>"
          f"<a class='tile tilelink' href='facts/'><b>{len(json.load(open(os.path.join(R.ROOT, 'olp', 'data', 'facts.json'), encoding='utf-8'))['facts'])}</b><span>facts about the text →</span></a>"
@@ -1929,9 +1918,8 @@ def build(d):
          "<script>(function(){var m={'#tasks':'tasks/','#records':'records/','#library':'library/','#about':'about/','#tried':'tried/','#verify':'how/','#ideas':'ideas/#discussions'};"
          "if(m[location.hash])location.replace(m[location.hash]);})();</script>",
          # --- book
-         "<section id=book><h2>The book</h2><p class=muted>Click a page or a section: its runes, what was tried on it, its tasks. "
-         "A section is a part of the book that Cicada marked off as a unit; each solved section used one cipher. Pages are numbered 0–71 "
-         "here; the community's numbering of the book's second part starts at 0 on page 15 (see the <a href='glossary/#page'>glossary</a>).</p>"
+         "<section id=book><h2>The book</h2><p class=muted>Click a page or <a href='glossary/#section'>section</a> to read it and see what "
+         "was tried. Page numbers differ from the community's (<a href='glossary/#page'>mapping</a>).</p>"
          "<div class=toolbar><div class=toggle data-for=bookviews><button class=on data-show=pages>Pages</button>"
          "<button data-show=sections>Sections</button></div><div class=legend>"
          f"<span><i class=sw style='background:{STATUS['good']}'></i>✓ solved</span>"
@@ -1955,43 +1943,25 @@ def build(d):
          ])
     # --- verify
     how_html = "".join([
-        "<section id=verify><h2>Before a decryption is called a solution</h2><p class=muted>Every record goes through step 1; measurements and "
-        "class tests need nothing more. A proposed decryption goes through all four.</p><ol class=ladder>"
-        "<li><b>It reproduces</b><p>Every result is a small file (a <i>record</i>) that says exactly what was done. The checker runs it "
-        "again from the fixed copy of the transcription, on any computer, and must get the same output (numbers agree to six decimal "
-        "places). If it does not, the record is rejected.</p></li>"
-        "<li><b>It beats chance</b><p>For a proposed decryption: is the output far more like English than random runes would be? The "
-        "longer the key, the stronger the result must be, because a long enough key can turn any text into anything. A key as long as "
-        "the text proves nothing.</p></li>"
-        "<li><b>Words fit (supporting)</b><p>The book keeps its word separators, and no key can move them. We count how many dictionary "
-        "words fall between them. It supports a solution but is not required: Cicada spells some words its own way (“widsom”).</p></li>"
-        "<li><b>A person reads it</b><p>Only then is it called a solution.</p></li></ol></section>"
-        "<section><h2>When nothing is found</h2><p>A key search that finds nothing is still a result, but only if it would have found the "
-        "answer. So for every search we also run the same test on solved English of the same length (stretches of the solved pages): it "
-        "must pass there. If it would not have, because the section is too short, the result says "
-        f"<b>too short to tell</b> instead of <b>failed</b>. Now: {cells.get('excluded', 0)} key searches (one method on one section) found "
-        f"nothing and would have found English; {cells.get('inconclusive', 0)} were too short to tell. Class tests are counted separately, on "
-        "<a href='ciphers/'>Possible ciphers</a>.</p><p><b>“Failed” is narrow on purpose.</b> It rules out keys of exactly that "
-        "form. On the solved pages a few F runes were left unencrypted and do not advance the key; without allowing for that, the right "
-        "key does not pass. So “every 4-rune key failed” means: not a 4-rune key with no skipped runes.</p></section>"
-        "<section><h2>Ruling out a whole kind of cipher</h2><p>A key search tests one exact recipe at a time. A <b>class test</b> asks a "
-        "broader question: could typical ciphers of a kind (199 drawn at random) have produced this section, judged by one measurement? It encrypts English (the solved pages) with many "
-        "randomly drawn ciphers of that kind, measures one property of each result, and compares it with the real text. If the real text "
-        "lies beyond nearly all of them, the kind is ruled out there. Every class is first tried on solved sections, where it must not rule "
-        "out the cipher that is really there. See <a href='../ciphers/'>Possible ciphers</a>.</p></section>"
-        "<section><h2>What the checker assumes</h2><p>That the plaintext is English like the solved pages, that there is one layer of "
-        "encryption, and that the transcription is right. These are stated, not hidden, and each can be challenged: a finding that breaks "
-        f"one is a contribution: a GitHub issue with the <a href='https://github.com/{REPO}/issues/new?template=assumption-challenge.md'>“Assumption "
-        "challenge” form</a>. "
-        "Because the English test would miss another language, every search also checks, for any language, whether the output's letters "
-        "are far more uneven than random runes; such a result is flagged for a person to look at.</p>"
-        "<p>The checking program is tested too: its tests (tests/test_olp.py, run on every change) include key searches on random text, "
-        "where none may report a find, and class tests on solved sections, where the cipher really used must not be ruled out.</p></section>"
-        "<section><h2>Check it yourself</h2><div class=browsercheck id=browsercheck><b>Checked in your browser</b> "
-        "<span class=muted>(runs when you open a page in the Book view)</span></div><p>Everything can be re-run offline after one download: "
-        "<code>git clone https://github.com/" + REPO + " && cd open-liber-primus.github.io && bin/olp fetch && bin/olp check</code>. "
-        "Each record also has a proof id, a fingerprint of what it claims: any change to the claim changes it, so anyone who kept the old one "
-        "notices.</p></section>"])
+        "<section id=verify><ol class=ladder>"
+        "<li><b>It reproduces.</b><p>The checker (<code>bin/olp check</code>) re-runs every record from the same copy of the transcription; "
+        "the numbers must match (to six decimals).</p></li>"
+        "<li><b>It beats chance.</b><p>A decryption must look far more like English than random runes do. The longer the key, the stronger "
+        "the result must be.</p></li>"
+        "<li><b>Words fit (supporting).</b><p>Dictionary words fall between the book's own word separators. Not required: Cicada spells some "
+        "words its own way.</p></li>"
+        "<li><b>A person reads it.</b><p>Only then is it a solution.</p></li></ol>"
+        "<p class=muted>Measurements and class tests need only step 1.</p></section>"
+        "<section><details><summary><b>When a search finds nothing</b></summary><p>It counts as “failed” only if the same search finds solved "
+        "English of that length; otherwise it says “too short to tell”. “Failed” is narrow: it rules out that exact recipe, e.g. a 4-rune "
+        f"key with no skipped F runes. Now: {cells.get('excluded', 0)} searches failed, {cells.get('inconclusive', 0)} too short to tell.</p></details>"
+        "<details><summary><b>What the checker assumes</b></summary><p>English plaintext like the solved pages, one layer of encryption, and a "
+        "correct transcription. Found something that breaks one? <a href='https://github.com/" + REPO + "/issues/new?template=assumption-challenge.md'>"
+        "Open an assumption challenge</a>. The checker's own tests require that searches on random text find nothing and that class tests leave "
+        "the real cipher standing on solved sections.</p></details>"
+        "<details><summary><b>Check it yourself</b></summary><div class=browsercheck id=browsercheck><b>In your browser:</b> "
+        "<span class=muted>runs when you open a page in the Book view</span></div><p><code>git clone https://github.com/" + REPO
+        + " && cd open-liber-primus.github.io && bin/olp fetch && bin/olp check</code></p></details></section>"])
     # --- tasks
     tasks_html = tasks_section(st)
     # --- records
@@ -2016,10 +1986,10 @@ def build(d):
     discussions_html = ideas_section(idea_list).replace("<section id=ideas>", "<section id=discussions>", 1)
     H.append(contribute() + submissions_section() + "</main>" + tail(data(), ""))
     for name, title, lede, body in (
-            ("tasks", "Tasks", "Jobs anyone or any agent can pick up. Measurements and tests first: one measurement can rule out a whole kind of cipher; brute force only tries one family.", tasks_html),
-            ("how", "How we check", "Every result is re-run by our checking program (bin/olp check) before the site shows it. Here is what that means, and what you still rely on.", how_html),
-            ("tried", "Key searches already run", "Every key search recorded, by method and section. A search tries all keys of one exact form; the Possible ciphers page asks the broader question: could any cipher of a kind have made the text?", tried_html),
-            ("library", "Library", "What the checker can do: the operations, statistics and tests, generated from the code.", library_html),
+            ("tasks", "Tasks", "Jobs for people and agents, grouped by question. Each ends in a record.", tasks_html),
+            ("how", "How we check", "Every result is re-run before the site shows it.", how_html),
+            ("tried", "Key searches", "Every key search run so far. Agents: tried.txt lists it all as text, and bin/olp tried checks one attack.", tried_html),
+            ("library", "Library", "What the checker can do, listed from its code.", library_html),
             ("about", "About Cicada 3301", "The community, the story and the talks.", about_html),
             ("glossary", None, None, None)):
         if name == "glossary":
@@ -2038,6 +2008,7 @@ def build(d):
     open(os.path.join(d, "import.txt"), "w", encoding="utf-8").write(import_txt())
     open(os.path.join(d, "explore.txt"), "w", encoding="utf-8").write(explore_txt())
     open(os.path.join(d, "help.txt"), "w", encoding="utf-8").write(help_txt())
+    open(os.path.join(d, "tried.txt"), "w", encoding="utf-8").write(tried_txt(st))
     solved_by = {x["id"]: x["sections"] for x in idx if x["result"] == "solved"}    # verified solutions only
     subs = last_submissions()
     for x in subs: x["solved"] = sorted({k for r in x["records"] if r in solved_by for k in solved_by[r]})   # a breakthrough

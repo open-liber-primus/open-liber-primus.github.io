@@ -345,6 +345,24 @@ class Ideas(unittest.TestCase):
         self.assertEqual(I.status(self.IDEA, [{**t, "date": "2026-11-01"}])[0], "tested_before")     # not a prediction
         self.assertEqual(I.status({**self.IDEA, "region": {"segment": 13}}, [t])[0], "waiting")       # another test
 
+class Tried(unittest.TestCase):
+    """bin/olp tried: what of a proposed attack the records already cover, parameter by parameter."""
+    def test_answers_from_the_records(self):
+        from olp import coverage as CV
+        vig3 = {"steps": [{"op": "vigenere", "key": {"var": "k"}}], "vars": {"k": {"tuples": {"length": 3}}}}
+        rep = CV.tried(vig3, {"segment": 12})
+        self.assertIn("search-seg12-vigenere3", rep["tried"][0]["records"])
+        self.assertTrue(any(k["outcome"] == "excluded" for k in rep["kind_tested"]))
+        f = {"steps": [{"op": "vigenere", "key": {"var": "k"}, "literal": {"var": "l"}}],
+             "vars": {"k": {"tuples": {"length": 3}}, "l": {"values": [{}, {"runes": ["ᚠ"]}]}}}
+        part = CV.tried(f, {"segment": 12})["partly"]
+        self.assertTrue(any("vigenere.literal" in it["missing"] for it in part))        # the F-rule variant is still open
+        s = CV.tried({"steps": [{"op": "stream", "name": "primes", "skip": {"var": "s"}}], "vars": {"s": {"range": [0, 30000]}}}, {"segment": 9})
+        self.assertTrue(any(it["missing"].get("stream.skip") == "200..30000" for it in s["partly"]))
+        none = CV.tried({"steps": [{"op": "atbash"}, {"op": "progressive", "key": {"var": "k"}, "step": {"var": "s"}}],
+                         "vars": {"k": {"tuples": {"length": 3}}, "s": {"range": [1, 28]}}}, {"segment": 14})
+        self.assertFalse(any(none.values()))
+
 class Reports(unittest.TestCase):   # experiments the library cannot replay: checked for form, shown, never counted
     REP = {"id": "report-test", "kind": "report", "region": {"segments": [7, 15]}, "author": "someone",
            "method": "era PRNG streams as keys", "claim": "dead_end", "result": "best run at chance",
