@@ -293,6 +293,39 @@ class WordsSupportOnly(unittest.TestCase):
         finally: W.evidence = real
         self.assertEqual(res["status"], "verified"); self.assertFalse(res["words"]["significant"])
 
+class ClassTests(unittest.TestCase):
+    """A class test simulates a whole cipher class on English and compares one statistic with the real text."""
+    VIG = {"cipher": {"steps": [{"op": "vigenere", "key": {"var": "key"}, "literal": {"var": "lit"}}],
+                      "vars": {"key": {"key": {"length": [1, 20]}}, "lit": {"values": [{}, {"runes": ["ᚠ"]}]}}},
+           "statistic": "periodic_ioc", "params": {"periods": list(range(1, 21))}, "reduce": "max", "draws": 99, "tail": "low"}
+
+    def test_every_op_has_an_inverse(self):
+        from olp import classtest as CT
+        rng = random.Random(5); p = [rng.randrange(29) for _ in range(200)]; pos = list(range(200))
+        perm = list(range(29)); rng.shuffle(perm)
+        steps = {"atbash": {}, "reverse": {}, "shift": {"k": 5}, "vigenere": {"key": [3, 1, 4]}, "stream": {"name": "primes", "skip": 3},
+                 "recurrence": {"a": 2, "b": 3, "s0": 1, "s1": 4}, "progressive": {"key": [1, 2], "step": 5},
+                 "autokey": {"primer": [7, 2], "map": "prime"}, "difference": {}, "affine": {"a": 3, "b": 7}, "substitution": {"alphabet": perm}}
+        self.assertEqual(set(steps), set(T.OPS))                                   # a new op needs an inverse too
+        for op, prm in steps.items():
+            for mode in ("sub", "add"):
+                s = {"op": op, **prm, **({"mode": mode} if op not in ("atbash", "reverse") else {})}
+                self.assertEqual(T.apply([s], CT.encipher([s], p, pos), pos), p, s)
+
+    def test_the_true_class_survives_on_solved_pages(self):    # calibration: segment 1 is DIVINITY, 5 FIRFUMFERENFE
+        from olp import classtest as CT
+        for seg in (1, 5): self.assertEqual(CT.run({**self.VIG, "region": {"segment": seg}})["outcome"], "not_excluded", seg)
+        self.assertEqual(CT.run({**self.VIG, "region": {"segment": 15}})["outcome"], "excluded")
+
+    def test_records_replay(self):
+        from olp import classtest as CT
+        rec = {"id": "x", "kind": "class_test", "region": {"segment": 12}, "author": "a", **self.VIG}
+        rec.update(CT.run(rec))
+        self.assertEqual(R.check(rec)["status"], "verified")
+        self.assertEqual(R.check({**rec, "p_value": 0.5})["status"], "rejected")
+        self.assertEqual(R.check({**rec, "outcome": "not_excluded"})["status"], "rejected")
+        self.assertEqual(R.check({**rec, "draws": 10})["status"], "rejected")       # too few draws to exclude anything
+
 class Reports(unittest.TestCase):   # experiments the library cannot replay: checked for form, shown, never counted
     REP = {"id": "report-test", "kind": "report", "region": {"segments": [7, 15]}, "author": "someone",
            "method": "era PRNG streams as keys", "claim": "dead_end", "result": "best run at chance",

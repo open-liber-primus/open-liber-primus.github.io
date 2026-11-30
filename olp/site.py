@@ -60,6 +60,8 @@ def tier(r):
     if r["kind"] == "report": return ("reported", "◌", "reported, not checked")
     if r["kind"] == "solution": return ("solved", "✓", "solved")
     if r["kind"] == "measurement": return ("fact", "●", "fact")
+    if r["kind"] == "class_test":
+        return ("ruled_out", "⊘", "class ruled out") if r["outcome"] == "excluded" else ("not_ruled_out", "○", "class not ruled out")
     if r["outcome"] == "lead": return ("lead", "!", "lead")
     if r.get("structure_outcome") == "lead": return ("structure", "◆", "structure lead")   # any language; a person looks
     if res.get("status") == "spot-checked": return ("claimed", "~", "claimed (sampled)")
@@ -151,6 +153,7 @@ def method(r):
     """A short, stable label for HOW a record works, without its parameters: the ops of a search family or recipe
     (alternatives joined by |), or the statistic. Views group by it, so they grow with new kinds of method only."""
     if r.get("kind") == "measurement": return r.get("statistic", "?")
+    if r.get("kind") == "class_test": return "class test: " + r.get("statistic", "?")
     if r.get("kind") == "report": return "reported"
     steps = r["family"]["steps"] if r.get("kind") == "search" else r.get("recipe", [])
     fam = r.get("family", {"vars": {}})
@@ -205,6 +208,11 @@ def summary(r):
         m = r["method"] if len(r["method"]) <= 160 else r["method"][:157] + "..."
         return f"{r['claim'].replace('_', ' ')}, by {r['source']['by']}: {m}"
     if r["kind"] == "solution": return recipe_summary(r["recipe"])
+    if r["kind"] == "class_test":
+        sm = r["simulated"]
+        return (f"{r['statistic']}{' (' + str(r['reduce']) + ')' if r.get('reduce') else ''}: this text {r['value']}, the class gives "
+                f"{sm['min']}..{sm['max']} over {r['draws']} simulated encryptions of English · p = {r['p_value']} · "
+                + ("ruled out" if r["outcome"] == "excluded" else "not ruled out"))
     if r["kind"] == "search":
         lo, hi = R.shard(r); part = f" · members {lo:,}..{hi - 1:,}" if "range" in r else ""
         return f"{fam_summary(r['family'])} · {hi - lo:,} of {r['size']:,} keys{part}"
@@ -1176,7 +1184,7 @@ def records_list(rows, rel=""):
     """The front page's records: one collapsed line each, newest first, searchable (the /records/ page has everything,
     brute-force chunks included). A line opens to the full description, the notes and the command that re-checks it."""
     results = [(k, l) for k, l in (("solved", "✓ solved"), ("lead", "! lead"), ("excluded", "✗ failed"), ("structure", "◆ structure lead"),
-               ("inconclusive", "? too short to tell"), ("claimed", "~ claimed"), ("fact", "● fact"), ("reported", "◌ reported"))
+               ("inconclusive", "? too short to tell"), ("claimed", "~ claimed"), ("fact", "● fact"), ("ruled_out", "⊘ class ruled out"), ("not_ruled_out", "○ class not ruled out"), ("reported", "◌ reported"))
                if any(x["result"] == k for x in rows)]
     opt = lambda vals: "".join(f"<option value='{esc(v)}'>{esc(l)}</option>" for v, l in vals)
     H = ["<div class='toolbar rectools'><input id=r2-q type=search placeholder='Search records…' aria-label='Search records'>"

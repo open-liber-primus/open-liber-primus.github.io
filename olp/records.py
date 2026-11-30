@@ -38,11 +38,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FULL_BUDGET = 50_000_000          # rune-steps a verifier replays in full (about 25 s of stdlib Python)
 SPOT_BUDGET = 2_000_000           # rune-steps for a seeded spot check
 KINDS = {"solution": ("recipe", "output_sha256"), "search": ("family", "size", "best", "outcome"),
-         "measurement": ("statistic", "params", "value"), "report": ("method", "claim", "result", "source")}
+         "measurement": ("statistic", "params", "value"), "report": ("method", "claim", "result", "source"),
+         "class_test": ("cipher", "statistic", "params", "draws", "tail", "value", "simulated", "p_value", "outcome")}
 CLAIMS = ("dead_end", "lead", "solution", "measurement", "other")
 MAX_TEXT = 2000                   # characters of a report's method or result
 COMMON = {"id", "kind", "region", "author", "agent", "model", "date", "task", "notes", "null"}
-OPTIONAL = {"search": {"range", "best_structure", "structure_outcome"}}
+OPTIONAL = {"search": {"range", "best_structure", "structure_outcome"}, "class_test": {"reduce"}}
 
 def canon(x): return json.dumps(x, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 def output_hash(runes): return hashlib.sha256(",".join(map(str, runes)).encode()).hexdigest()
@@ -52,6 +53,7 @@ def proof_id(rec):
     if rec.get("kind") == "measurement" and "null" in rec: keep["null"] = rec["null"]
     for k in ("range", "best_structure", "structure_outcome"):     # absent: the ids of older records are unchanged
         if rec.get("kind") == "search" and k in rec: keep[k] = rec[k]
+    if rec.get("kind") == "class_test" and "reduce" in rec: keep["reduce"] = rec["reduce"]
     return hashlib.sha256(canon(keep).encode()).hexdigest()
 
 def _region(rec):
@@ -78,6 +80,12 @@ def check(rec, replay=True):
         if extra: return _fail(f"unknown fields {sorted(extra)}")
         c, a, b = _region(rec); n = b - a
         if kind == "report": return check_report(rec)
+        if kind == "class_test":
+            from . import classtest as CT
+            got = CT.run(rec)
+            for k in ("value", "p_value", "outcome", "simulated"):
+                if not _same(got[k], rec[k]): return _fail(f"{k} is {got[k]}, record says {rec[k]}")
+            return {"status": "verified", **got}
         if kind == "solution":
             out = _run(rec["recipe"], c, a, b)
             if output_hash(out) != rec["output_sha256"]: return _fail("output does not reproduce (sha256 differs)")
@@ -214,7 +222,7 @@ def _same(x, y):
     if isinstance(x, list) and isinstance(y, list): return len(x) == len(y) and all(_same(a, b) for a, b in zip(x, y))
     return x == y
 
-def load_all(kind_dirs=("solutions", "searches", "measurements", "reports")):
+def load_all(kind_dirs=("solutions", "searches", "measurements", "reports", "classtests")):
     out = []
     for d in kind_dirs:
         p = os.path.join(ROOT, "records", d)

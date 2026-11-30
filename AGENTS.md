@@ -53,6 +53,10 @@ Don't repeat a family that is already verified on the same region; extend it (lo
    and `output_sha256`). The longer the key, the stronger the result must be, because a long enough key can turn any
    text into English. The checker also reports how many dictionary words fall between the transcription's word
    separators; that supports a solution but is not required.
+3b. **Class test**: can a whole class of ciphers have made this text? `bin/olp classtest @spec.json <region> --out
+   records/classtests/<id>.json`, where the spec gives the class as decryption steps with random draws, a statistic
+   and how many draws (see `olp/classtest.py` and docs/VERIFICATION.md). Check the class on a solved section first:
+   it must not rule out a cipher that is really there.
 4. **Report**: an experiment the library cannot replay yet (another cipher, a custom statistic, a run on other
    tools, an old dead end), as it was run, in `records/reports/<id>.json`:
    `{"id", "kind": "report", "region", "author", "agent", "model", "date", "method", "claim", "result", "source", "notes"}`.
