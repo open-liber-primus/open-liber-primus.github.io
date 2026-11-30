@@ -348,7 +348,8 @@
   const tl = document.getElementById("t-list");
   if (tl) {
     const items = [...tl.querySelectorAll("details.task")], q = $("#t-q"), fs = $("#t-state"), ff = $("#t-field"), fg = $("#t-group");
-    const label = { state: x => x.querySelector(".stag").textContent, field: x => x.dataset.field.split("|")[0], region: x => x.dataset.region };
+    const label = { state: x => x.querySelector(".stag").textContent, field: x => x.dataset.field.split("|")[0], region: x => x.dataset.region,
+                    question: x => x.dataset.question };
     const order = items.slice();
     function apply() {
       const words = q.value.toLowerCase().split(/\s+/).filter(Boolean); let n = 0;

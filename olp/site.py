@@ -1012,12 +1012,13 @@ def tasks_section(st):
          + "</h2><ul class=points>"
          "<li>Jobs anyone can point an agent at. Each one ends in a record that the checker verifies.</li>"
          "<li>Search, filter, or click a task to open it: what it is, what it needs, what it unlocks, the prompt to copy.</li>"
-         "<li>Brute-force tasks are cut into chunks of about 25 s: open one, copy its command, and you have taken a chunk.</li>"
+         "<li>Tasks are grouped by question: the same job on several sections is one group. Measurements and tests come first; "
+         "brute force (trying every key of one family) last, its chunks submitted together.</li>"
          "<li>Not into ciphers? Analysis tasks are statistics, and <a href=#ideas>Ideas</a> takes any observation, no code needed.</li></ul>",
          "<div class='toolbar tasktools'><input id=t-q type=search placeholder='Search tasks…' aria-label='Search tasks'>"
          f"<select id=t-state aria-label=Status><option value=''>any status</option>{opt([(k, v.split(':')[0] + f' ({count[k]})') for k, v in STATES.items()])}</select>"
          f"<select id=t-field aria-label=Field><option value=''>any field</option>{opt([(f, f) for f in fields])}</select>"
-         f"<select id=t-group aria-label='Group by'>{opt([('', 'no grouping'), ('state', 'group by status'), ('field', 'group by field'), ('region', 'group by section')])}</select>"
+         f"<select id=t-group aria-label='Group by'>{opt([('question', 'group by question'), ('', 'no grouping'), ('state', 'group by status'), ('field', 'group by field'), ('region', 'group by section')])}</select>"
          "<span id=t-count class='muted small'></span></div>",
          "<div class=taglegend>" + "".join(f"<span><b class='tag f-{esc(f.replace(' ', '-').lower())}'>{esc(f)}</b> {esc(FIELDS.get(f, ''))}</span>" for f in fields if f in FIELDS)
          + "".join(f"<span><b class='stag s-{k}'>{esc(v.split(':')[0])}</b>{esc(v.split(':', 1)[1]) if ':' in v else ''}</span>" for k, v in STATES.items()) + "</div>",
@@ -1056,7 +1057,9 @@ def tasks_section(st):
         if unl: rel.append("<b>Unlocks:</b> " + ", ".join(link(i) for i in unl))
         done_by = (f"<p class='muted small'>Completed by {esc(', '.join(t['_done_by'][:4]) + (' …' if len(t['_done_by']) > 4 else ''))}.</p>" if t["_done_by"] else "")
         text = " ".join([t["id"], t["title"], t.get("statement", ""), region_label(t["region"]), region_label(section_of(t["region"], st)), *fs, STATES[stt]]).lower()
-        H.append(f"<details class=task id='task-{esc(t['id'])}' data-id='{esc(t['id'])}' data-state={stt} data-field='{esc('|'.join(fs))}' "
+        question = re.sub(r",?\s*(on |in )?(segments?|sections?|pages?) \d+(\s*[-–]\s*\d+)?", "", t["title"]).strip()
+        if question != t["title"].strip(): question = re.sub(r"\s+(of|on|in|at)$", "", question) + ", per section or page"
+        H.append(f"<details class=task id='task-{esc(t['id'])}' data-id='{esc(t['id'])}' data-state={stt} data-field='{esc('|'.join(fs))}' data-question='{esc(question)}' "
                  f"data-region='{esc(region_label(section_of(t['region'], st)))}' data-text='{esc(text)}'><summary>"
                  f"<b class='stag s-{stt}'>{esc(STATES[stt].split(':')[0])}</b><span class=ttitle>{esc(t['title'])}</span>"
                  + "".join(f"<b class='tag f-{esc(f.replace(' ', '-').lower())}'>{esc(f)}</b>" for f in fs)
