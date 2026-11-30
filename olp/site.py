@@ -587,15 +587,38 @@ SUBNAV = ("<nav><div class=wrap><a href='../'>‹ Home</a><a href='../facts/'>Fa
 
 def gh_file(path): return f"https://github.com/{REPO}/blob/main/{path}"
 
+PLAIN_STAT = {"ioc": "index of coincidence (IoC)", "entropy": "entropy, bits per rune", "doublets": "neighbouring runes that are equal",
+              "adjacent_mi": "mutual information between runes {lag} apart, bits", "repeated_ngrams": "repeated runs of {n} runes",
+              "unigram_distance": "distance of the rune counts from even, bits"}
+
 def _value_line(r):
-    """One record's number in plain form, with what random runes and English give when the statistic is a number."""
-    v = r["value"]
-    if isinstance(v, (int, float)) and set(r["region"]) == {"segments"} or isinstance(v, (int, float)) and "segment" in r["region"]:
-        c = corpus.load(); a, b = c.span(r["region"]); ref = stat_reference(r["statistic"], r["params"], b - a)
-        p = (r.get("null") or {}).get("p_value")
-        return (f"<b>{esc(stat_label(r['statistic'], r['params']))} = {v}</b> · random runes: {ref['random'][1]:.4g} to {ref['random'][2]:.4g}"
-                f" · English: {ref['english']:.4g}" + (f" · chance of a value this far out: p = {p}" if p is not None else ""))
-    return f"<b>{esc(stat_label(r['statistic'], r['params']))}</b>: {esc(json.dumps(v)[:160])}"
+    """One record's numbers in plain words, with what random runes and English give when the statistic is one number."""
+    v, nm, ps = r["value"], r["statistic"], r["params"]
+    c = corpus.load(); a, b = c.span(r["region"]); n = b - a
+    if isinstance(v, (int, float)):
+        label = PLAIN_STAT.get(nm, stat_label(nm, ps)).format(**{k: x for k, x in ps.items() if not isinstance(x, list)})
+        ref = stat_reference(nm, ps, n); p = (r.get("null") or {}).get("p_value")
+        fm = lambda x: f"{x:,.0f}" if abs(x) >= 1000 else f"{x:.4g}"
+        return (f"<b>{esc(label)}: {v}</b> · random runes give {fm(ref['random'][1])} to {fm(ref['random'][2])} · English gives about {fm(ref['english'])}"
+                + (f" · chance of a value this far out: p = {p}" if p is not None else ""))
+    if nm == "frequencies":
+        return f"<b>count of each of the 29 runes: {min(v)} to {max(v)}</b> · even would be {n / N:.0f} each"
+    if nm == "lag_coincidences":
+        ks = sorted(v, key=int); rest = [v[k] for k in ks if k != "1"]; exp = (n - 1) / N
+        sd = (exp * (1 - 1 / N)) ** 0.5
+        return (f"<b>equal runes 1 apart: {v.get('1')}</b> · <b>2 to {ks[-1]} apart: {min(rest)} to {max(rest)}</b> · random runes give about "
+                f"{exp:.0f} at each distance, give or take {2 * sd:.0f} (among {len(rest)} distances a few fall a little further out)")
+    if nm == "periodic_ioc":
+        ks = sorted(v, key=int); hi = max(ks, key=lambda k: v[k])
+        return (f"<b>IoC of the columns for key lengths 1 to {ks[-1]}: {min(v.values()):.3f} to {v[hi]:.3f}</b> (largest at {hi}) · "
+                "random runes give about 1.0 · English under the right key length gives about 1.8")
+    if nm == "word_lengths":
+        tot = sum(v.values()); two = v.get("2", 0)
+        return f"<b>{tot:,} words; {two} of them ({100 * two / tot:.1f}%) have two runes</b> · longest: {max(int(k) for k in v)} runes"
+    return f"<b>{esc(stat_label(nm, ps))}</b>: {esc(json.dumps(v)[:160])}"
+
+def _issue_links(text):
+    return re.sub(r"#(\d+)", lambda m: f"<a href='https://github.com/{REPO}/issues/{m.group(1)}'>#{m.group(1)}</a>", esc(text))
 
 def facts_page(st):
     """What is known about the unsolved pages: each fact explained in plain words, with its numbers taken from records."""
@@ -604,16 +627,17 @@ def facts_page(st):
     H = ["<header class='hero sub'><div class=wrap><p class=eyebrow><a href='../'>open-liber-primus</a> · facts</p>"
          "<h1>What we know about the unsolved pages</h1><p class=lede>Measured properties of the ciphertext of segments 7–15 "
          "(12,956 runes), in plain words. Every number comes from a record that you or your agent can replay with one command, "
-         "and gets the same result on any machine. Nothing here asks you to trust anyone.</p></div></header>" + SUBNAV
+         "and gets the same result on any machine. Nothing here asks you to trust anyone. “Random runes give” is the middle 95% of 120 "
+         "random sequences of the same length; “English gives” is the average over stretches of the solved pages.</p></div></header>" + SUBNAV
          + "<a href='index.json'>Data (JSON)</a>" + GH + "</div></nav><main class=wrap>"]
     data = []
     for f in F:
         rs = [by[i] for i in f["records"] if i in by]
-        H.append(f"<section class=fact id='{esc(f['id'])}'><h2>{esc(f['title'])}</h2><p>{esc(f['plain'])}</p><ul class=factnums>")
+        H.append(f"<section class=fact id='{esc(f['id'])}'><h2>{esc(f['title'])}</h2><p>{_issue_links(f['plain'])}</p><ul class=factnums>")
         for r in rs:
             H.append(f"<li>{_value_line(r)} <span class='muted small'>· record <a href='{gh_file(r['_file'])}'><code>{esc(r['id'])}</code></a> · "
                      f"replay: <code>bin/olp check {esc(r['_file'])}</code></span></li>")
-        H.append(f"</ul><p><b>What follows:</b> {esc(f['implies'])}</p></section>")
+        H.append(f"</ul><p><b>What follows:</b> {_issue_links(f['implies'])}</p></section>")
         data.append({**{k: f[k] for k in ("id", "title", "plain", "implies")},
                      "records": [{"id": r["id"], "file": r["_file"], "statistic": r["statistic"], "params": r["params"], "value": r["value"],
                                   "p_value": (r.get("null") or {}).get("p_value")} for r in rs]})
