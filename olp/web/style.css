@@ -296,3 +296,7 @@ table.nums td.num{text-align:right;font-family:var(--mono)}
 .tagline{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}.tagline .tag{font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:12px;padding:.1rem .55rem;text-decoration:none}
 .topic{max-width:860px}.topic h2{margin-top:1.4rem}.topic li{margin:.3rem 0}
 .cite{font-size:.92em;white-space:nowrap}.cite .mk{margin-right:.2rem}.c-analysis,.c-kind,.c-fact{border-bottom:1px dotted var(--accent);text-decoration:none}
+.statline{color:var(--muted);font-size:14px;margin:.6rem 0 0}
+.evid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.6rem;margin:.4rem 0 .8rem}
+.evid a{display:flex;flex-direction:column;gap:.25rem;border:1px solid var(--line);border-radius:6px;padding:.6rem .75rem;text-decoration:none;color:var(--text)}
+.evid a:hover{border-color:var(--accent)}.evid span{font-size:13.5px;color:var(--muted)}

@@ -212,7 +212,7 @@
   if ($("#timeline")) (async () => {
     const box = $("#timeline"), info = $("#tl-info");
     let data;
-    try { data = await (await fetch("submissions.json")).json(); } catch (e) { info.textContent = "The chart needs http (not a file)."; return; }
+    try { data = await (await fetch(box.dataset.src || "submissions.json")).json(); } catch (e) { info.textContent = "The chart needs http (not a file)."; return; }
     const commits = (data.commits || []).map(c => ({ ...c, t: new Date(c.time) })).sort((a, b) => a.t - b.t);
     if (!commits.length) { info.textContent = "No commits yet."; return; }
     const svgNS = "http://www.w3.org/2000/svg";

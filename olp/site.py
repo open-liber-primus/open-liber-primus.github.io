@@ -645,8 +645,8 @@ def glossary_page():
     for term, text in GLOSSARY:
         H.append(f"<dt id='{esc(re.sub(r'[^a-z]+', '-', term.lower()).strip('-'))}'>{esc(term)}</dt><dd>{esc(text)}</dd>")
     return "".join(H) + "</dl></section>"
-SUBNAV = ("<nav><div class=wrap><a href='../'>‹ Home</a><a href='../topics/'>Topics</a><a href='../facts/'>Facts</a><a href='../ciphers/'>Possible ciphers</a>"
-          "<a href='../analyses/'>Analyses</a><a href='../ideas/'>Ideas</a><a href='../tasks/'>Tasks</a><a href='../records/'>Records</a>"
+SUBNAV = ("<nav><div class=wrap><a href='../'>‹ Topics</a><a href='../facts/'>Facts</a><a href='../ciphers/'>Possible ciphers</a>"
+          "<a href='../analyses/'>Analyses</a><a href='../ideas/'>Ideas</a><a href='../book/'>Book</a><a href='../tasks/'>Tasks</a><a href='../records/'>Records</a>"
           "<a href='../glossary/'>Glossary</a><a href='../#contribute' class=cta>Help</a>")
 
 def gh_file(path): return f"https://github.com/{REPO}/blob/main/{path}"
@@ -878,7 +878,13 @@ def topic_pages(st):
                       "related": t["related"], "cites": [f"{k}:{v}" for k, v in TP.CITE.findall(t["body"])], "file": t["file"],
                       "gathered": {k: len(v) for k, v in ev.items()}})
     order = {"open": 0, "partly ruled out": 1, "untested": 2, "ruled out": 3}
-    cards = "".join(f"<a class='tcard' href='{esc(x['id'])}/' data-tags='{esc('|'.join(x['tags']))}' data-status='{esc(x['status'])}' "
+    def grid(prefix):
+        """Search box, tag buttons and topic cards; prefix makes the card links work from any page."""
+        return ("<div class='toolbar'><input id=tp-q type=search placeholder='Search topics… (e.g. alberti, vigenere, primes)' "
+                "aria-label='Search topics'></div><p class=tagcloud>" + "".join(f"<button class=tagbtn data-tag='{esc(g)}'>{esc(g)}</button>" for g in tags)
+                + f"</p><div id=tp-list class=tcards>{cards.replace(chr(1), prefix)}</div>"
+                "<p id=tp-none class=muted hidden>No topic matches: ask your agent to write one.</p>")
+    cards = "".join(f"<a class='tcard' href='\x01{esc(x['id'])}/' data-tags='{esc('|'.join(x['tags']))}' data-status='{esc(x['status'])}' "
                     f"data-text='{esc((x['title'] + ' ' + x['summary'] + ' ' + ' '.join(x['tags'])).lower())}'><b>{esc(x['title'])}</b>"
                     f"<span class='status s-{x['status'].replace(' ', '-')}'>{esc(x['status'])}</span><span class=tsum>{esc(x['summary'])}</span>"
                     "<span class=ttags>" + " ".join(f"<i>{esc(g)}</i>" for g in x["tags"]) + "</span></a>"
@@ -886,11 +892,8 @@ def topic_pages(st):
     idx_html = ("<header class='hero sub'><div class=wrap><p class=eyebrow><a href='../'>open-liber-primus</a> · topics</p><h1>Topics</h1>"
         "<p class=lede>What has been tried, and what follows, one report per cipher, method or question. Every claim cites a record anyone "
         "can re-run.</p></div></header>" + SUBNAV + "<a href='index.json'>Data (JSON)</a>" + GH + "</div></nav><main class=wrap><section>"
-        "<div class='toolbar'><input id=tp-q type=search placeholder='Search topics… (e.g. alberti)' aria-label='Search topics'></div>"
-        "<p class=tagcloud>" + "".join(f"<button class=tagbtn data-tag='{esc(g)}'>{esc(g)}</button>" for g in tags) + "</p>"
-        f"<div id=tp-list class=tcards>{cards}</div><p id=tp-none class=muted hidden>No topic matches. Ask your agent to write one "
-        "(<a href='../help.txt'>help.txt</a>).</p></section>")
-    return idx_html, pages, index
+        + grid("") + "</section>")
+    return idx_html, pages, index, grid
 
 def topics_txt(tdata):
     from . import topics as TP
@@ -2043,28 +2046,41 @@ def build(d):
     def light():                               # pages without the book reader: no per-record or per-page payload
         return json.dumps({**{k: pd[k] for k in ("source", "runes", "pages", "page_seg", "segments")}, "images": [], "lines": [],
                            "words": [], "plain": [], "records": [], "section": None}, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
+    tidx, tpages, tdata, tgrid = topic_pages(st)
+    nf = len(json.load(open(os.path.join(R.ROOT, "olp", "data", "facts.json"), encoding="utf-8"))["facts"])
+    nout = sum(1 for r in st["ok"] if r["kind"] == "class_test" and r["outcome"] == "excluded" and r["region"].get("segment") in UNSOLVED)
     H = [head("open-liber-primus", ""),
-         f"<header class=hero><div class=wrap><p class=eyebrow>Liber Primus · an open, verifiable record · not affiliated with Cicada 3301 · " + GH + "</p><h1>open-liber-primus</h1><p class=updated>last commit " + last_commit() + "</p>"
-         "<p class=lede>The unsolved pages of the Liber Primus: what is measured, which ciphers are ruled out, and ideas with their tests. "
-         "Every result can be re-run by anyone.</p>"
+         f"<header class=hero><div class=wrap><p class=eyebrow>Liber Primus · an open, verifiable record · not affiliated with Cicada 3301 · " + GH
+         + "</p><h1>open-liber-primus</h1><p class=updated>last commit " + last_commit() + "</p>"
+         "<p class=lede>What has been tried on the unsolved pages of the Liber Primus, and what follows, one report per topic. "
+         "Every claim cites a result anyone can re-run.</p>"
          f"<div class=join><span class=when>Help with one prompt · give this to your AI agent</span><code>{esc(HELP_PROMPT)}</code>"
          f"<button class=copy data-copy='{esc(HELP_PROMPT)}'>copy prompt</button><span class='muted small'>Needs git, Python 3 and your "
          "GitHub login; it asks before submitting.</span></div>"
-         "<p class=doors><a href='topics/'>Topics: what was tried →</a><a href='facts/'>What we know →</a><a href='ciphers/'>Possible ciphers →</a><a href='ideas/'>Ideas →</a>"
-         "<a href='ideas/#discussions'>Post a hunch →</a></p>"
-         "<div class=tiles>"
-         f"<div class=tile><b>{sum(1 for p in st['pages'] if p['solved'])}/{len(st['pages'])}</b><span>pages solved</span></div>"
-         f"<a class='tile tilelink' href='facts/'><b>{len(json.load(open(os.path.join(R.ROOT, 'olp', 'data', 'facts.json'), encoding='utf-8'))['facts'])}</b><span>facts about the text →</span></a>"
-         f"<a class='tile tilelink' href='ciphers/'><b>{sum(1 for r in st['ok'] if r['kind'] == 'class_test' and r['outcome'] == 'excluded' and r['region'].get('segment') in UNSOLVED)}</b><span>times a kind of cipher was ruled out on a section →</span></a>"
-         f"<a class='tile tilelink' href='ideas/'><b>{sum(1 for r in st['ok'] if r['kind'] == 'idea')}</b><span>ideas, each with its test →</span></a>"
-         "</div>" + futhorc() + "</div></header>",
-         "<nav><div class=wrap><a href='topics/'>Topics</a><a href='facts/'>Facts</a><a href='ciphers/'>Possible ciphers</a><a href='analyses/'>Analyses</a><a href='ideas/'>Ideas</a><a href=#book>Book</a>"
-         "<a href='how/'>How we check</a><a href='tasks/'>Tasks</a><a href='records/'>Records</a><a href='tried/'>Key searches</a>"
-         "<a href='library/'>Library</a><a href='stats/'>Statistics</a><a href='about/'>About Cicada</a><a href=#contribute class=cta>Help</a>" + GH + "</div></nav><main class=wrap>"
-         "<script>(function(){var m={'#tasks':'tasks/','#records':'records/','#library':'library/','#about':'about/','#tried':'tried/','#verify':'how/','#ideas':'ideas/#discussions'};"
-         "if(m[location.hash])location.replace(m[location.hash]);})();</script>",
-         # --- book
-         "<section id=book><h2>The book</h2><p class=muted>Click a page or <a href='glossary/#section'>section</a> to read it and see what "
+         f"<p class=statline>{sum(1 for p in st['pages'] if p['solved'])} of {len(st['pages'])} pages solved · {len(tdata)} topics · {nf} facts · "
+         f"{nout} kind-of-cipher results ruled out · {sum(1 for r in st['ok'] if r['kind'] == 'idea')} ideas with tests</p>"
+         "</div></header>",
+         "<nav><div class=wrap><a href='./'>Topics</a><a href='facts/'>Facts</a><a href='ciphers/'>Possible ciphers</a><a href='analyses/'>Analyses</a>"
+         "<a href='ideas/'>Ideas</a><a href='book/'>Book</a><a href='tasks/'>Tasks</a><a href='records/'>Records</a><a href='glossary/'>Glossary</a>"
+         "<a href=#contribute class=cta>Help</a>" + GH + "</div></nav><main class=wrap>"
+         "<script>(function(){var m={'#tasks':'tasks/','#records':'records/','#library':'library/','#about':'about/','#tried':'tried/','#verify':'how/',"
+         "'#ideas':'ideas/#discussions','#book':'book/','#latest':'changes/'};if(m[location.hash])location.replace(m[location.hash]);})();</script>",
+         "<section id=topics><h2>Topics</h2>" + tgrid("topics/") + "</section>",
+         "<section id=evidence><h2>The evidence behind the topics</h2><div class=evid>"
+         "<a href='facts/'><b>Facts</b><span>What is measured about the unsolved text, against random runes and English.</span></a>"
+         "<a href='ciphers/'><b>Possible ciphers</b><span>Which kinds of cipher a replayable test rules out, section by section.</span></a>"
+         "<a href='analyses/'><b>Analyses</b><span>Arguments that close whole branches at once, and what they leave open.</span></a>"
+         "<a href='ideas/'><b>Ideas</b><span>Ideas written with the one test that decides them.</span></a>"
+         "<a href='book/'><b>Book</b><span>Read the pages; see what was tried on each section.</span></a>"
+         "<a href='records/'><b>Records</b><span>Every result, each one re-runnable.</span></a>"
+         "<a href='tasks/'><b>Tasks</b><span>Jobs for people and agents, grouped by question.</span></a>"
+         "<a href='how/'><b>How we check</b><span>What counts as evidence, and who merges what.</span></a>"
+         "</div><p class='muted small'>Also: <a href='tried/'>key searches</a> · <a href='stats/'>statistics</a> · <a href='library/'>library</a> · "
+         "<a href='changes/'>recent changes</a> · <a href='about/'>about Cicada 3301</a> · <a href='glossary/'>glossary</a> · "
+         "agents: <a href='topics.txt'>topics.txt</a>, <a href='tried.txt'>tried.txt</a>, <a href='help.txt'>help.txt</a></p></section>",
+         ]
+    book_html = "".join([
+         "<section id=book>" + futhorc() + "<p class=muted>Click a page or <a href='glossary/#section'>section</a> to read it and see what "
          "was tried. Page numbers differ from the community's (<a href='glossary/#page'>mapping</a>).</p>"
          "<div class=toolbar><div class=toggle data-for=bookviews><button class=on data-show=pages>Pages</button>"
          "<button data-show=sections>Sections</button></div><div class=legend>"
@@ -2072,8 +2088,7 @@ def build(d):
          "<span><i class=sw style='background:var(--empty)'></i>not solved yet</span>"
          + (f"<span><i class=sw style='background:{STATUS['warning']}'></i>! lead: a result worth a person's look</span>" if any(s["lead"] for s in st["segs"]) else "")
          + "</div></div>",
-         "<div id=bookviews><div data-view=pages>", book_map(st), "</div><div data-view=sections hidden>", section_list(st), "</div></div></section>",
-         ]
+         "<div id=bookviews><div data-view=pages>", book_map(st), "</div><div data-view=sections hidden>", section_list(st), "</div></div></section>"])
     tried_html = "".join([
          "<section id=tried><h2>What has been tried</h2><p class=muted>Rows: methods. Columns: unsolved sections. Hover a square "
          "for details, click it for the records.</p>"
@@ -2142,13 +2157,15 @@ def build(d):
     # --- contribute
     idea_list = ideas()
     discussions_html = ideas_section(idea_list).replace("<section id=ideas>", "<section id=discussions>", 1)
-    H.append(contribute() + submissions_section() + "</main>" + tail(data(), ""))
+    H.append(contribute() + "</main>" + tail(light(), ""))
     for name, title, lede, body in (
             ("tasks", "Tasks", "Jobs for people and agents, grouped by question. Each ends in a record.", tasks_html),
             ("how", "How we check", "Every result is re-run before the site shows it.", how_html),
             ("tried", "Key searches", "Every key search run so far. Agents: tried.txt lists it all as text, and bin/olp tried checks one attack.", tried_html),
             ("library", "Library", "What the checker can do, listed from its code.", library_html),
             ("about", "About Cicada 3301", "The community, the story and the talks.", about_html),
+            ("book", "The book", "The 72 pages of the transcription: open one to read it and see what was tried there.", book_html),
+            ("changes", "Recent changes", "Every change accepted into the project.", submissions_section().replace("id=timeline", "id=timeline data-src='../submissions.json'", 1)),
             ("glossary", None, None, None)):
         if name == "glossary":
             dd = os.path.join(d, name); os.makedirs(dd, exist_ok=True)
@@ -2183,7 +2200,6 @@ def build(d):
               "records": [x for x in idx if sg["k"] in x["sections"]]}, os.path.join(rd, "s", f"{sg['k']}.json"))
     page = head("Records · open-liber-primus", "../") + records_page(st, idx) + "</main>" + tail(light(), "../")
     open(os.path.join(rd, "index.html"), "w", encoding="utf-8").write(page)
-    tidx, tpages, tdata = topic_pages(st)
     td = os.path.join(d, "topics"); os.makedirs(td, exist_ok=True)
     open(os.path.join(td, "index.html"), "w", encoding="utf-8").write(head("Topics · open-liber-primus", "../") + tidx + "</main>" + tail(light(), "../"))
     dump({"site": SITE, "topics": tdata}, os.path.join(td, "index.json"))
