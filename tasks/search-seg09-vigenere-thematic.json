@@ -729,7 +729,7 @@
    }
   }
  },
- "statement": "The same family as pages30-37-vigenere-thematic (the 58 Cicada-themed words and their C->F spellings, subtract or add, literal F on or off), which so far ran only on pages 30-37 and 42-69. Proposal #321.",
+ "statement": "The same family as pages30-37-vigenere-thematic (the 58 Cicada-themed words and their C->F spellings, subtract or add, literal F on or off), which so far ran only on pages 30-37 and 42-69. Proposal #321. Caveat (#25): under a collision-retry rule, a rule-free search finds keys of 2-3 runes, finds keys of 4-7 runes only in part (more on longer regions), and almost never finds keys of 8 runes or more, so for long keys a dead end here does not exclude that case; tool-collision-skip-op is the rule-aware version.",
  "after": [
   "measure-seg09-periodic-ioc"
  ],

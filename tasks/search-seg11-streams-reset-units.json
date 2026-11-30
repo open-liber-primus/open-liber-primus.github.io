@@ -56,7 +56,7 @@
       }
     }
   },
-  "statement": "The four streams restarted at every word, line or clause mark, skips 0-199, subtract or add: 4,800 keys. Page restarts already run as search-pageNN-streams-reset. Unlocks when tool-key-reset-op lands.",
+  "statement": "The four streams restarted at every word, line or clause mark, skips 0-199, subtract or add: 4,800 keys. Page restarts already run as search-pageNN-streams-reset. Unlocks when tool-key-reset-op lands. Caveat (#25): if the pages were made with a collision-retry rule (the key steps on when a cipher rune would repeat the previous one, which fits their doublet deficit), a rule-free stream search like this one almost never finds the key, so a dead end here does not exclude that case; tool-collision-skip-op is the rule-aware version.",
   "fields": [
     "Cryptography"
   ],

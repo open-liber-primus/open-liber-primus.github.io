@@ -44,7 +44,7 @@
   }
  },
  "shard_size": 200,
- "statement": "The four key streams started 200 to 999 terms in, subtracted or added: 6,400 keys, in chunks of 200 (about 25 s each on the largest segment). segNN-streams-200 stopped at skip 199; this covers, for example, a prime stream starting at 1259 (the Parable's first clause sum, skip 204). Proposal #321.",
+ "statement": "The four key streams started 200 to 999 terms in, subtracted or added: 6,400 keys, in chunks of 200 (about 25 s each on the largest segment). segNN-streams-200 stopped at skip 199; this covers, for example, a prime stream starting at 1259 (the Parable's first clause sum, skip 204). Proposal #321. Caveat (#25): if the pages were made with a collision-retry rule (the key steps on when a cipher rune would repeat the previous one, which fits their doublet deficit), a rule-free stream search like this one almost never finds the key, so a dead end here does not exclude that case; tool-collision-skip-op is the rule-aware version.",
  "fields": [
   "Cryptography"
  ],

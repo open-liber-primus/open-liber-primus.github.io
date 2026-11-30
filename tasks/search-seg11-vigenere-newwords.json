@@ -438,7 +438,7 @@
    }
   }
  },
- "statement": "Vigenere keys the thematic battery lacks: the Parable's other words (LIKE, TUNNELING, SURFACE, MUST, SHED, OUR, OWN, CIRCUMFERENCES), VOID, QUAERENDO INVENIETIS and SEEK AND YOU WILL BE FOUND (the 2016 hint), Heart Sutra phrases, the extra words of LiberPrimus/Failed-Attempts' list, and the digits of 1,595,277,641 (= 1259 x 1031 x 1229, the Parable's clause sums) and of its reversal; with C->F spellings, subtract or add, literal F on or off. Whole Parable clauses are left out on purpose: as keys they would put the book's own text into this repository. Proposals #317, #321.",
+ "statement": "Vigenere keys the thematic battery lacks: the Parable's other words (LIKE, TUNNELING, SURFACE, MUST, SHED, OUR, OWN, CIRCUMFERENCES), VOID, QUAERENDO INVENIETIS and SEEK AND YOU WILL BE FOUND (the 2016 hint), Heart Sutra phrases, the extra words of LiberPrimus/Failed-Attempts' list, and the digits of 1,595,277,641 (= 1259 x 1031 x 1229, the Parable's clause sums) and of its reversal; with C->F spellings, subtract or add, literal F on or off. Whole Parable clauses are left out on purpose: as keys they would put the book's own text into this repository. Proposals #317, #321. Caveat (#25): under a collision-retry rule, a rule-free search finds keys of 2-3 runes, finds keys of 4-7 runes only in part (more on longer regions), and almost never finds keys of 8 runes or more, so for long keys a dead end here does not exclude that case; tool-collision-skip-op is the rule-aware version.",
  "after": [
   "measure-seg11-periodic-ioc"
  ],

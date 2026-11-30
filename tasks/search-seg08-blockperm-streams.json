@@ -208,7 +208,7 @@
       }
     }
   },
-  "statement": "Undo one of five Hebrew-style block permutations of the rune table (albam, albam-one, achbi, achbi-one, akhas, as defined in cmbsolver/cmbsolverwp@ad63a62:cmbsolver-runecalc/js/script.js), then a stream key, skips 0-199, subtract or add: 8,000 keys. A permutation alone leaves the IoC flat, so it only matters under a key, as an alphabet the key is added in. The per-cipher tables there are our source; the op is our own code.",
+  "statement": "Undo one of five Hebrew-style block permutations of the rune table (albam, albam-one, achbi, achbi-one, akhas, as defined in cmbsolver/cmbsolverwp@ad63a62:cmbsolver-runecalc/js/script.js), then a stream key, skips 0-199, subtract or add: 8,000 keys. A permutation alone leaves the IoC flat, so it only matters under a key, as an alphabet the key is added in. The per-cipher tables there are our source; the op is our own code. Caveat (#25): if the pages were made with a collision-retry rule (the key steps on when a cipher rune would repeat the previous one, which fits their doublet deficit), a rule-free stream search like this one almost never finds the key, so a dead end here does not exclude that case; tool-collision-skip-op is the rule-aware version.",
   "fields": [
     "Cryptography"
   ],

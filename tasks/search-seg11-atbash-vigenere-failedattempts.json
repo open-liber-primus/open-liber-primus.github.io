@@ -407,7 +407,7 @@
       }
     }
   },
-  "statement": "The next step that LiberPrimus/Failed-Attempts@d219a80:bruteforce/vigenere/README.md suggests but did not run: invert the gematria first (as on the solved koan pages), then the same 42 keys, subtract or add. 84 keys.",
+  "statement": "The next step that LiberPrimus/Failed-Attempts@d219a80:bruteforce/vigenere/README.md suggests but did not run: invert the gematria first (as on the solved koan pages), then the same 42 keys, subtract or add. 84 keys. Caveat (#25): under a collision-retry rule, a rule-free search finds keys of 2-3 runes, finds keys of 4-7 runes only in part (more on longer regions), and almost never finds keys of 8 runes or more, so for long keys a dead end here does not exclude that case; tool-collision-skip-op is the rule-aware version.",
   "fields": [
     "Cryptography"
   ],

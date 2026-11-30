@@ -43,7 +43,7 @@
       }
     }
   },
-  "statement": "A key stream that restarts at the top of this page (260 runes) rather than running on through the section, skips 0-999, subtract or add: 8,000 keys. The solved stream page restarts per section; a per-page restart is the other natural unit. Dukotah/cicada3301@a6a7754:liber-primus/LEDGER.json (R44-R1-RESET-SWEEP) reports offsets 0-29 per page as negative under its own scoring panel, and lists offsets past 200 as not covered; this replays it with our tests out to 999.",
+  "statement": "A key stream that restarts at the top of this page (260 runes) rather than running on through the section, skips 0-999, subtract or add: 8,000 keys. The solved stream page restarts per section; a per-page restart is the other natural unit. Dukotah/cicada3301@a6a7754:liber-primus/LEDGER.json (R44-R1-RESET-SWEEP) reports offsets 0-29 per page as negative under its own scoring panel, and lists offsets past 200 as not covered; this replays it with our tests out to 999. Caveat (#25): if the pages were made with a collision-retry rule (the key steps on when a cipher rune would repeat the previous one, which fits their doublet deficit), a rule-free stream search like this one almost never finds the key, so a dead end here does not exclude that case; tool-collision-skip-op is the rule-aware version.",
   "fields": [
     "Cryptography"
   ],

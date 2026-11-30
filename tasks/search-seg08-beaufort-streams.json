@@ -60,7 +60,7 @@
       }
     }
   },
-  "statement": "Atbash, then a stream key, then a shift of 0 or 1. With b = 1 and mode add this is the Beaufort cipher p = k - c, which no task so far covers; b = 0 is the stream key on the inverted gematria. Both were tried elsewhere: sequence keys on atbash(c) at offsets 0-199 (Leo-Y-Zhang/LiberPrimusAnalysis@0b90716:docs/FINDINGS.md), prime, totient, Fibonacci and natural keys in Vigenere and Beaufort senses (micheloosterhof/aldegonde@8b8d8fb:hypotheses/running-key-math-sequence.md), and Beaufort with atbash at offsets 0-29 per page (Dukotah/cicada3301@a6a7754:liber-primus/LEDGER.json, R44-R1-RESET-SWEEP); all reported dead ends. 16,000 keys, in chunks of 2,000.",
+  "statement": "Atbash, then a stream key, then a shift of 0 or 1. With b = 1 and mode add this is the Beaufort cipher p = k - c, which no task so far covers; b = 0 is the stream key on the inverted gematria. Both were tried elsewhere: sequence keys on atbash(c) at offsets 0-199 (Leo-Y-Zhang/LiberPrimusAnalysis@0b90716:docs/FINDINGS.md), prime, totient, Fibonacci and natural keys in Vigenere and Beaufort senses (micheloosterhof/aldegonde@8b8d8fb:hypotheses/running-key-math-sequence.md), and Beaufort with atbash at offsets 0-29 per page (Dukotah/cicada3301@a6a7754:liber-primus/LEDGER.json, R44-R1-RESET-SWEEP); all reported dead ends. 16,000 keys, in chunks of 2,000. Caveat (#25): if the pages were made with a collision-retry rule (the key steps on when a cipher rune would repeat the previous one, which fits their doublet deficit), a rule-free stream search like this one almost never finds the key, so a dead end here does not exclude that case; tool-collision-skip-op is the rule-aware version.",
   "fields": [
     "Cryptography"
   ],

@@ -404,7 +404,7 @@
       }
     }
   },
-  "statement": "Replays the 42-word list that LiberPrimus/Failed-Attempts@d219a80:bruteforce/vigenere/README.md reports as tried with Vigenere on all pages with no good result (mode and interrupter handling not stated there). 38 of the words are already in the thematic batteries; this runs the whole list per segment so their claim is certified here, segment by segment. 84 keys.",
+  "statement": "Replays the 42-word list that LiberPrimus/Failed-Attempts@d219a80:bruteforce/vigenere/README.md reports as tried with Vigenere on all pages with no good result (mode and interrupter handling not stated there). 38 of the words are already in the thematic batteries; this runs the whole list per segment so their claim is certified here, segment by segment. 84 keys. Caveat (#25): under a collision-retry rule, a rule-free search finds keys of 2-3 runes, finds keys of 4-7 runes only in part (more on longer regions), and almost never finds keys of 8 runes or more, so for long keys a dead end here does not exclude that case; tool-collision-skip-op is the rule-aware version.",
   "fields": [
     "Cryptography"
   ],

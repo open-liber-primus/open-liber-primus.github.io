@@ -59,7 +59,7 @@
       }
     }
   },
-  "statement": "Each new sequence from tool-more-streams (13 from the survey of other projects, plus Catalan, lazy-caterer and cake numbers ported from cmbsolver/libergo) as a key stream, started 0-999 terms in, subtract or add: 32,000 keys in chunks of 2,000. Other projects report most of these as tried with their own scores; this is the replay under ours. Unlocks when tool-more-streams lands.",
+  "statement": "Each new sequence from tool-more-streams (13 from the survey of other projects, plus Catalan, lazy-caterer and cake numbers ported from cmbsolver/libergo) as a key stream, started 0-999 terms in, subtract or add: 32,000 keys in chunks of 2,000. Other projects report most of these as tried with their own scores; this is the replay under ours. Unlocks when tool-more-streams lands. Caveat (#25): if the pages were made with a collision-retry rule (the key steps on when a cipher rune would repeat the previous one, which fits their doublet deficit), a rule-free stream search like this one almost never finds the key, so a dead end here does not exclude that case; tool-collision-skip-op is the rule-aware version.",
   "fields": [
     "Cryptography"
   ],

@@ -42,7 +42,7 @@
       }
     }
   },
-  "statement": "micheloosterhof/aldegonde@8b8d8fb:hypotheses/cryptodiagnostics-page0-58.md reports c -/+ (p_(n+k) - 1) for every k up to 15,999 on the unsolved sections, best IoC 0.0365 (normalised about 1.06), against about 0.06 for a hit. Ours stopped at skip 999 (streams-1000); this extends the prime and totient streams to their range so the claim is replayed here. Fibonacci and the naturals are left out: mod 29 they repeat every 14 and 29 terms, so skips past 999 add nothing. 60,000 keys, in chunks of 6,000 (about 30 s each on segment 15).",
+  "statement": "micheloosterhof/aldegonde@8b8d8fb:hypotheses/cryptodiagnostics-page0-58.md reports c -/+ (p_(n+k) - 1) for every k up to 15,999 on the unsolved sections, best IoC 0.0365 (normalised about 1.06), against about 0.06 for a hit. Ours stopped at skip 999 (streams-1000); this extends the prime and totient streams to their range so the claim is replayed here. Fibonacci and the naturals are left out: mod 29 they repeat every 14 and 29 terms, so skips past 999 add nothing. 60,000 keys, in chunks of 6,000 (about 30 s each on segment 15). Caveat (#25): if the pages were made with a collision-retry rule (the key steps on when a cipher rune would repeat the previous one, which fits their doublet deficit), a rule-free stream search like this one almost never finds the key, so a dead end here does not exclude that case; tool-collision-skip-op is the rule-aware version.",
   "after": [
     "bruteforce-seg13-streams-1000"
   ],
