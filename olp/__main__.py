@@ -14,6 +14,8 @@
                                 cipher (steps + draw domains), statistic, params, reduce, draws, tail; see
                                 olp/classtest.py. Simulates the class on English and compares with the real text
   classtest --task ID [--out FILE]     the same, with the spec and region of a class-test task
+  analysis [--json]             the arguments that close whole branches (olp/analyses.py), recomputed: for now the
+                                bound that no key independent of the plaintext made the unsolved pages
   tried SPEC REGION [--json]    has this been tried? SPEC is a search family, a class spec or a recipe (JSON or @file);
                                 the answer comes from the records: tried, partly (and what is not covered), kind tested,
                                 elsewhere, planned, claimed (see olp/coverage.py)
@@ -146,6 +148,11 @@ def main(argv):
         if task: rec["task"] = task[0]
         print(json.dumps(rec, ensure_ascii=False))
         if out: write(stamp(rec), out[0])
+        return 0
+    if cmd == "analysis":
+        from . import analyses as A
+        res = A.doublet_bound(R.load_all())
+        print(json.dumps(res, indent=1) if "--json" in args else A.text(res))
         return 0
     if cmd == "tried":
         from . import coverage as CV

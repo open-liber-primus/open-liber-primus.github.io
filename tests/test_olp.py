@@ -363,6 +363,17 @@ class Tried(unittest.TestCase):
                          "vars": {"k": {"tuples": {"length": 3}}, "s": {"range": [1, 28]}}}, {"segment": 14})
         self.assertFalse(any(none.values()))
 
+class Analyses(unittest.TestCase):
+    def test_no_independent_key(self):
+        from olp import analyses as A
+        res = A.doublet_bound(R.load_all())
+        self.assertGreater(res["rate_lower_bound"], 0.015)                    # English: the rarest neighbour step is common enough
+        whole = res["regions"][0]
+        self.assertEqual(whole["region"], {"segments": [7, 15]}); self.assertEqual(whole["observed"], 86)
+        self.assertTrue(whole["closed"]); self.assertLess(whole["p"], 1e-10)
+        controls = [r for r in res["regions"] if r["control"]]                  # solved with independent keys: never closed
+        self.assertEqual(len(controls), 3); self.assertFalse(any(r["closed"] for r in controls))
+
 class Reports(unittest.TestCase):   # experiments the library cannot replay: checked for form, shown, never counted
     REP = {"id": "report-test", "kind": "report", "region": {"segments": [7, 15]}, "author": "someone",
            "method": "era PRNG streams as keys", "claim": "dead_end", "result": "best run at chance",

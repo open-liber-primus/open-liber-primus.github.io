@@ -21,7 +21,7 @@
     "classtest-unsolved-doublets-not-prime-streams"
    ],
    "plain": "86 times, against about 447 for random runes.",
-   "implies": "Something avoids repeats. Repeating keys and the prime-number keys of the solved pages can't (tests below); open question #25."
+   "implies": "No key independent of the plaintext can do that: a short proof on Analyses. Keys that react to the text remain; open question #25."
   },
   {
    "id": "neighbours-only",
