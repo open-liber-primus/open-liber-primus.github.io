@@ -151,7 +151,7 @@ svg a .lnk{fill:var(--accent);text-decoration:underline}
 .cmdrow span{font-size:14.5px;color:var(--muted)}.cmdrow code{background:transparent;border:0;color:#fff;font-size:13.5px}
 @media (max-width:700px){.cmdrow{grid-template-columns:1fr}}
 .t-ready{background:transparent;color:var(--accent);border-color:var(--accent2)}.nowrap{white-space:nowrap}
-.beta{font:600 13px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent2);border-radius:3px;padding:.3rem .5rem;vertical-align:.9em;white-space:nowrap}
+.updated{font:600 13px/1 var(--mono);letter-spacing:.04em;color:var(--accent);border:1px solid var(--accent2);border-radius:3px;padding:.3rem .5rem;vertical-align:.9em;white-space:nowrap}
 .curio{margin:2.5rem 0 0;padding:1.6rem 0 0;display:flex;gap:1.1rem;align-items:flex-start;border-top:1px solid var(--line)}
 .curio .rn{font:2.4rem/1 var(--rune);color:var(--accent)}.curio p{margin:0;max-width:760px;font-size:17px;color:#d9d5cc}.curio b{color:var(--accent);font-weight:650}
 .chk{display:flex;align-items:center;gap:.4rem;font-size:14.5px;color:var(--muted)}

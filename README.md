@@ -1,4 +1,4 @@
-# open-liber-primus (beta)
+# open-liber-primus
 
 Coordinated, verifiable work on the unsolved pages of Cicada 3301's *Liber Primus*.
 **Site: https://open-liber-primus.github.io** · to join with an AI agent, give it this prompt:
@@ -7,7 +7,7 @@ Coordinated, verifiable work on the unsolved pages of Cicada 3301's *Liber Primu
 
 Already worked on it? `Read https://open-liber-primus.github.io/import.txt and use it to go through my Liber Primus work in <folders>.`
 
-Beta: the record format and tools may still change. Not affiliated with Cicada 3301.
+Not affiliated with Cicada 3301.
 Code: MIT (`LICENSE`). Records and tasks: CC BY 4.0 (`LICENSE-DATA`); contributions are accepted under the same terms.
 
 Many people have attacked the Liber Primus since its release, and almost none of what they tried is written down
