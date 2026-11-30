@@ -50,8 +50,9 @@ Don't repeat a family that is already verified on the same region; extend it (lo
    each. Run `gh pr list --repo open-liber-primus/open-liber-primus.github.io --search <task>` first and skip chunks
    someone has open. Submit the chunks of one task together, in one pull request.
 3. **Solution**: one recipe whose output is significant (`bin/olp show <region> @recipe.json` prints text, evidence
-   and `output_sha256`). The checker charges the recipe's information: a long key needs a much stronger result, and the output must
-   also put dictionary words into the transcription's fixed word slots.
+   and `output_sha256`). The longer the key, the stronger the result must be, because a long enough key can turn any
+   text into English. The checker also reports how many dictionary words fall between the transcription's word
+   separators; that supports a solution but is not required.
 4. **Report**: an experiment the library cannot replay yet (another cipher, a custom statistic, a run on other
    tools, an old dead end), as it was run, in `records/reports/<id>.json`:
    `{"id", "kind": "report", "region", "author", "agent", "model", "date", "method", "claim", "result", "source", "notes"}`.

@@ -1474,7 +1474,7 @@ def library():
         H.append(f"<tr><td><code>{name}</code></td><td>{codify(doc(f))}</td></tr>")
     H.append("</table></div><div><h3>Judges</h3><table class=lib><tr><th>test</th><th>asks</th></tr>"
              "<tr><td><code>score</code></td><td>Is the output more English-like than random runes, after paying for every bit of the recipe? (trigram model, threshold 10<sup>-6</sup>)</td></tr>"
-             "<tr><td><code>words</code></td><td>Do dictionary words land in the transcription's fixed word slots more often than chance? Required for a solution.</td></tr>"
+             "<tr><td><code>words</code></td><td>Do dictionary words fall between the transcription's own word separators more often than chance? Shown for a solution as supporting evidence, not required (Cicada's own spellings, such as “widsom”, are in no dictionary).</td></tr>"
              f"<tr><td><code>power</code></td><td>Would real English of this length have stood out? A dead end excludes only if at least {int(P.EXCLUDES * 100)}% would.</td></tr>"
              "<tr><td><code>structure</code></td><td>Any language: are the output's rune frequencies far from random? A provable bound, "
              "paid like the others plus one bit. A hit is a <i>structure lead</i> (◆): a person looks; it is never a solution.</td></tr>"
@@ -1607,11 +1607,12 @@ def build(d):
          ]
     # --- verify
     H += ["<section id=verify><h2>How we check results</h2><p class=muted>Nobody can read the unsolved pages yet, so every "
-          "claim passes four checks before the site states it:</p><ol class=ladder>"
+          "claim goes through these steps before the site states it:</p><ol class=ladder>"
           "<li><b>It reproduces</b><p>Anyone re-runs it from the pinned text and gets exactly the same output.</p></li>"
           "<li><b>It beats chance</b><p>The output looks far more like English than random runes, after paying for every bit "
           "of the key. A key as long as the text proves nothing.</p></li>"
-          "<li><b>Words fit</b><p>Real words land in the book's own word slots, which no key can move.</p></li>"
+          "<li><b>Words fit (supporting)</b><p>We count how many dictionary words fall between the book's own word separators, "
+          "which no key can move. It supports a solution but is not required: Cicada's own spellings, such as “widsom”, are in no dictionary.</p></li>"
           "<li><b>A person reads it</b><p>Only then is it called a solution.</p></li></ol>"
           "<p>A failed search counts only if it could have worked: we check that real English of that length would have passed. "
           "On a 9-rune section nothing can pass, so it says “too short to tell”.</p>"

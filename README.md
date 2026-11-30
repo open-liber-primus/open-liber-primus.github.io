@@ -18,8 +18,8 @@ tokens, and the agent comes back with something every other contributor can re-v
 **Verifiable, not proven.** For a cipher a machine can check two things exactly: that a recipe applied to the pinned
 ciphertext reproduces a claimed output, and that a declared search really covered its space. Whether an output
 "makes sense" is judged by a fixed English model with a significance test that charges for every bit of the recipe,
-so a key as long as the text proves nothing, and checked again by a second test: dictionary words in the
-transcription's fixed word slots. A dead end counts as excluding a method only if the search had the power to see
+so a key as long as the text proves nothing. A second, supporting check counts dictionary words between the book's own
+word separators; it is shown to whoever reads a solution, not required. A dead end counts as excluding a method only if the search had the power to see
 English of that length. See `docs/VERIFICATION.md`.
 
 **The site** (`bin/olp site`; GitHub Pages once the repository is public): a page per section (`s/<k>/`: a reader
