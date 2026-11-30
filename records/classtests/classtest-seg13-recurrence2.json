@@ -1,0 +1,97 @@
+{
+ "id": "classtest-seg13-recurrence2",
+ "kind": "class_test",
+ "region": {
+  "segment": 13
+ },
+ "cipher": {
+  "steps": [
+   {
+    "op": "recurrence",
+    "a": {
+     "var": "a"
+    },
+    "b": {
+     "var": "b"
+    },
+    "s0": {
+     "var": "s0"
+    },
+    "s1": {
+     "var": "s1"
+    }
+   }
+  ],
+  "vars": {
+   "a": {
+    "range": [
+     0,
+     28
+    ]
+   },
+   "b": {
+    "range": [
+     0,
+     28
+    ]
+   },
+   "s0": {
+    "range": [
+     0,
+     28
+    ]
+   },
+   "s1": {
+    "range": [
+     0,
+     28
+    ]
+   }
+  }
+ },
+ "statistic": "lag_z",
+ "params": {
+  "lags": [
+   28,
+   29,
+   30,
+   35,
+   40,
+   42,
+   56,
+   58,
+   60,
+   70,
+   84,
+   105,
+   116,
+   120,
+   140,
+   168,
+   203,
+   210,
+   280,
+   406,
+   420,
+   812,
+   840
+  ]
+ },
+ "reduce": "max",
+ "draws": 199,
+ "tail": "low",
+ "value": 2.068083,
+ "p_value": 0.025,
+ "outcome": "not_excluded",
+ "simulated": {
+  "min": 1.34402,
+  "max": 9.923981,
+  "mean": 6.464109,
+  "sd": 2.022068
+ },
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-11-30",
+ "notes": "The class: a key from k(n+1) = a*k(n) + b*k(n-1) mod 29, for any a, b and starting pair. The test: the largest excess of equal runes at the distances every key period of this class divides (in standard deviations), on this segment and on 199 encryptions of English (the solved pages) by randomly drawn ciphers of the class. This segment gives 2.068083; the class gives 1.34402 to 9.923981, p = 0.025, so this test cannot rule the class out here. Assumes English plaintext like the solved pages and the class exactly as written."
+}
