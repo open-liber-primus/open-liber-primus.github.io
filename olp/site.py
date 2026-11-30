@@ -718,9 +718,14 @@ def _short(r):
                 + ("ruled out" if r["outcome"] == "excluded" else "not ruled out"))
     if isinstance(v, (int, float)):
         c = corpus.load(); a, b = c.span(r["region"]); ref = stat_reference(nm, r["params"], b - a)
-        g = lambda x: f"{x:,.0f}" if abs(x) >= 100 else f"{x:.3g}"
+        g = lambda x: f"{x:,.0f}" if abs(x) >= 100 else f"{x:.4g}"
         return (f"{g(v)} · random {g(ref['random'][1])}–{g(ref['random'][2])}"
                 + ("" if ref["english"] is None else f" · English {g(ref['english'])}"))
+    if nm == "lag_coincidences":
+        rest = [x for k, x in v.items() if k != "1"]
+        return f"1 apart: {v.get('1')} · 2–{max(int(k) for k in v)} apart: {min(rest)}–{max(rest)} · random about {(sum(rest) / len(rest)):.0f} each"
+    if nm == "periodic_ioc":
+        return f"key lengths 1–{max(int(k) for k in v)}: {min(v.values()):.3f}–{max(v.values()):.3f} · English at the right length ~1.8"
     return re.sub(r"<[^>]+>", "", _value_line(r))
 
 def tried_txt(st):

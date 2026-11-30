@@ -280,5 +280,5 @@ table.ciphers td.open a{color:#7ee08e;font-size:18px;text-decoration:none}table.
 .gloss dt{font-weight:700;margin-top:.9rem}.gloss dd{margin:.2rem 0 0 0;max-width:820px}
 table.ciphers td.isctrl{outline:2px solid #7ee08e;outline-offset:-3px}table.ciphers td.notctrl a{opacity:.45}
 .futcap{flex-basis:100%;margin:.4rem 0 0}
-.fact h2{margin:.2rem 0 .3rem;font-size:1.35rem}.fact p{margin:.2rem 0}.factnum{font:13.5px var(--mono);color:var(--accent);white-space:nowrap;margin-left:.4rem}
+.fact h2{margin:.2rem 0 .3rem;font-size:1.35rem}.fact p{margin:.2rem 0}.factnum{font:13.5px var(--mono);color:var(--accent);margin-left:.4rem}
 .fact .so{color:#d9d5cc}.recs summary{cursor:pointer;color:var(--muted);font-size:13px;margin:.3rem 0}
