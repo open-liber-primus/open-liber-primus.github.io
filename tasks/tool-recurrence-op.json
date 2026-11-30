@@ -1,0 +1,17 @@
+{
+ "id": "tool-recurrence-op",
+ "title": "An order-2 linear recurrence key op",
+ "kind": "tool",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statement": "A `recurrence {a, b, s0, s1, mode}` op: k_(i+1) = a*k_i + b*k_(i-1) mod 29 (period up to 840, too long for the periodic IoC to see). Unlocks a 707,281-member brute force per segment, sharded like Vigenere-4. Fibonacci-type and first-order recurrences need no search: they repeat within 29 runes (see the per-segment periodic IoC tasks). Proposal #324.",
+ "fields": [
+  "Cryptography"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

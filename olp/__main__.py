@@ -87,6 +87,9 @@ def next_job():
         print(f"  bin/olp search --task {t['id']} --range {lo} {hi} --out records/searches/{rid}.json")
     elif open_:
         t = random.choice(open_)
+        if t["kind"] == "tool":
+            print(f"JOB  tool to build {t['id']}: {t['title']}\n     {t['statement']}\n")
+            print("  A code change (olp/ + a known-answer test), read by a person; see AGENTS.md, Tools."); return 0
         print(f"JOB  open problem {t['id']}: {t['title']}\n     {t['statement']}\n")
         print("  Read the records on this region (bin/olp status; records/*/<segment>-*.json and their notes), then")
         print("  design a search that has not been run there (see AGENTS.md). A verified dead end is a result.")

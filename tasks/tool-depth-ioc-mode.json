@@ -1,0 +1,17 @@
+{
+ "id": "tool-depth-ioc-mode",
+ "title": "depth_ioc against the rest of the book, both signs",
+ "kind": "tool",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statement": "A `mode` (add) parameter on `depth_ioc`, a way to exclude the region's own position from `other`, and a speed-up: a null of 999 over thousands of offsets is too slow to replay as written. Proposal #306.",
+ "fields": [
+  "Cryptography"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

@@ -1,0 +1,17 @@
+{
+ "id": "tool-residue-fingerprint",
+ "title": "Forbidden-residue fingerprint for prime and totient streams",
+ "kind": "tool",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statement": "A statistic `residue_fingerprint {exclude e, reflect}`: correlation of the counts with the shifted English unigram. A prime stream never gives 0 mod 29 (except 29), so this tests the whole prime/totient class under any skip, interrupter or restart. Calibrate on segment 16. Proposal #302.",
+ "fields": [
+  "Analysis"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

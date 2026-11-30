@@ -1,0 +1,17 @@
+{
+ "id": "tool-progressive-op",
+ "title": "A progressive-key op (\"canon per tonos\")",
+ "kind": "tool",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statement": "A `progressive {period L, step s}` op: k_i = K[i mod L] + s*floor(i/L). Removing the progression and measuring the periodic IoC at L (L = 1..100, s = 1..28) per segment, with the same maximisation on shuffled text as the null, tests the whole class without a key search. Proposal #318.",
+ "fields": [
+  "Cryptography"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

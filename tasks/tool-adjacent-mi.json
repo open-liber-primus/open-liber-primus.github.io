@@ -1,0 +1,17 @@
+{
+ "id": "tool-adjacent-mi",
+ "title": "Adjacent-rune mutual information",
+ "kind": "tool",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statement": "A statistic `adjacent_mi {lag, offdiag}` with a shuffle null, lags 1-5, per segment and joined, calibrated on the solved segments. Far below the English bound, it excludes every fixed substitution (homophonic included) at once. Proposal #322.",
+ "fields": [
+  "Analysis"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

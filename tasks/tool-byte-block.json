@@ -1,0 +1,14 @@
+{
+ "id": "tool-byte-block",
+ "title": "The 256 two-character tokens in segment 15 as bytes",
+ "kind": "tool",
+ "region": {
+  "segment": 15
+ },
+ "statement": "Read the block (base 60 over 0-9 A-Z a-x, values 0-255) into a pinned data file with a test; record byte entropy and distinct count against random bytes; test RSA/hash/XOR structures. Its bytes mod 29 as a key are then an ordinary Vigenere key. Proposal #310.",
+ "fields": [
+  "Transcription"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

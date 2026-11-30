@@ -1,0 +1,17 @@
+{
+ "id": "tool-layout-stat",
+ "title": "Coincidences in a triangle or rectangle layout, against every other layout",
+ "kind": "tool",
+ "region": {
+  "segments": [
+   7,
+   16
+  ]
+ },
+ "statement": "A `layout` statistic: positions mapped into a triangle or rectangle of given size and start offset, then coincidences along rows, columns or diagonals; computed for T161 (segments 7-16 have 13,041 = T(161) runes) and for every other triangle and rectangle the text could fill, so a layout counts only if it stands out in that family. Also the word triangles T29 (segment 11) and T40 (segments 9-11) with a word-shuffle null. Proposal #323.",
+ "fields": [
+  "Analysis"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

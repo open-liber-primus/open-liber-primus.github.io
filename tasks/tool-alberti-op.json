@@ -1,0 +1,17 @@
+{
+ "id": "tool-alberti-op",
+ "title": "An Alberti cipher-disk op",
+ "kind": "tool",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statement": "An `alberti` op: outer and inner orderings, n positions (29, 30, 31), mirror or not, start alignment, stepping key or stream; a known-answer test and its bit cost. Unlocks: static disks per segment (a few hundred members), progressive disks (k positions every m runes, about 10^5, sharded), the plant sequences as stepping keys on pages 54-69, the existing streams mod n, and a calibration on the solved segments. Proposal #299.",
+ "fields": [
+  "Cryptography"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

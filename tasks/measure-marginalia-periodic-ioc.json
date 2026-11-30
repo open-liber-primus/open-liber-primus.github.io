@@ -1,0 +1,28 @@
+{
+ "id": "measure-marginalia-periodic-ioc",
+ "title": "Periodic IoC at 13 and its multiples, plant-marginalia pages",
+ "kind": "measure",
+ "region": {
+  "pages": [
+   54,
+   69
+  ]
+ },
+ "statistic": "periodic_ioc",
+ "params": {
+  "periods": [
+   4,
+   5,
+   9,
+   13,
+   26,
+   39
+  ]
+ },
+ "statement": "Pages 54-69 here are the community's image pages 39-55 (the numbering differs after page 14; the page images on each section page show the match). A solver on the Cicada Solvers Discord reads the plant marginalia as two 13-step shift sequences (split 4-5-4) driving the cipher on these pages. Any key repeating every 13 runes leaves a peak at 13, 26 and 39. Proposal #297.",
+ "fields": [
+  "Analysis"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

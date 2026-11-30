@@ -1,0 +1,17 @@
+{
+ "id": "tool-repeat-consistency",
+ "title": "Key consistency on a repeated word pair",
+ "kind": "tool",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statement": "A statistic for the key difference between two spans (the repeat at segment 13 offset 28 and segment 15 offset 3310): marks every key family consistent or refuted on it, and measures the chance of such a repeat. Proposal #316.",
+ "fields": [
+  "Analysis"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

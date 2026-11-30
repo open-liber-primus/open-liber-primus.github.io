@@ -1,0 +1,17 @@
+{
+ "id": "tool-doublet-context",
+ "title": "Doublet rate by boundary type",
+ "kind": "tool",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statement": "A boundary option on `doublets` (or a `doublet_context` statistic): rates inside words, across word marks, line breaks, clause stops, page breaks and next to F, with intervals, unsolved against solved. Proposal #303.",
+ "fields": [
+  "Analysis"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

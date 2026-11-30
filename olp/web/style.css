@@ -223,6 +223,7 @@ section .points{font-size:1rem;color:var(--muted)}
 .taglegend{display:flex;flex-wrap:wrap;gap:.35rem 1.2rem;font-size:13.5px;color:var(--muted);margin:.2rem 0 1rem}
 .tag,.stag{display:inline-block;font-size:12px;font-weight:600;border-radius:3px;padding:.05rem .45rem;margin-right:.35rem;white-space:nowrap}
 .tag{border:1px solid var(--accent2);color:var(--accent)}
+.newtag{vertical-align:middle;margin-left:.5rem;font-size:13px}
 .f-analysis{border-color:#6aabf1;color:#9dc8f7}.f-cryptography{border-color:#b9a676;color:#e2cf9f}.f-brute-force{border-color:#8b8f99;color:#c9ccd3}.f-solving{border-color:#5cc97a;color:#8fe0a5}
 .stag{color:var(--ink)}.s-ready{background:var(--accent)}.s-progress{background:#338ced;color:#fff}.s-waiting{background:var(--open);color:var(--text)}.s-done{background:#0aac23}
 #t-list.list details.task{border-bottom:1px solid var(--line);padding:.45rem .2rem}

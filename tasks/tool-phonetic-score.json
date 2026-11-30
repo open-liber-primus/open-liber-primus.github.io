@@ -1,0 +1,17 @@
+{
+ "id": "tool-phonetic-score",
+ "title": "A score that tolerates dropped vowels and phonetic spelling",
+ "kind": "tool",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statement": "A second score on consonant skeletons with phonetic classes, calibrated on the solved segments respelled; then the best members of existing searches re-scored with it. Proposal #300.",
+ "fields": [
+  "Analysis"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

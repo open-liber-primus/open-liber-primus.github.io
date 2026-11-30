@@ -1,0 +1,17 @@
+{
+ "id": "tool-word-length-distance",
+ "title": "Word-length distance and words per full stop",
+ "kind": "tool",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statement": "Statistics `word_length_distance` (to the solved text and to English, exact multinomial null) and `words_per_stop`; with the 29-row \"delete rune r\" table they tell nulls, merged words and genre apart. Proposal #311.",
+ "fields": [
+  "Analysis"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

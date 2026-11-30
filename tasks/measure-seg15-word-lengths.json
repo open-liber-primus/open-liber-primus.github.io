@@ -1,0 +1,16 @@
+{
+ "id": "measure-seg15-word-lengths",
+ "title": "Word-length histogram, segment 15",
+ "kind": "measure",
+ "region": {
+  "segment": 15
+ },
+ "statistic": "word_lengths",
+ "params": {},
+ "statement": "Word lengths by the transcription's word marks. A one-rune-per-letter cipher keeps them, so they can be compared with English and the solved pages (the unsolved pages have fewer two-rune words). Proposals #311, #321.",
+ "fields": [
+  "Analysis"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

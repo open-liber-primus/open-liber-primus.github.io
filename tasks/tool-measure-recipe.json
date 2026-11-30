@@ -1,0 +1,17 @@
+{
+ "id": "tool-measure-recipe",
+ "title": "Measure a statistic after a recipe (`measure --recipe`)",
+ "kind": "tool",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statement": "Let a measurement apply a fixed recipe before its statistic (a `recipe` field on measurement records). Unlocks the step histogram of the `difference` text (#303b), the integrated-text periodic IoC (#305) and the progressive-key test without a new op (#318). Proposal #303, #305, #318.",
+ "fields": [
+  "Analysis"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

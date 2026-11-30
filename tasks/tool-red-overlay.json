@@ -1,0 +1,17 @@
+{
+ "id": "tool-red-overlay",
+ "title": "Red runes and dot patterns as a data file",
+ "kind": "tool",
+ "region": {
+  "segments": [
+   0,
+   17
+  ]
+ },
+ "statement": "`corpus/red.json`: span ranges of the red passages (page in both numberings, source image) and the dot count and colour of each separator, with a test against a public red-rune list. Unlocks red-text measurements and #319. Proposal #320.",
+ "fields": [
+  "Transcription"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

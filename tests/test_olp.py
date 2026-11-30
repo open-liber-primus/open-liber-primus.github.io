@@ -3,7 +3,7 @@ Known solutions must verify and match the pinned known plaintext; every way of c
 import copy, json, os, re, sys, unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, ROOT)
 import random
-from olp import corpus, records as R, transforms as T, family as F, tasks as TK, score as S, words as W, power as P
+from olp import corpus, records as R, transforms as T, family as F, tasks as TK, score as S, words as W, power as P, stats as ST
 from olp.fetch import pinned
 from olp.runes import from_latin, to_latin
 
@@ -235,10 +235,15 @@ class Tasks(unittest.TestCase):
     def test_tasks_are_a_dag_with_known_kinds(self):
         ts = TK.order(TK.load())
         pos = {t["id"]: i for i, t in enumerate(ts)}
+        c = corpus.load()
         for t in ts:
-            self.assertIn(t["kind"], ("solve", "search", "measure"))
+            self.assertIn(t["kind"], ("solve", "search", "measure", "tool"))
+            c.span(t["region"])                                                     # every region resolves
             if t["kind"] == "search": self.assertGreater(F.size(t["family"]), 0)
+            if t["kind"] == "measure": self.assertIn(t["statistic"], ST.STATS)       # no task for a statistic not built yet
+            if t["kind"] == "tool": self.assertEqual(TK.done_by(t, []), [t["landed"]] if t.get("landed") else [])
             for d in t.get("depends_on", []): self.assertLess(pos[d], pos[t["id"]])
+            for d in t.get("after", []): self.assertIn(d, pos)                    # a soft link names a real task
 
 class AutoMerge(unittest.TestCase):
     def test_a_record_must_do_exactly_its_tasks_job(self):
@@ -381,7 +386,8 @@ class Library(unittest.TestCase):
             self.assertTrue(all(x["random95"][0] < 1 < x["random95"][1] for x in ioc if x["random95"]))   # random runes: ioc ~ 1
             self.assertTrue(all(x["english"] > 1.5 for x in ioc if x["english"] is not None))             # English: ~1.7-1.8
             vig = next(m for m in json.load(open(os.path.join(d, "records", "s", "10.json"), encoding="utf-8"))["methods"] if m["method"] == "vigenere")
-            self.assertEqual(vig["families"][0]["state"], "inconclusive")   # 9 runes: too short to exclude a 2-rune key (later rows follow the records)
+            vig2 = next(f for f in vig["families"] if f["family"] == "vigenere(key∈29^2)")
+            self.assertEqual(vig2["state"], "inconclusive")   # 9 runes: too short to exclude a 2-rune key
             self.assertIn('href="records/?section=10&amp;method=vigenere&amp;shards=1"', page)            # the chart box opens it
         runes = "".join(r for r, _, _ in __import__("olp.runes", fromlist=["TABLE"]).TABLE)
         self.assertEqual(set(re.findall(f"[{runes}]{{3,}}", page)) - {"ᛚᛁᛒᛖᚱ", "ᛈᚱᛁᛗᚢᛋ"}, set())   # only the title watermark

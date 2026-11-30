@@ -1,0 +1,32 @@
+{
+ "id": "measure-seg14-list-depth-2",
+ "title": "Depth test, numbered list in segment 14: item 1 against item 2",
+ "kind": "measure",
+ "region": {
+  "span": [
+   11602,
+   11741
+  ]
+ },
+ "statistic": "depth_ioc",
+ "params": {
+  "other": {
+   "span": [
+    11741,
+    11832
+   ]
+  },
+  "max_offset": 0
+ },
+ "null": {
+  "shuffles": 999,
+  "tail": "high",
+  "model": "uniform"
+ },
+ "statement": "Segment 14 has a list whose items begin with the numbers 1 to 5, like the list in the solved \"Loss of Divinity\" text. If the key restarts at each item, two items aligned at their first rune share key and show depth (IoC of the difference above 1). Item 5 is taken to end with its third line (the list is 23 lines). Proposal #315.",
+ "fields": [
+  "Analysis"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

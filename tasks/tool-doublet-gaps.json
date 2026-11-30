@@ -1,0 +1,17 @@
+{
+ "id": "tool-doublet-gaps",
+ "title": "Autocorrelation of the gaps between doublets",
+ "kind": "tool",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statement": "A statistic `doublet_gaps` (lag-1 Pearson and Spearman of the gaps), with uniform and hard-core nulls; replicates two public reports of +0.38. Proposal #304.",
+ "fields": [
+  "Analysis"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

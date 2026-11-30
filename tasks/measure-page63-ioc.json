@@ -1,0 +1,21 @@
+{
+ "id": "measure-page63-ioc",
+ "title": "IoC of page 63",
+ "kind": "measure",
+ "region": {
+  "page": 63
+ },
+ "statistic": "ioc",
+ "params": {},
+ "null": {
+  "shuffles": 999,
+  "tail": "high",
+  "model": "uniform"
+ },
+ "statement": "Index of coincidence of this page alone, against random runes of the same length (a shuffle null cannot test IoC: shuffling keeps the counts). Any per-page key that is a single shift, however it is derived (for example from earlier pages' prime sums), leaves the page monoalphabetic, about 1.8. Proposal #324.",
+ "fields": [
+  "Analysis"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

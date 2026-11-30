@@ -1,0 +1,17 @@
+{
+ "id": "tool-hill-op",
+ "title": "A Hill-cipher op (the book's own matrices)",
+ "kind": "tool",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statement": "A `hill` op (matrix mod 29, block size, offset). First record which of the six matrices (the two 5x5 squares, the 4x4 square, and their phi versions) are invertible mod 29; then decrypt with M and M^-1 at every block offset, both reading directions. Proposal #314.",
+ "fields": [
+  "Cryptography"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

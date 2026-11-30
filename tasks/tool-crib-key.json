@@ -1,0 +1,17 @@
+{
+ "id": "tool-crib-key",
+ "title": "Crib-derived key fragments matched against a sequence library",
+ "kind": "tool",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statement": "A `crib_key` op and a `sequence_match` statistic: key fragment = cipher - crib (Vigenere) or d - crib (chain), its differences mod 29 searched shift-free in primes, totients, Fibonacci and a pinned sequence list, with random cribs of the same lengths as the null. Unlocks title cribs at every segment start, the thematic crib drag, and the red-text GP-sum cribs. Proposal #313, #319.",
+ "fields": [
+  "Solving"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

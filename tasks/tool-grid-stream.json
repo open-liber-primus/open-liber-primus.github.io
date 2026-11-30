@@ -1,0 +1,17 @@
+{
+ "id": "tool-grid-stream",
+ "title": "The number grid after segment 10 as a key stream",
+ "kind": "tool",
+ "region": {
+  "segments": [
+   10,
+   11
+  ]
+ },
+ "statement": "Record the grid's rule (|3301 - p_k| for Fibonacci-stepped k, read as a spiral) with a test, then a small family on segment 11 and on 10+11 as one stream: p_k, p_k - 1, |3301 - p_k| and k along those indices, add/sub, atbash first. Proposal #309.",
+ "fields": [
+  "Cryptography"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

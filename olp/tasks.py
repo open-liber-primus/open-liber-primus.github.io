@@ -1,5 +1,5 @@
 """Tasks: formal goals anyone (or any agent) can be pointed at. A task is data in tasks/<id>.json:
-  id, title, kind ("solve" | "search" | "measure"), region, statement (plain words), depends_on [task ids: needed first,
+  id, title, kind ("solve" | "search" | "measure" | "tool"), region, statement (plain words), depends_on [task ids: needed first,
   the task waits for them], optional after [task ids: best done after, never blocks], optional fields [extra tags, e.g. "Visual"],
   proposed_by, and for search a fixed family, for measure a statistic + params (+ optional null {shuffles, tail}).
 A task is DONE when a record passes `olp check` and matches it:
@@ -9,6 +9,9 @@ A task is DONE when a record passes `olp check` and matches it:
              A search task may set `shard_size`: brute force split into chunks anyone can take (`olp shard`).
              Sampled (SPOT-CHECKED) searches are shown as claims and never count as coverage.
   measure -> a VERIFIED measurement on the same region, statistic and params (and the same null settings)
+  tool    -> a new op, statistic, option or data file the library lacks. It is a code change, read by a person, so it is
+             done when its "landed" field names the merged pull request (set in that pull request). The runs it unlocks
+             are listed in its statement and become measure/search tasks once it lands.
 New tasks come from discussion (Discord, issues) and enter by pull request, reviewed by a person."""
 import hashlib, json, os
 from .records import ROOT, canon, shard
@@ -59,6 +62,7 @@ def shards(task, size):
     s = int(task.get("shard_size", size)); return [(lo, min(lo + s, size)) for lo in range(0, size, s)]
 
 def done_by(task, pairs):
+    if task["kind"] == "tool": return [task["landed"]] if task.get("landed") else []
     if task["kind"] == "search":
         from .family import size
         cv = coverage(task, pairs)

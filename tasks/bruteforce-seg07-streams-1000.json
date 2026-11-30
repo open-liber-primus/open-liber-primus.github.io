@@ -1,0 +1,53 @@
+{
+ "id": "bruteforce-seg07-streams-1000",
+ "title": "Prime, totient, Fibonacci and natural streams, skips 200-999, segment 7 (distributed)",
+ "kind": "search",
+ "region": {
+  "segment": 7
+ },
+ "family": {
+  "steps": [
+   {
+    "op": "stream",
+    "name": {
+     "var": "s"
+    },
+    "skip": {
+     "var": "skip"
+    },
+    "mode": {
+     "var": "m"
+    }
+   }
+  ],
+  "vars": {
+   "s": {
+    "values": [
+     "primes",
+     "totient_primes",
+     "fibonacci",
+     "naturals"
+    ]
+   },
+   "skip": {
+    "range": [
+     200,
+     999
+    ]
+   },
+   "m": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   }
+  }
+ },
+ "shard_size": 200,
+ "statement": "The four key streams started 200 to 999 terms in, subtracted or added: 6,400 keys, in chunks of 200 (about 25 s each on the largest segment). segNN-streams-200 stopped at skip 199; this covers, for example, a prime stream starting at 1259 (the Parable's first clause sum, skip 204). Proposal #321.",
+ "fields": [
+  "Cryptography"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

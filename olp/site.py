@@ -140,7 +140,7 @@ def fam_summary(fam, short=False):
                 d = fam["vars"][v["var"]]
                 if "range" in d: ps.append(f"{k}∈{d['range'][0]}..{d['range'][1]}")
                 elif "tuples" in d: ps.append(f"{k}∈29^{d['tuples']['length']}")
-                elif short and len(d["values"]) > 2: ps.append(f"{len(d['values'])} {k}s")
+                elif (short and len(d["values"]) > 2) or len(str(d["values"])) > 80: ps.append(f"{len(d['values'])} {k}s")
                 else: ps.append(f"{k}∈{{{','.join(map(str, d['values']))}}}")
             else: ps.append(f"{k}={v}")
         return s["op"] + (f"({', '.join(ps)})" if ps else "")
@@ -392,6 +392,24 @@ def last_submissions(limit=None):
         out.append({"time": d, "date": d[:10], "pr": int(m.group(1)), "title": re.sub(r"\s*\(#\d+\)$", "", subj), "author": an, "records": recs})
         if limit and len(out) >= limit: break
     return out
+
+
+def new_tasks(days=7):
+    """How many task files the most recent task-adding commit on main added, if it is under `days` old: (count, date)
+    or None. From git history, so the label is right after every push without anyone updating it."""
+    import subprocess, datetime
+    try:
+        log = subprocess.run(["git", "-C", R.ROOT, "log", "--first-parent", "--diff-filter=A", "--name-only", "--format=%x1e%cI", "HEAD", "--", "tasks/"],
+                             capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.SubprocessError): return None
+    for chunk in log.split("\x1e")[1:]:
+        when, _, files = chunk.partition("\n")
+        n = sum(1 for l in files.splitlines() if l.startswith("tasks/") and l.endswith(".json"))
+        if not n: continue
+        t = datetime.datetime.fromisoformat(when.strip())
+        age = datetime.datetime.now(t.tzinfo) - t
+        return (n, when.strip()[:10]) if age.days < days else None
+    return None
 
 
 def submissions_section():
@@ -662,13 +680,14 @@ FIELDS = {   # what kind of work a task is: shown as tags, with these descriptio
     "Cryptography": "try a whole family of keys or ciphers",
     "Brute force": "a huge key space cut into chunks anyone can take",
     "Solving": "decrypt a section: the goal itself",
+    "Tool": "build a new op, statistic or data file the library lacks (a code pull request, read by a person)",
 }
 STATES = {"ready": "ready: can start now", "progress": "in progress: some chunks done",
           "waiting": "waiting: needs another task first", "done": "completed"}
 
 
 def task_fields(t):
-    f = {"measure": ["Analysis"], "search": ["Cryptography"], "solve": ["Solving"]}.get(t["kind"], [])
+    f = {"measure": ["Analysis"], "search": ["Cryptography"], "solve": ["Solving"], "tool": ["Tool"]}.get(t["kind"], [])
     if "shard_size" in t: f = f + ["Brute force"]
     return f + [x for x in t.get("fields", []) if x not in f]
 
@@ -685,6 +704,9 @@ def task_state(t, st):
 def region_label(r):
     if "segment" in r: return f"section {r['segment']}"
     if "segments" in r: return f"sections {r['segments'][0]}–{r['segments'][1]}"
+    if "page" in r: return f"page {r['page']}"
+    if "pages" in r: return f"pages {r['pages'][0]}–{r['pages'][1]}"
+    if "span" in r: return f"runes {r['span'][0]:,}–{r['span'][1] - 1:,}"
     return json.dumps(r)
 
 
@@ -697,14 +719,26 @@ def short_label(t):
 def task_map(st):
     """Every task, one row per region, one column per kind of work, so the whole plan fits on one screen. Arrows go from a
     task to the tasks that build on it: solid = needed first (depends_on), dashed = suggested order (after)."""
-    ts = st["tasks"]; cols = ["Analysis", "Cryptography", "Brute force", "Solving"]
+    ts = st["tasks"]; cols = ["Analysis", "Cryptography", "Brute force", "Solving", "Tool"]
     col = lambda t: 2 if "shard_size" in t else cols.index(task_fields(t)[0]) if task_fields(t)[0] in cols else 0
-    rows = sorted({R.canon(t["region"]) for t in ts}, key=lambda r: (0 if "segments" in json.loads(r) else 1, json.loads(r).get("segment", -1)))
+    def row(t):   # a page, page range or span sits in the row of the section it starts in, so the map stays one row per section
+        r = t["region"]
+        if "segment" in r or "segments" in r: return R.canon(r)
+        a = st["corpus"].span(r)[0]
+        return R.canon({"segment": next(s["k"] for s in st["segs"] if s["span"][0] <= a < s["span"][1])})
+    rows = sorted({row(t) for t in ts}, key=lambda r: (0 if "segments" in json.loads(r) else 1, json.loads(r).get("segment", -1)))
     cw, rh, lab, nw, nh = 190, 26, 110, 172, 20
     pos, slot = {}, {}
-    for t in sorted(ts, key=lambda t: t["id"]):
-        i = rows.index(R.canon(t["region"])); j = col(t)
-        k = slot.get((i, j), 0); slot[(i, j)] = k + 1; pos[t["id"]] = (i, j, k)
+    MAXS = 6; more = {}   # a crowded cell shows its first MAXS - 1 tasks and one "+N more" box (they are all in the list)
+    for t in sorted(ts, key=lambda t: ("segment" not in t["region"] and "segments" not in t["region"], t["id"])):   # section-wide first
+        i = rows.index(row(t)); j = col(t)
+        k = slot.get((i, j), 0); slot[(i, j)] = k + 1
+        if k < MAXS - 1: pos[t["id"]] = (i, j, k)
+        else: more.setdefault((i, j), []).append(t)
+    for (i, j), hid in more.items():
+        if len(hid) == 1: pos[hid[0]["id"]] = (i, j, MAXS - 1)    # exactly one extra: it fits in the box's place
+    more = {c: h for c, h in more.items() if len(h) > 1}
+    for c in more: slot[c] = MAXS
     height = [rh * max([slot.get((i, j), 1) for j in range(len(cols))]) for i in range(len(rows))]
     top = [30 + sum(height[:i]) for i in range(len(rows))]
     W = lab + cw * len(cols) + 10; H = 30 + sum(height) + 6
@@ -720,13 +754,19 @@ def task_map(st):
     ids = {t["id"] for t in ts}
     for t in ts:
         for d, soft in [(d, False) for d in t.get("depends_on", [])] + [(d, True) for d in t.get("after", [])]:
-            if d not in ids: continue
+            if d not in pos or t["id"] not in pos: continue
             (x1, y1), (x2, y2) = xy(d), xy(t["id"])
             far = pos[d][0] != pos[t["id"]][0]
             if pos[d][1] == pos[t["id"]][1]: x1, x2 = x1 - nw + 4, x2 + 4          # same column: a short hook on the left
             out.append(f'<line data-from="{esc(d)}" data-to="{esc(t["id"])}" x1="{x1 + nw}" y1="{y1 + nh / 2}" x2="{x2 - 2}" y2="{y2 + nh / 2}" '
                        f'class="edge{" soft" if soft else ""}{" far" if far else ""}" marker-end="url(#arr)"/>')
+    for (i, j), hid in more.items():
+        x, y = lab + j * cw, top[i] + (MAXS - 1) * rh + (rh - nh) / 2
+        out.append(f'<a href="#task-{esc(hid[0]["id"])}" class=tnode><g><title>{len(hid)} more tasks here, all in the list above</title>'
+                   f'<rect x="{x}" y="{y}" width="{nw}" height="{nh}" rx="4" fill="var(--empty)" class="st-more"/>'
+                   f'<text x="{x + 7}" y="{y + 14}" class="tl">+{len(hid)} more</text></g></a>')
     for t in ts:
+        if t["id"] not in pos: continue
         x, y = xy(t["id"]); stt = task_state(t, st)
         ink = " dk" if stt in ("done",) else " inv" if stt == "progress" else ""
         out.append(f'<a href="#task-{esc(t["id"])}" class=tnode data-id="{esc(t["id"])}"><g><title>{esc(t["title"])} · {esc(STATES[stt])}</title>'
@@ -744,7 +784,9 @@ def tasks_section(st):
     fields = list(FIELDS) + sorted({f for t in ts for f in task_fields(t)} - set(FIELDS))
     count = {k: sum(1 for t in ts if task_state(t, st) == k) for k in STATES}
     opt = lambda vals: "".join(f"<option value='{esc(v)}'>{esc(l)}</option>" for v, l in vals)
-    H = ["<section id=tasks><h2>Tasks</h2><ul class=points>"
+    nt = new_tasks()
+    H = ["<section id=tasks><h2>Tasks" + (f" <span class='tag newtag' title='added {nt[1]}'>{nt[0]} new tasks added!</span>" if nt else "")
+         + "</h2><ul class=points>"
          "<li>Jobs anyone can point an agent at. Each one ends in a record that the checker verifies.</li>"
          "<li>Search, filter, or click a task to open it: what it is, what it needs, what it unlocks, the prompt to copy.</li>"
          "<li>Brute-force tasks are cut into chunks of about 25 s: open one, copy its command, and you have taken a chunk.</li>"
@@ -990,6 +1032,12 @@ def task_do(t):
     if t["kind"] == "search":
         return (f"  bin/olp search --task {t['id']} --out records/{d}/{t['id']}.json",
                 "every member of the family is covered by a VERIFIED search on this region (or one is a lead).")
+    if t["kind"] == "tool":
+        return ("  This is a tool to build: a change to the library (olp/), with a known-answer test in tests/, the nine known\n"
+                "  solutions still passing, and (for an op) its bit cost in olp/bits.py. Open an issue with the \"Tool proposal\"\n"
+                "  template first if the design is not settled, then a pull request; a person reads every code change and it\n"
+                "  is never merged automatically. Stdlib only, deterministic, no network.",
+                "the pull request that adds it is merged; that pull request sets \"landed\" in this task file.")
     return ("  This is an open problem. Read the records on this region first (bin/olp status; records/*/ files for this\n"
             "  segment and their notes): they say what was tried and why it failed. Then design a search or a recipe that\n"
             "  has not been tried (AGENTS.md: Three ways to contribute). Searches and measurements you make on the way are\n"

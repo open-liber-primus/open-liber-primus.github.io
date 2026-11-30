@@ -1,0 +1,17 @@
+{
+ "id": "tool-autokey-op",
+ "title": "A plaintext-autokey op",
+ "kind": "tool",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statement": "An `autokey` op: p_i = c_i -/+ f(p_(i-L)), f = rune index or gematria prime value mod 29, seeded; the `difference` op already covers ciphertext autokey. Unlocks: the 232-member family of #305 on every unsolved segment, starting with segments 7 and 8 (relikd's flagged sections). Proposal #305.",
+ "fields": [
+  "Cryptography"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

@@ -1,0 +1,17 @@
+{
+ "id": "tool-unit-column-ioc",
+ "title": "IoC by column within lines, clauses and paragraphs",
+ "kind": "tool",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statement": "A statistic `unit_column_ioc {unit: line|page|clause|paragraph, cols}` with a shuffle null: tests key restarts at each line, clause or paragraph, and the line-start bias (layout or key). Proposal #312.",
+ "fields": [
+  "Analysis"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

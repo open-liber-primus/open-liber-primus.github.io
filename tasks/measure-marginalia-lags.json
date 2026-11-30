@@ -1,0 +1,25 @@
+{
+ "id": "measure-marginalia-lags",
+ "title": "Lag coincidences at 13, 26, 39, plant-marginalia pages",
+ "kind": "measure",
+ "region": {
+  "pages": [
+   54,
+   69
+  ]
+ },
+ "statistic": "lag_coincidences",
+ "params": {
+  "lags": [
+   13,
+   26,
+   39
+  ]
+ },
+ "statement": "Pages 54-69 here are the community's image pages 39-55 (the numbering differs after page 14; the page images on each section page show the match). Coincidences r[i] = r[i+k] for k = 13, 26, 39: the same test as the periodic IoC, counted another way. Proposal #297.",
+ "fields": [
+  "Analysis"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

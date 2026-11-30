@@ -1,0 +1,19 @@
+{
+ "id": "measure-parable-prime-sum-1",
+ "title": "Gematria prime sum of the first sentence of the Parable",
+ "kind": "measure",
+ "region": {
+  "span": [
+   15845,
+   15875
+  ]
+ },
+ "statistic": "prime_sum",
+ "params": {},
+ "statement": "The prime sum of the first sentence of the Parable (segment 17), a fact other proposals cite: the three sentences are said to sum to the primes 1259, 1031 and 1229, whose product is 1,595,277,641. Proposal #317.",
+ "fields": [
+  "Analysis"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

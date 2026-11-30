@@ -1,0 +1,17 @@
+{
+ "id": "tool-periodic-ioc-skip",
+ "title": "Periodic IoC with an interrupter rune skipped",
+ "kind": "tool",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statement": "A `skip` option on `periodic_ioc` (every occurrence of rune r skipped), then the subset-optimised version with the same optimisation on shuffles as its null; a 29 x 60 table per segment. Proposal #307.",
+ "fields": [
+  "Analysis"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

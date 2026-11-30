@@ -1,0 +1,17 @@
+{
+ "id": "tool-hypothesis-null",
+ "title": "A hypothesis null: surrogates enciphered by a family",
+ "kind": "tool",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statement": "A null model `recipe`: seeded windows of held-out English enciphered by random members of a family. Unlocks one IoC record per cipher hypothesis (English running keys, plaintext autokey, digit keys, ...) that excludes the whole family with no search, and the null for the residue fingerprint. Proposal #301, #302.",
+ "fields": [
+  "Analysis"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

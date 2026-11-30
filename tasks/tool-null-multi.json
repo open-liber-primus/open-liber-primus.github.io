@@ -1,0 +1,17 @@
+{
+ "id": "tool-null-multi",
+ "title": "A null for statistics with several values",
+ "kind": "tool",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "statement": "`null` works only for one-number statistics; periodic_ioc and lag_coincidences return one value per period. A rule such as \"the maximum over the listed periods\" would give the per-segment profiles a p-value. Proposal #297, #308.",
+ "fields": [
+  "Analysis"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}

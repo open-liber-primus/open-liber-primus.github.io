@@ -81,6 +81,9 @@ New ops, statistics, key streams or faster search code are library changes: open
 known-answer test; the nine known solutions and both calibration tests still pass (`python3 -I tests/test_olp.py`); a new op
 names its bit cost in `olp/bits.py` (`COST` and `recipe_bits`); a faster search gives the same best member, score and
 proof id on every existing record. A person reads every library pull request before it is merged.
+Tools already asked for are listed as tasks of kind `tool` (`tasks/tool-*.json`, tag Tool on the site): each says what
+to build and which runs it unlocks. Take one, build it in its own pull request, and set the task's `landed` field to
+that pull request (e.g. `"landed": "#412"`); it is done when that pull request is merged. Never automerged.
 An idea that does not fit the tools yet goes in an issue (template "Task proposal").
 
 ## Something that breaks an assumption?

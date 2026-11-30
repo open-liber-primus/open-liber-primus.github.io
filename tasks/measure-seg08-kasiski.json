@@ -1,0 +1,19 @@
+{
+ "id": "measure-seg08-kasiski",
+ "title": "Kasiski factors of repeated trigrams, segment 8",
+ "kind": "measure",
+ "region": {
+  "segment": 8
+ },
+ "statistic": "repeat_spacings",
+ "params": {
+  "n": 3,
+  "max": 30
+ },
+ "statement": "For every pair of equal trigrams, which factors 2..30 divide their distance. A key length shows as a factor well above its neighbours. Proposal #321.",
+ "fields": [
+  "Analysis"
+ ],
+ "depends_on": [],
+ "proposed_by": "Dauriel"
+}
