@@ -1,0 +1,57 @@
+{
+ "id": "classtest-seg09-short-keys-retry-ioc",
+ "kind": "class_test",
+ "region": {
+  "segment": 9
+ },
+ "cipher": {
+  "steps": [
+   {
+    "op": "vigenere",
+    "key": {
+     "var": "key"
+    },
+    "mode": {
+     "var": "m"
+    },
+    "retry": {
+     "q": 0.8075
+    }
+   }
+  ],
+  "vars": {
+   "key": {
+    "key": {
+     "length": [
+      4,
+      13
+     ]
+    }
+   },
+   "m": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   }
+  }
+ },
+ "statistic": "ioc",
+ "params": {},
+ "draws": 199,
+ "tail": "low",
+ "value": 0.999354,
+ "p_value": 0.005,
+ "outcome": "excluded",
+ "simulated": {
+  "min": 1.021116,
+  "max": 1.344728,
+  "mean": 1.098873,
+  "sd": 0.055862
+ },
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-12-01",
+ "notes": "The kind of cipher: a key word of 4 to 13 runes used over and over, added or subtracted, with the collision rule of #25. Judged by how even the rune counts are: retries shift the key's phase but keep its letters. The measurement: the index of coincidence (how uneven the rune counts are), on this section and on 199 encryptions of English (the solved pages) by randomly drawn ciphers of this kind, with the rule's coin flips seeded. This section has 0.999354; the kind gives 1.02112 to 1.34473, so no cipher of this kind made it."
+}

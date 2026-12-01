@@ -115,6 +115,7 @@ def chain_bound(records):
     import random as _r
     from . import power as PW, stats as ST
     by = {r["id"]: r for r in records}
+    if "measure-unsolved-differenced-ioc" not in by or "measure-unsolved-doublets" not in by: return None   # records not merged yet
     obs = by["measure-unsolved-differenced-ioc"]["value"]; n = 12956; pairs = n - 1; k_obs = int(by["measure-unsolved-doublets"]["value"])
     if (obs, k_obs) in _CHAIN: return _CHAIN[(obs, k_obs)]
     rep_obs = k_obs / pairs

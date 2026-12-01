@@ -46,7 +46,7 @@
    }
   }
  },
- "statement": "Prime, totient, Fibonacci and natural streams, skips 0-199, subtract or add (1,600 keys), decoded with the collision-retry rule of #25 (q = 0.8075). Rule-free, a stream almost never comes back into phase after the first retry, so none of the recorded stream dead ends covers this. Unlocks when tool-collision-skip-op lands. Screen (2026-12-01): under the rule, prime and totient streams reproduce every measured fact on English (0.7% repeats, flat counts, no period, a near-flat differenced text); the naturals leave their constant key step in the differenced text (IoC 1.17 on English, the pages about 1.03), and Fibonacci repeats every 14 terms mod 29, which shows in the raw counts (1.05) and the periods (1.18). With the right key the decoder recovers 99.8% of the runes.",
+ "statement": "Prime, totient, Fibonacci and natural streams, skips 0-199, subtract or add (1,600 keys), decoded with the collision-retry rule of #25 (q = 0.8075). Rule-free, a stream almost never comes back into phase after the first retry, so none of the recorded stream dead ends covers this. Unlocks when tool-collision-skip-op lands. Under the rule, prime and totient streams fit every section by the repeats and the rune counts (class tests streams-retry-doublets, streams-retry-ioc). Simulation, not yet a record: the naturals leave their constant key step in the text after undoing a chain (IoC 1.17 on English, the pages about 1.03) and Fibonacci its 14-term cycle (counts 1.05, periods 1.18). With the right key the decoder recovers 99.8% of the runes.",
  "fields": [
   "Cryptography"
  ],

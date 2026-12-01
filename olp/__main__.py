@@ -229,6 +229,7 @@ def main(argv):
         recs = R.load_all(); res = A.doublet_bound(recs); ch = A.chain_bound(recs)
         if "--json" in args: print(json.dumps({"independent_key": res, "chain_key": {k: v for k, v in ch.items() if k != "frontier"}}, indent=1)); return 0
         print("1. No key independent of the plaintext\n" + A.text(res))
+        if ch is None: print("\n2. No chain cipher with a key independent of the plaintext: waiting for the differenced measurements"); return 0
         w = ch["weakest"]
         print(f"\n2. No chain cipher with a key independent of the plaintext\n"
               f"Differenced IoC: pages {ch['observed_ioc']:.4f} (chance spread {ch['chance_sd']:.4f}); least any chain key allows at the "

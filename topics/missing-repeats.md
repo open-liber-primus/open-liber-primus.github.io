@@ -35,7 +35,11 @@ A collision rule: when the next rune would repeat the previous one, the encrypto
 
 The other text-dependent ciphers the library can express are ruled out: plaintext autokey [kind:autokey-plain-doublets], ciphertext autokey [kind:ciphertext-autokey-doublets] and chain ciphers with a key that ignores the plaintext [analysis:chain-key]. See [topic:autokey].
 
-Simulated on English, the rule with a prime or totient key stream reproduces every measured fact: 0.7% repeats, flat counts, no period, a near-flat text after undoing a chain. Short repeating keys do not: retries shift their phase but leave the counts uneven, so the flat counts rule them out with or without the rule. Rule-free searches cannot see this cipher at all: with the right key they score like random runes, because the key falls out of step at the first retry.
+Under the rule, prime and totient key streams fit every unsolved section, both by the repeats [kind:streams-retry-doublets] and by the flat rune counts [kind:streams-retry-ioc].
+
+[figure:kind:streams-retry-doublets]
+
+Short repeating keys (4 to 13 runes) do not: retries shift their phase but keep their letters, so the counts stay uneven and they are ruled out on every section with or without the rule [kind:short-keys-retry-ioc]. (Simulation, not yet a record: under the rule the naturals leave their constant key step in the text after undoing a chain, and Fibonacci its 14-term cycle.) Rule-free searches cannot see this cipher at all: with the right key they score like random runes, because the key falls out of step at the first retry.
 
 The rule-aware decoder now exists (`retry` on the `vigenere` and `stream` steps, [task:tool-collision-skip-op]). With the right key it recovers 99.8% of the runes. It unlocks searches of the streams under the rule, section by section [task:search-seg12-streams-retry].
 

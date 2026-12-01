@@ -138,7 +138,9 @@ def _retry(runes, positions, key, step, beam=24):
     returns the most likely plaintext path (Viterbi over how many retries so far) under a rune-English bigram model,
     with log q per retry and log(1 - q) per collision left in place. A retry is only possible where the rule allows it
     (the abandoned attempt equals the previous cipher rune), about one place in 29. key(j) is the j-th key rune.
-    Literal runes (step["literal"]) are copied and use no key. Integer scores, ties to the fewest retries."""
+    Literal runes (step["literal"]) are copied and use no key: as without retry, every such cipher rune is taken as a
+    copied one, so this decodes only a cipher that never turns another rune into it. Integer scores, ties to the fewest
+    retries."""
     import math
     q = float(step["retry"]["q"])
     if not 0 < q < 1: raise ValueError("retry: q must be between 0 and 1")
@@ -163,6 +165,30 @@ def _retry(runes, positions, key, step, beam=24):
     for i in range(len(runes) - 1, -1, -1):
         d, p = back[i][d][0], back[i][d][1]; out.append(p)
     return out[::-1]
+
+
+def _retry_encrypt(plain, positions, step):
+    """Encrypt under the collision-retry rule, for simulations (class tests): when the next cipher rune would equal the
+    previous one, step the key on and encrypt again with probability q. The coin flips are seeded by the step and the
+    text, so every replay draws the same. Literal plaintext runes are copied and use no key."""
+    import hashlib, json, random
+    q = float(step["retry"]["q"])
+    if not 0 < q < 1: raise ValueError("retry: q must be between 0 and 1")
+    rng = random.Random(hashlib.sha256((json.dumps(step, sort_keys=True) + "|" + ",".join(map(str, plain))).encode()).hexdigest())
+    if step["op"] == "vigenere":
+        key = [int(v) % N for v in step["key"]]; K = lambda j: key[j % len(key)]
+    elif step["op"] == "stream":
+        it = STREAMS[step["name"]]()
+        for _ in range(int(step.get("skip", 0))): next(it)
+        terms = [next(it) % N for _ in range(3 * len(plain) + 8)]; K = lambda j: terms[j]
+    else: raise ValueError(f"retry is defined for vigenere and stream, not {step['op']!r}")
+    lit = _literal(step.get("literal"), positions); sign = -1 if step.get("mode", "sub") == "sub" else 1; out = []; j = 0
+    for i, p in enumerate(plain):
+        if lit(i, p): out.append(p); continue
+        c = (p - sign * K(j)) % N
+        while out and c == out[-1] and rng.random() < q: j += 1; c = (p - sign * K(j)) % N
+        out.append(c); j += 1
+    return out
 
 
 def _cycle(key):
@@ -199,7 +225,7 @@ def op_stream(runes, positions, step):
         for _ in range(skip): next(it)
         for v in it: yield v % N
     if "retry" in step:
-        gen = g(); terms = [next(gen) for _ in range(2 * len(runes) + 8)]      # at most one retry chain per rune
+        gen = g(); terms = [next(gen) for _ in range(3 * len(runes) + 8)]      # the decoder looks up to 2 retries ahead per rune
         return _retry(runes, positions, lambda j: terms[j], step)
     return _keyed(runes, positions, g, step)
 
@@ -288,7 +314,7 @@ def invert(step, runes, positions):
     Keyed ops, shift, affine and substitution swap mode sub/add; atbash and reverse undo themselves; difference and
     autokey are rebuilt rune by rune."""
     op = step["op"]
-    if "retry" in step: raise ValueError("no inverse for a retry step: the rule is random (see the encryptor in the tests)")
+    if "retry" in step: return _retry_encrypt(runes, positions, step)
     if op in ("atbash", "reverse"): return OPS[op](runes, positions, step)
     if op in _FLIP: return OPS[op](runes, positions, {**step, "mode": "add" if step.get("mode", "sub") == "sub" else "sub"})
     sign = 1 if step.get("mode", "sub") == "sub" else -1

@@ -961,6 +961,27 @@ def assumptions_page(st):
     return "".join(H), {"assumptions": A, "worst_independent_key": worst}
 
 
+def chain_html(ch, csvg, ccap):
+    return ("<section id=chain-key><h2>No chain cipher with a key that ignores the plaintext</h2>"
+         "<p><b>Claim.</b> A chain cipher c<sub>i</sub> = c<sub>i−1</sub> + p<sub>i</sub> + k<sub>i</sub>, with a key that does not depend on "
+         "the plaintext (repeating or not), cannot repeat a rune as rarely as these pages and also leave the text this even once the chain is undone.</p>"
+         "<p><b>Why.</b> Undoing the chain leaves d<sub>i</sub> = p<sub>i</sub> + k<sub>i</sub>, and the cipher repeats a rune exactly when "
+         "d<sub>i</sub> = 0, with chance Σ<sub>x</sub> P(x) Q(−x), Q the key's letter frequencies. Making that rare forces the key onto the "
+         "negatives of rare plaintext runes, which makes d uneven. The least unevenness possible under the repeat limit is a convex problem "
+         "(minimise the IoC of P∗Q), solved numerically.</p>"
+         f"<p><b>Numbers.</b> At the pages' own 0.66% repeats, the differenced text would need an IoC of at least {ch['least_ioc_at_observed_rate']:.4f}; "
+         f"the pages give {ch['observed_ioc']:.4f}, and random text with the same repeats varies by {ch['chance_sd']:.4f}. A cipher could aim "
+         "for a little more repeats to be less uneven, so the test takes its best point on the curve: the chance of seeing so few repeats "
+         f"and so even a text is at most {ch['weakest']['chance']:.0e} (at {ch['weakest']['repeat_rate'] * 100:.2f}% repeats; "
+         f"{ch['weakest_reference']['chance']:.0e} with pinned English).</p>"
+         f"<p><b>Tried to break it.</b> Chain ciphers keyed at the optimum, on the solved pages' English: {ch['attack']['repeats_mean'] * 100:.2f}% "
+         f"repeats and a differenced IoC of {ch['attack']['ioc_mean']:.4f}, on the curve as the argument says. <b>Controls:</b> true chain "
+         "ciphers on English stay open (" + ", ".join(f"{esc(c['name'])}: chance {c['chance']:.2f}" for c in ch["controls"]) + ").</p>"
+         f"<figure class=tfig>{csvg}<figcaption><b>Figure 2.</b> {ccap}</figcaption></figure>"
+         "<p class=muted>Sections 7–15 together; per section, measurement tasks check the differenced text alone. Assumes a key independent "
+         "of the plaintext; a chain whose key reacts to the text is open.</p></section>")
+
+
 def analyses_page(st):
     """Arguments that close whole branches, with numbers recomputed from pinned data and records."""
     from . import analyses as A, figures as FG
@@ -1003,24 +1024,8 @@ def analyses_page(st):
          f"much larger pinned English sample (Walden, Meditations) the chance is {res['regions'][0]['p_english_reference']:.0e}.</p>"
          f"<figure class=tfig>{bsvg}<figcaption><b>Figure 1.</b> {bcap}</figcaption></figure>"
          "<p class=muted>Assumes one additive layer and plaintext written like the solved pages.</p></section>",
-         "<section id=chain-key><h2>No chain cipher with a key that ignores the plaintext</h2>"
-         "<p><b>Claim.</b> A chain cipher c<sub>i</sub> = c<sub>i−1</sub> + p<sub>i</sub> + k<sub>i</sub>, with a key that does not depend on "
-         "the plaintext (repeating or not), cannot repeat a rune as rarely as these pages and also leave the text this even once the chain is undone.</p>"
-         "<p><b>Why.</b> Undoing the chain leaves d<sub>i</sub> = p<sub>i</sub> + k<sub>i</sub>, and the cipher repeats a rune exactly when "
-         "d<sub>i</sub> = 0, with chance Σ<sub>x</sub> P(x) Q(−x), Q the key's letter frequencies. Making that rare forces the key onto the "
-         "negatives of rare plaintext runes, which makes d uneven. The least unevenness possible under the repeat limit is a convex problem "
-         "(minimise the IoC of P∗Q), solved numerically.</p>"
-         f"<p><b>Numbers.</b> At the pages' own 0.66% repeats, the differenced text would need an IoC of at least {ch['least_ioc_at_observed_rate']:.4f}; "
-         f"the pages give {ch['observed_ioc']:.4f}, and random text with the same repeats varies by {ch['chance_sd']:.4f}. A cipher could aim "
-         "for a little more repeats to be less uneven, so the test takes its best point on the curve: the chance of seeing so few repeats "
-         f"and so even a text is at most {ch['weakest']['chance']:.0e} (at {ch['weakest']['repeat_rate'] * 100:.2f}% repeats; "
-         f"{ch['weakest_reference']['chance']:.0e} with pinned English).</p>"
-         f"<p><b>Tried to break it.</b> Chain ciphers keyed at the optimum, on the solved pages' English: {ch['attack']['repeats_mean'] * 100:.2f}% "
-         f"repeats and a differenced IoC of {ch['attack']['ioc_mean']:.4f}, on the curve as the argument says. <b>Controls:</b> true chain "
-         "ciphers on English stay open (" + ", ".join(f"{esc(c['name'])}: chance {c['chance']:.2f}" for c in ch["controls"]) + ").</p>"
-         f"<figure class=tfig>{csvg}<figcaption><b>Figure 2.</b> {ccap}</figcaption></figure>"
-         "<p class=muted>Sections 7–15 together; per section, measurement tasks check the differenced text alone. Assumes a key independent "
-         "of the plaintext; a chain whose key reacts to the text is open.</p></section>",
+         (chain_html(ch, csvg, ccap) if ch else "<section id=chain-key><h2>No chain cipher with a key that ignores the plaintext</h2>"
+            "<p class=muted>Waiting for its records (the differenced measurements).</p></section>"),
          "<section id=open><h2>What is still open</h2><ul class=openlist>"
          "<li><b>Keys that react to the text.</b> A key that changes when a repeat would appear fits the missing doublets "
          f"(<a href='https://github.com/{REPO}/issues/25'>#25</a>). Tool: <a href='../tasks/#task-tool-collision-skip-op'>rule-aware decoding</a>. "

@@ -732,7 +732,7 @@
    }
   }
  },
- "statement": "The 72 keys of the thematic Vigenere battery (subtract or add, literal F on or off), decoded with the collision-retry rule of #25 (q = 0.8075). Most of these keys have 4 runes or more, which the rule-free battery can miss under the rule. Unlocks when tool-collision-skip-op lands. Screen (2026-12-01): on English, keys of 4-13 runes leave the rune counts uneven (IoC 1.06-1.58) with or without retries; the unsolved sections are flat, so expect a dead end that confirms it.",
+ "statement": "The 72 keys of the thematic Vigenere battery (subtract or add, literal F on or off), decoded with the collision-retry rule of #25 (q = 0.8075). Most of these keys have 4 runes or more, which the rule-free battery can miss under the rule. Unlocks when tool-collision-skip-op lands. Keys of 4-13 runes under the rule are ruled out on every section by the flat rune counts (class test short-keys-retry-ioc); expect a dead end that confirms it. With the F rule on, every cipher F is taken as a copied F (as without retry), so that half decodes only a cipher that never turns another rune into F.",
  "fields": [
   "Cryptography"
  ],

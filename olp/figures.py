@@ -207,6 +207,12 @@ def hbars(rows, xlabel, title="", subtitle="", w=740):
     return "".join(o) + "</svg>"
 
 
+def _pending(what):
+    """A figure whose records are not in yet (e.g. a code change merged before the records that need it)."""
+    return (f'<svg class="pub" viewBox="0 0 740 70" width="100%" role="img" aria-label="{esc(what)}">{STYLE}<rect width="740" height="70" fill="#fff"/>'
+            f'<text x="14" y="40" class="sub">{esc(what)}</text></svg>', "This figure appears when its records are merged.")
+
+
 def _q(xs, q):
     s = sorted(xs); i = q * (len(s) - 1); a = int(math.floor(i)); b = min(a + 1, len(s) - 1)
     return s[a] + (s[b] - s[a]) * (i - a)
@@ -230,6 +236,7 @@ def kind_figure(kind_id, records):
                      "value": r["value"], "ok": ok, "control": k in CONTROLS, "verdict": verdict, "beyond": beyond, "tail": r["tail"],
                      "tip": f"section {k}{' (solved: a control)' if k in CONTROLS else ''}: this text {r['value']:g}; {beyond} of {r['draws']} simulated ciphers "
                             f"of this kind are as {'low' if r['tail'] == 'low' else 'high'} or {'lower' if r['tail'] == 'low' else 'higher'} · {'fits' if ok else 'ruled out'}"})
+    if not cols: return _pending(f"{cl['name']}: no class-test records yet")
     name = {"periodic_ioc": "IoC at the best key length", "ioc": "index of coincidence", "doublets": "repeated neighbours (count)",
             "lag_z": "repeats at the key's periods (z)"}.get(cl["statistic"], cl["statistic"])
     draws = next((q["draws"] for q in recs.values()), 199)
@@ -306,6 +313,7 @@ def _random_periodic(n, periods, draws=12, repeat=None, steps=None):
 def fact_figure(fact_id, records):
     by = {r["id"]: r for r in records}
     F = {f["id"]: f for f in json.load(open(os.path.join(ROOT, "olp", "data", "facts.json"), encoding="utf-8"))["facts"]}
+    if F[fact_id]["records"][0] not in by: return _pending(f"{F[fact_id]['title']}: its records are not in yet")
     r = by[F[fact_id]["records"][0]]; v = r["value"]; c = corpus.load(); a, b = c.span(r["region"]); n = b - a
     if fact_id == "flat-frequencies" and "unsolved-frequencies" in by:
         from .runes import TABLE
@@ -384,7 +392,9 @@ def chain_figure(records):
     """The chain proof as a picture: the least unevenness any chain key allows at each repeat rate (a curve every such
     cipher lies on or above) and the unsolved pages, with their uncertainty both ways."""
     from . import analyses as A
-    r = A.chain_bound(records); fr = sorted((a, b) for a, b in r["frontier"] if 0.004 <= a <= 0.02)
+    r = A.chain_bound(records)
+    if r is None: return _pending("No chain cipher with a key that ignores the plaintext: waiting for the differenced measurements")
+    fr = sorted((a, b) for a, b in r["frontier"] if 0.004 <= a <= 0.02)
     x_obs, y_obs, sd = r["repeat_share"] * 100, r["observed_ioc"], r["chance_sd"]
     se_x = math.sqrt(r["repeat_share"] * (1 - r["repeat_share"]) / 12955) * 100 * 1.96
     w = r["weakest"]; att = r["attack"]
