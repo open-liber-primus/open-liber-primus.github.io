@@ -389,16 +389,32 @@
   if (tpl) {
     const cards = [...tpl.querySelectorAll(".tcard")], q = $("#tp-q"), btns = [...document.querySelectorAll(".tagbtn")];
     let tag = new URLSearchParams(location.search).get("tag") || "";
+    const res = $("#tp-result");
     function apply() {
-      const words = q.value.toLowerCase().split(/\s+/).filter(Boolean); let n = 0;
+      const words = q.value.toLowerCase().split(/\s+/).filter(Boolean); const hits = [];
       for (const c of cards) {
         const ok = words.every(w => c.dataset.text.includes(w)) && (!tag || c.dataset.tags.split("|").includes(tag));
-        c.hidden = !ok; n += ok;
+        c.hidden = !ok; if (ok) hits.push(c);
       }
       btns.forEach(b => b.classList.toggle("on", b.dataset.tag === tag));
-      $("#tp-none").hidden = n > 0;
+      $("#tp-none").hidden = hits.length > 0;
+      if (res) {                                     // say what the filter did, with the matching topics as links
+        res.hidden = !(tag || words.length) || !hits.length; res.textContent = "";
+        if (!res.hidden) {
+          res.append(`${hits.length} topic${hits.length === 1 ? "" : "s"}${tag ? ` tagged “${tag}”` : ""}${words.length ? ` matching “${q.value.trim()}”` : ""}: `);
+          hits.forEach((c, i) => { const a = document.createElement("a"); a.href = c.getAttribute("href"); a.textContent = c.querySelector("b").textContent;
+            if (i) res.append(", "); res.append(a); });
+          const all = document.createElement("button"); all.className = "linkbtn"; all.textContent = "show all";
+          all.addEventListener("click", () => { tag = ""; q.value = ""; apply(); setUrl(); }); res.append(" · ", all);
+        }
+      }
     }
-    btns.forEach(b => b.addEventListener("click", () => { tag = tag === b.dataset.tag ? "" : b.dataset.tag; apply(); }));
+    function setUrl() { const u = new URL(location.href); tag ? u.searchParams.set("tag", tag) : u.searchParams.delete("tag"); history.replaceState(null, "", u); }
+    btns.forEach(b => b.addEventListener("click", () => {
+      tag = tag === b.dataset.tag ? "" : b.dataset.tag; apply(); setUrl();
+      const r = (res && !res.hidden ? res : tpl).getBoundingClientRect();
+      if (tag && (r.top < 0 || r.bottom > innerHeight)) (res && !res.hidden ? res : tpl).scrollIntoView({ block: "center", behavior: "smooth" });
+    }));
     q.addEventListener("input", apply); apply();
   }
 

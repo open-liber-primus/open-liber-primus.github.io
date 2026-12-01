@@ -891,8 +891,9 @@ def topic_pages(st):
     def grid(prefix):
         """Search box, tag buttons and topic cards; prefix makes the card links work from any page."""
         return ("<div class='toolbar'><input id=tp-q type=search placeholder='Search topics… (e.g. alberti, vigenere, primes)' "
-                "aria-label='Search topics'></div><p class=tagcloud>" + "".join(f"<button class=tagbtn data-tag='{esc(g)}'>{esc(g)}</button>" for g in tags)
-                + f"</p><div id=tp-list class=tcards>{cards.replace(chr(1), prefix)}</div>"
+                "aria-label='Search topics'></div><p class=tagcloud><span class=tclabel>Filter by tag:</span>" + "".join(f"<button class=tagbtn data-tag='{esc(g)}'>{esc(g)}</button>" for g in tags)
+                + "</p><p id=tp-result class=tpres aria-live=polite hidden></p>"
+                + f"<div id=tp-list class=tcards>{cards.replace(chr(1), prefix)}</div>"
                 "<p id=tp-none class=muted hidden>No topic matches: ask your agent to write one.</p>")
     cards = "".join(f"<a class='tcard' href='\x01{esc(x['id'])}/' data-tags='{esc('|'.join(x['tags']))}' data-status='{esc(x['status'])}' "
                     f"data-text='{esc((x['title'] + ' ' + x['summary'] + ' ' + ' '.join(x['tags'])).lower())}'><b>{esc(x['title'])}</b>"
