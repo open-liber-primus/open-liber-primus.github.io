@@ -1312,6 +1312,7 @@ def task_argument(t):
 
 
 ARG_NAME = {"independent-key": ("the proof on Analyses", "analyses/"), "flat-frequencies": ("the flat rune counts", "facts/#flat-frequencies")}
+ARG_TAG = {"independent-key": "ruled out for 7–15 together", "flat-frequencies": "closed by an argument"}
 
 
 def tasks_section(st):
@@ -1319,15 +1320,16 @@ def tasks_section(st):
     unlocks = {}
     for t in ts:
         for d in t.get("depends_on", []) + t.get("after", []): unlocks.setdefault(d, []).append(t["id"])
-    fields = list(FIELDS) + sorted({f for t in ts for f in task_fields(t)} - set(FIELDS)) + ["worth searching", "closed by an argument"]
+    fields = list(FIELDS) + sorted({f for t in ts for f in task_fields(t)} - set(FIELDS)) + ["worth searching"] + list(ARG_TAG.values())
     count = {k: sum(1 for t in ts if task_state(t, st) == k) for k in STATES}
     opt = lambda vals: "".join(f"<option value='{esc(v)}'>{esc(l)}</option>" for v, l in vals)
     nt = new_tasks()
     H = ["<section id=tasks><h2>Tasks" + (f" <span class='tag newtag' title='added {nt[1]}'>{nt[0]} new task{'s' if nt[0] != 1 else ''} added!</span>" if nt else "")
-         + "</h2><p class=muted>Click a task for its agent prompt. A search marked <b class='tag f-closed-by-an-argument'>closed by an argument</b> "
-         "cannot find anything new: an argument already rules out its whole family (keys that ignore the plaintext, by the "
-         "<a href='../analyses/'>proof</a>; fixed letter swaps, by the flat rune counts). Brute force pays off only where no argument "
-         "reaches: <b class='tag f-worth-searching'>worth searching</b>.</p>",
+         + "</h2><p class=muted>Click a task for its agent prompt. Brute force pays off where no argument reaches: "
+         "<b class='tag f-worth-searching'>worth searching</b>. <b class='tag f-ruled-out-for-7–15-together'>ruled out for 7–15 together</b>: "
+         "the key ignores the plaintext, which the <a href='../analyses/'>proof</a> rules out for the unsolved sections together but not for one "
+         "alone; such a search pays off only if its section uses a different kind of cipher from the rest (the solved sections did "
+         "differ). <b class='tag f-closed-by-an-argument'>closed by an argument</b>: a fixed letter swap, ruled out by the flat rune counts.</p>",
          "<div class='toolbar tasktools'><input id=t-q type=search placeholder='Search tasks…' aria-label='Search tasks'>"
          f"<select id=t-state aria-label=Status><option value=''>any status</option>{opt([(k, v.split(':')[0] + f' ({count[k]})') for k, v in STATES.items()])}</select>"
          f"<select id=t-field aria-label=Field><option value=''>any field</option>{opt([(f, f) for f in fields])}</select>"
@@ -1345,7 +1347,7 @@ def tasks_section(st):
     narrow = lambda t: "segment" not in t["region"] and "segments" not in t["region"]
     for t in sorted(ts, key=lambda t: (order[task_state(t, st)], bool(task_argument(t)[0]), t["kind"] == "tool", "shard_size" not in t, t["kind"] == "solve", narrow(t), t["id"])):
         stt = task_state(t, st); arg, why = task_argument(t)
-        fs = task_fields(t) + (["closed by an argument"] if arg else ["worth searching"] if t["kind"] == "search" else [])
+        fs = task_fields(t) + ([ARG_TAG[arg]] if arg else ["worth searching"] if t["kind"] == "search" else [])
         need = t.get("depends_on", []); after = t.get("after", []); unl = unlocks.get(t["id"], [])
         link = lambda i: f"<a href='#task-{esc(i)}' class=tlink>{esc(by_id[i]['title'] if i in by_id else i)}</a>" + (" ✓" if i in by_id and by_id[i]["_done_by"] else "")
         prog, rowpct = "", ""
@@ -1379,8 +1381,8 @@ def tasks_section(st):
                  + "".join(f"<b class='tag f-{esc(f.replace(' ', '-').lower())}'>{esc(f)}</b>" for f in fs)
                  + f"<span class='muted small'>{esc(region_label(t['region']))}</span>{rowpct}</summary><div class=tbody>"
                  f"<p>{codify(t.get('statement', ''))}</p>"
-                 + (f"<p class='argnote small'><b>Closed by an argument:</b> {esc(why)} (<a href='../{ARG_NAME[arg][1]}'>{esc(ARG_NAME[arg][0])}</a>). "
-                    "Running it cannot find anything new unless that argument is wrong; break it instead (<a href='../assumptions/'>Assumptions</a>).</p>" if arg else
+                 + (f"<p class='argnote small'><b>{esc(ARG_TAG[arg][0].upper() + ARG_TAG[arg][1:])}:</b> {esc(why)} (<a href='../{ARG_NAME[arg][1]}'>{esc(ARG_NAME[arg][0])}</a>; "
+                    "<a href='../assumptions/'>Assumptions</a>).</p>" if arg else
                     f"<p class='argnote small'><b>Worth searching:</b> {esc(why)}.</p>" if t["kind"] == "search" else "")
                  + f"{prog}" + ("<p class=rel>" + "<br>".join(rel) + "</p>" if rel else "") + done_by
                  + ("" if t["_done_by"] else f"<button class=copy data-copy='{esc(agent_prompt(t))}'>copy agent prompt</button> ")
@@ -1461,8 +1463,8 @@ RULES
    e. CHECK OR WRITE A TOPIC REPORT. Check one: bin/olp topic <id> --check, then read whether its conclusions follow
       from what it cites; open an issue if they don't. Write or extend one (topics/<id>.md, format in olp/topics.py):
       plain words for newcomers, tags, and a citation for every claim.
-   f. A READY TASK: bin/olp next (measurements first; then searches of families no argument closes, several chunks of one
-      task in one pull request; searches an argument already closes are not handed out).
+   f. A READY TASK: bin/olp next (measurements first; then searches of families no argument covers, several chunks of one
+      task in one pull request; searches an argument covers come last, with the reason).
 
    g. BREAK AN ASSUMPTION: {SITE}/assumptions/ lists what everything rests on. bin/olp counter checks a counterexample to
       a ruled-out kind or to the bound by machine; others go to an issue ("Assumption challenge").
@@ -1968,9 +1970,8 @@ def agent_txt(t, st):
                                   else " (do those first, or pick another job with bin/olp next)")
     do, done_when = task_do(t)
     arg, why = task_argument(t)
-    note = (f"\nNOTE: an argument already closes this family: {why} ({SITE}/{ARG_NAME[arg][1]}). Running it cannot find anything\n"
-            "new unless that argument is wrong. Unless your owner asked for this task, run bin/olp next instead (it hands out\n"
-            f"only searches no argument covers), or try to break the argument ({SITE}/assumptions/).\n" if arg else "")
+    note = (f"\nNOTE: an argument covers this family: {why} ({SITE}/{ARG_NAME[arg][1]}).\n"
+            "Unless your owner asked for this task, run bin/olp next instead: it offers searches no argument covers first.\n" if arg else "")
     return f"""open-liber-primus task {t['id']}: {t['title']}
 (plain text for AI agents; {SITE}/t/{t['id']}/agent.txt)
 

@@ -14,8 +14,8 @@ an issue with the "Assumption challenge" template and replayable evidence).
   independent-key @key.json
       Claim (the bound on the Analyses page): a key that ignores the plaintext leaves at least as many repeated
       neighbours as the plaintext's rarest step between neighbours. A counterexample is a key rule that leaves fewer,
-      on the solved pages' English, averaged over ALIGNMENTS starting points (a key that ignores the text cannot know
-      where the text starts). Key rules: {"key": [numbers]} used over and over, or {"stream": name, "skip": k} from
+      on the solved pages' English, averaged over every starting point (a key that ignores the text cannot know where
+      the text starts; a key used over and over is averaged over its whole period, so tuning it to this text gains nothing). Key rules: {"key": [numbers]} used over and over, or {"stream": name, "skip": k} from
       the library's streams.
 
 Both print the numbers and a verdict (COUNTEREXAMPLE or HOLDS). A COUNTEREXAMPLE goes to an issue with the candidate
@@ -26,7 +26,7 @@ from . import classtest as CT, corpus, power as P, records as R, stats as ST, tr
 from .runes import N
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WINDOWS, ALIGNMENTS = 20, 200
+WINDOWS = 20
 
 
 def _kind(kind_id):
@@ -47,11 +47,11 @@ def member_problems(cl, vals, n):
             if v not in d["values"]: bad.append(f"{name} must be one of {d['values']}")
         elif "key" in d:
             k = d["key"]; L = k["length"]; alpha = set(k.get("alphabet", range(N)))
-            ok_len = (len(v) == n) if L == "n" else (L[0] <= len(v) <= L[1]) if isinstance(L, list) else len(v) == int(L)
-            if not (isinstance(v, list) and v and ok_len and all(isinstance(x, int) and x in alpha for x in v)):
+            ok_len = isinstance(v, list) and ((len(v) == n) if L == "n" else (L[0] <= len(v) <= L[1]) if isinstance(L, list) else len(v) == int(L))
+            if not (ok_len and v and all(isinstance(x, int) and x in alpha for x in v)):
                 bad.append(f"{name} must be a key of length {L} over {sorted(alpha) if 'alphabet' in k else '0..28'}")
         elif "permutation" in d:
-            if sorted(v) != list(range(N)): bad.append(f"{name} must be an ordering of 0..28")
+            if not (isinstance(v, list) and sorted(v, key=str) == sorted(range(N), key=str) and all(isinstance(x, int) for x in v)): bad.append(f"{name} must be an ordering of 0..28")
     return bad
 
 
@@ -97,18 +97,26 @@ def _key_terms(spec, need):
 
 
 def independent_key(spec):
-    """Average share of repeated neighbours the key leaves on the solved pages' English, over many alignments,
-    against the least the bound allows (the rarest step between neighbouring plaintext runes)."""
+    """Average share of repeated neighbours the key leaves on the solved pages' English, over every starting point,
+    against the least the bound allows (the rarest step between neighbouring plaintext runes).
+
+    Over every starting point the average is exactly sum_d P(plain step d) * Q(key step -d), with Q the key's own step
+    frequencies, so it is computed that way: a key used over and over is averaged over its whole period (a key built
+    for this one text gains nothing); a library stream over its first 20,000 steps."""
     text = P.control_text(); n = len(text); pairs = n - 1
     steps = [0] * N
     for i in range(1, n): steps[(text[i] - text[i - 1]) % N] += 1
     rarest = min(steps) / pairs
-    k = _key_terms(spec, n + ALIGNMENTS); total = 0
-    for t in range(ALIGNMENTS):
-        total += sum(1 for i in range(1, n) if (text[i] + k[i + t]) % N == (text[i - 1] + k[i - 1 + t]) % N)
-    rate = total / (ALIGNMENTS * pairs)
-    return {"claim": "independent-key", "key": spec, "alignments": ALIGNMENTS, "rate": rate, "least_allowed": rarest,
-            "verdict": "COUNTEREXAMPLE" if rate < rarest else "HOLDS"}
+    if "key" in spec:
+        k = _key_terms(spec, len(spec["key"])); L = len(k)
+        ks = [(k[(i + 1) % L] - k[i]) % N for i in range(L)]                  # steps round the whole period
+    else:
+        k = _key_terms(spec, 20001); ks = [(k[i + 1] - k[i]) % N for i in range(20000)]
+    Q = [0] * N
+    for s in ks: Q[s] += 1
+    rate = sum(steps[d] / pairs * Q[(-d) % N] / len(ks) for d in range(N))
+    return {"claim": "independent-key", "key": spec, "averaged_over": "the key's whole period" if "key" in spec else "20,000 steps of the stream",
+            "rate": rate, "least_allowed": rarest, "verdict": "COUNTEREXAMPLE" if rate < rarest - 1e-12 else "HOLDS"}
 
 
 def text(res):
@@ -116,7 +124,7 @@ def text(res):
         return "NOT A MEMBER of the kind:\n  " + "\n  ".join(res["problems"])
     if res["claim"] == "independent-key":
         return (f"{res['verdict']}: this key leaves {res['rate'] * 100:.2f}% repeated neighbours on the solved pages' English "
-                f"(mean of {res['alignments']} alignments); the bound says no key that ignores the plaintext can go below "
+                f"(averaged over every starting point, {res['averaged_over']}); the bound says no key that ignores the plaintext can go below "
                 f"{res['least_allowed'] * 100:.2f}% (the rarest step between neighbouring plaintext runes).")
     m = res["member_on_english"]
     return (f"{res['verdict']}: on section {res['region']['segment']} the real {res['statistic']} is {res['real']:.4g}; this member "

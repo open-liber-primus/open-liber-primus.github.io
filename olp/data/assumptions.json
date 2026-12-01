@@ -104,7 +104,7 @@
   {
    "id": "A10",
    "title": "No key that ignores the plaintext beats the floor",
-   "plain": "The proof on the Analyses page: any such key leaves at least the rarest step's share of repeated neighbours (1.31% on the solved pages' English). The unsolved pages have 0.66%.",
+   "plain": "The proof on the Analyses page: a key that ignores the plaintext leaves at least the rarest step's share of repeated neighbours (exactly 1.31% on the solved pages' English). For the unknown plaintext the analysis uses a cautious 0.94% (the two rarest steps, less a margin for the small sample); a key that takes one step most of the time nearly repeats every 29 runes, which the period measurement rules out. Sections 7–15 together have 0.66%.",
    "rests_on": [
     "analysis:independent-key",
     "topic:missing-repeats",
@@ -124,6 +124,19 @@
     "kind:repeating-key-doublets"
    ],
    "breaks_if": "A plausible plaintext (another text by the same authors, a different register) whose statistics would let a ruled-out kind or key fit. Run the class test or the bound with it and show the difference.",
+   "how": "issue"
+  },
+  {
+   "id": "A12",
+   "title": "The unsolved sections share one kind of cipher",
+   "plain": "The proof rules out keys that ignore the plaintext for sections 7–15 together, not for one section alone. Treating a search of one section as covered assumes that section is made like the others.",
+   "rests_on": [
+    "analysis:independent-key",
+    "topic:repeating-key",
+    "topic:number-streams",
+    "topic:running-key"
+   ],
+   "breaks_if": "Evidence that one unsolved section is made differently from the rest (its statistics differ from the others beyond chance). The solved sections did use different methods, so this is a real possibility: it would reopen searches of keys that ignore the plaintext on that section.",
    "how": "issue"
   }
  ]

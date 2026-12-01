@@ -115,7 +115,9 @@ def family_argument(steps):
         return "flat-frequencies", "no key: a fixed letter swap or reordering keeps English's uneven rune counts, and the unsolved pages are flat"
     first_key = min(i for i, o in enumerate(ops) if o in KEY_OPS)
     if any(o in MAP_OPS for o in ops[first_key:]): return None, "a letter swap before the key (Quagmire-type) changes the plaintext's steps; the proof does not cover it"
-    return "independent-key", "the key ignores the plaintext: the proof rules this out for sections 7-15 together (not for one section alone)"
+    return "independent-key", ("the key ignores the plaintext: the proof rules such keys out for sections 7-15 together, not for "
+                               "one section alone; a search of one section can still pay off only if that section uses a different "
+                               "kind of cipher from the other unsolved sections (assumption A12)")
 
 
 def text(res):

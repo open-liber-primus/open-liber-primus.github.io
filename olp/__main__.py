@@ -85,11 +85,10 @@ def next_job():
     tasks = TK.order(TK.load()); done = {t["id"] for t in tasks if TK.done_by(t, pairs)}
     ready = [t for t in tasks if t["id"] not in done and all(d in done for d in t.get("depends_on", []))]
     from . import analyses as AN
-    every = "--all" in sys.argv
     measures, quick, shards, open_, closed = [], [], [], [], []
     for t in ready:
-        if t["kind"] == "search" and AN.family_argument(t["family"]["steps"])[0] and not every:
-            closed.append(t); continue                  # the proof already closes this family: searching it cannot find anything new
+        if t["kind"] == "search" and AN.family_argument(t["family"]["steps"])[0]:
+            closed.append(t); continue                  # an argument covers this family: offered only when nothing else is ready
         if t["kind"] == "search" and "shard_size" in t:
             n = F.size(t["family"]); cv = TK.coverage(t, pairs)
             for j, (lo, hi) in enumerate(TK.shards(t, n)):
@@ -121,10 +120,22 @@ def next_job():
         print(f"JOB  {len(batch)} brute-force chunk(s) of task {t['id']}: {t['title']}\n     about 20 s each; submit them together in ONE pull request\n")
         for _, j, lo, hi, rid in batch:
             print(f"  bin/olp search --task {t['id']} --range {lo} {hi} --out records/searches/{rid}.json")
+    elif closed:                                        # last: searches an argument covers, with the premise said out loud
+        t = random.choice(closed); arg, why = AN.family_argument(t["family"]["steps"])
+        print(f"NOTE  Nothing better is ready. This search is covered by an argument: {why}.\n      Other ways to help first: a waiting idea's test (bin/olp ideas), a counterexample (bin/olp counter),\n      a topic check (bin/olp topic <id> --check).\n")
+        if "shard_size" in t:
+            n = F.size(t["family"]); cv = TK.coverage(t, pairs)
+            batch = [(j, lo, hi, f"{t['id']}-{j:05d}") for j, (lo, hi) in enumerate(TK.shards(t, n))
+                     if not any(a <= lo and hi <= b for a, b in cv["intervals"]) and not busy(f"{t['id']}-{j:05d}")][:20]
+            print(f"JOB  {len(batch)} brute-force chunk(s) of task {t['id']}: {t['title']}\n     about 20 s each; submit them together in ONE pull request\n")
+            for j, lo, hi, rid in batch: print(f"  bin/olp search --task {t['id']} --range {lo} {hi} --out records/searches/{rid}.json")
+        else:
+            print(f"JOB  task {t['id']}: {t['title']}\n     {t['statement']}\n")
+            print(f"  bin/olp search --task {t['id']} --out records/searches/{t['id']}.json")
     else:
-        print("Nothing useful is ready right now: every task is done, taken, waiting on another" + (f", or a search the proof on the Analyses page\nalready closes ({len(closed)} such tasks; bin/olp next --all hands them out anyway)" if closed else "") + ".")
-        print("Other ways to help: run a waiting idea's test (bin/olp ideas), try to break an assumption (bin/olp counter), check a")
-        print("topic (bin/olp topic <id> --check), or propose a task (issue template \"Task proposal\")."); return 0
+        print("Nothing is ready right now: every task is done, taken or waiting on another. Other ways to help: a waiting idea's")
+        print("test (bin/olp ideas), a counterexample (bin/olp counter), a topic check (bin/olp topic <id> --check), or a task")
+        print("proposal (issue template \"Task proposal\")."); return 0
     print("\nThen: bin/olp check <the files> must say VERIFIED; submit with the commands in AGENTS.md (Submit): one record")
     print("per pull request, except chunks of one brute-force task, which go together. Run `bin/olp next` again for more.")
     return 0
