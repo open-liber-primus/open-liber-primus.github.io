@@ -1,0 +1,64 @@
+{
+ "id": "classtest-seg09-streams-retry-ioc",
+ "kind": "class_test",
+ "region": {
+  "segment": 9
+ },
+ "cipher": {
+  "steps": [
+   {
+    "op": "stream",
+    "name": {
+     "var": "s"
+    },
+    "skip": {
+     "var": "skip"
+    },
+    "mode": {
+     "var": "m"
+    },
+    "retry": {
+     "q": 0.8075
+    }
+   }
+  ],
+  "vars": {
+   "s": {
+    "values": [
+     "primes",
+     "totient_primes"
+    ]
+   },
+   "skip": {
+    "range": [
+     0,
+     199
+    ]
+   },
+   "m": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   }
+  }
+ },
+ "statistic": "ioc",
+ "params": {},
+ "draws": 199,
+ "tail": "low",
+ "value": 0.999354,
+ "p_value": 0.445,
+ "outcome": "not_excluded",
+ "simulated": {
+  "min": 0.990735,
+  "max": 1.012788,
+  "mean": 0.999981,
+  "sd": 0.004377
+ },
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-12-01",
+ "notes": "The kind of cipher: the same streams under the collision rule, judged by how even the rune counts are (index of coincidence). The measurement: the index of coincidence (how uneven the rune counts are), on this section and on 199 encryptions of English (the solved pages) by randomly drawn ciphers of this kind, with the rule's coin flips seeded. This section has 0.999354; the kind gives 0.990735 to 1.01279, so this test does not rule it out here."
+}

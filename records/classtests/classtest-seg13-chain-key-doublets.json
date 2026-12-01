@@ -1,0 +1,48 @@
+{
+ "id": "classtest-seg13-chain-key-doublets",
+ "kind": "class_test",
+ "region": {
+  "segment": 13
+ },
+ "cipher": {
+  "steps": [
+   {
+    "op": "difference"
+   },
+   {
+    "op": "vigenere",
+    "key": {
+     "var": "key"
+    }
+   }
+  ],
+  "vars": {
+   "key": {
+    "key": {
+     "length": [
+      1,
+      60
+     ]
+    }
+   }
+  }
+ },
+ "statistic": "doublets",
+ "params": {},
+ "draws": 199,
+ "tail": "low",
+ "value": 13,
+ "p_value": 0.01,
+ "outcome": "excluded",
+ "simulated": {
+  "min": 2,
+  "max": 124,
+  "mean": 52.201005,
+  "sd": 13.940282
+ },
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-12-01",
+ "notes": "The kind of cipher: each cipher rune is the previous cipher rune plus the plaintext rune plus a key rune; the key, 1 to 60 runes, is used over and over. Judged by how often a rune is followed by the same rune. The measurement: pairs of equal neighbouring runes, on this section and on 199 encryptions of English (the solved pages) by randomly drawn ciphers of this kind. This section has 13; the kind gives 2 to 124, so no cipher of this kind made it."
+}

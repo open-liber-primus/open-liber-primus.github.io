@@ -1,0 +1,62 @@
+{
+ "id": "classtest-unsolved-doublets-not-repeating-key",
+ "kind": "class_test",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "cipher": {
+  "steps": [
+   {
+    "op": "vigenere",
+    "key": {
+     "var": "key"
+    },
+    "literal": {
+     "var": "lit"
+    }
+   }
+  ],
+  "vars": {
+   "key": {
+    "key": {
+     "length": [
+      1,
+      60
+     ]
+    }
+   },
+   "lit": {
+    "values": [
+     {},
+     {
+      "runes": [
+       "ᚠ"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "statistic": "doublets",
+ "params": {},
+ "draws": 199,
+ "tail": "low",
+ "value": 86,
+ "p_value": 0.005,
+ "outcome": "excluded",
+ "simulated": {
+  "min": 310,
+  "max": 657,
+  "mean": 452.01005,
+  "sd": 49.934428
+ },
+ "idea": "idea-doublets-not-repeating-key",
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-11-30",
+ "notes": "The test of idea idea-doublets-not-repeating-key. The class: a repeating key of 1 to 60 runes, with or without the F rule. The test: pairs of equal neighbouring runes, on segments 7-15 and on 199 encryptions of English by randomly drawn ciphers of the class. This text has 86; the class gives 310 to 657, p = 0.005, so no cipher of this class made it."
+}
