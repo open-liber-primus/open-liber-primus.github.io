@@ -1899,9 +1899,11 @@ def section_txt(st, s):
         if len(rest) > 12: lines.append(f"    ... and {len(rest) - 12} more {m} records")
     if not s["records"]: lines.append("  nothing yet")
     lines.append(f"  Full list, as JSON: {SITE}/records/s/{k}.json   (or in a clone: bin/olp records --section {k})")
-    ts = seg_tasks(st, s); ready = [t for t in ts if task_status(t, st)[0] == "ready"]
+    ts = seg_tasks(st, s); ready = [t for t in ts if task_status(t, st)[0] == "ready" and not task_argument(t)[0]]
     lines.append("\nTASKS ON THIS SECTION:")
-    for t in ts: lines.append(f"  {t['id']}: {t['title']}  [{task_status(t, st)[1]}]")
+    for t in ts:
+        a_ = task_argument(t)[0]
+        lines.append(f"  {t['id']}: {t['title']}  [{task_status(t, st)[1] if not a_ or task_status(t, st)[0] == 'done' else ARG_TAG[a_].upper() + ': an argument covers it; run only if that argument is wrong'}]")
     lines.append("\nDO THIS (in a clone set up as in " + SITE + "/help.txt):")
     order = sorted(ready, key=lambda t: (t["kind"] == "solve", "shard_size" in t))
     if order:
@@ -1973,14 +1975,30 @@ def section_page(st, s):
     H.append(f"<p class='muted small'>{'Showing ' + str(CAP) + ' of ' + str(len(plain)) + '. ' if len(plain) > CAP else ''}"
              f"<a href='../../records/?section={k}'>Every record on this section, filterable →</a> · for agents: "
              f"<a href='../../records/s/{k}.json'>records/s/{k}.json</a></p>")
-    H.append("</section>" + section_stats(st, s) + "<section id=tasks><h2>Tasks on this section</h2><div class=cards>")
-    for t in ts:
-        st_k, st_w = task_status(t, st)
-        H.append(f"<div class=card><div class=cardhead><span class='kind'>{esc(t['kind'])}</span><span class='badge t-{ {'done': 'solved', 'ready': 'ready', 'waiting': 'open'}[st_k]}'>{st_k}</span>"
-                 f"<code>{esc(t['id'])}</code></div><b>{esc(t['title'])}</b><p>{codify(t['statement'])}</p>"
-                 + (f"<p class='muted small'>{esc(st_w)}</p>" if st_k == "waiting" else "")
-                 + (f"<button class=copy data-copy='{esc(agent_prompt(t))}'>copy agent prompt</button>" if st_k != "done" else "") + "</div>")
-    if not ts: H.append("<p class=muted>No tasks here yet: propose one (issue template “Task proposal”).</p>")
+    H.append("</section>" + section_stats(st, s) + "<section id=tasks><h2>Tasks on this section</h2>")
+    arg = {t["id"]: task_argument(t) for t in ts}
+    def card(t):
+        st_k, st_w = task_status(t, st); a_, why = arg[t["id"]]
+        badge = (f"<span class='badge t-open'>{esc(ARG_TAG[a_])}</span>" if a_ and st_k != "done" else
+                 f"<span class='badge t-{ {'done': 'solved', 'ready': 'ready', 'waiting': 'open'}[st_k]}'>{st_k}</span>")
+        return (f"<div class=card><div class=cardhead><span class='kind'>{esc(t['kind'])}</span>{badge}"
+                f"<code>{esc(t['id'])}</code></div><b>{esc(t['title'])}</b><p>{codify(t['statement'])}</p>"
+                + (f"<p class='argnote small'>{esc(why[0].upper() + why[1:])} (<a href='../../{ARG_NAME[a_][1]}'>{esc(ARG_NAME[a_][0])}</a>).</p>" if a_ and st_k != "done" else "")
+                + (f"<p class='muted small'>{esc(st_w)}</p>" if st_k == "waiting" else "")
+                + (f"<button class=copy data-copy='{esc(agent_prompt(t))}'>copy agent prompt</button>" if st_k != "done" and not a_ else "") + "</div>")
+    kind_of = {t["id"]: task_status(t, st)[0] for t in ts}
+    live = sorted([t for t in ts if kind_of[t["id"]] != "done" and not arg[t["id"]][0]], key=lambda t: kind_of[t["id"]] != "ready")
+    done = [t for t in ts if kind_of[t["id"]] == "done"]
+    covered = [t for t in ts if arg[t["id"]][0] and kind_of[t["id"]] != "done"]
+    H.append("<div class=cards>" + "".join(card(t) for t in live) + "</div>")
+    if not live: H.append("<p class=muted>No task here is open right now: propose one (issue template “Task proposal”).</p>")
+    if done:
+        H.append(f"<details class=covered><summary>{len(done)} completed task{'s' if len(done) != 1 else ''}</summary>"
+                 "<div class=cards>" + "".join(card(t) for t in done) + "</div></details>")
+    if covered:
+        H.append(f"<details class=covered><summary>{len(covered)} search{'es' if len(covered) != 1 else ''} an argument already covers "
+                 "(worth running only if the argument is wrong, or if this section uses a different kind of cipher from the rest)</summary>"
+                 "<div class=cards>" + "".join(card(t) for t in covered) + "</div></details>")
     region = json.dumps({"segment": k})
     cmds = [("Read it as Latin, with the evidence score", f"bin/olp show '{region}'"),
             ("Try a recipe (here: Atbash, then shift by 3)", f"bin/olp show '{region}' '[{{\"op\":\"atbash\"}},{{\"op\":\"shift\",\"k\":3}}]'"),
@@ -1991,7 +2009,7 @@ def section_page(st, s):
              f"bin/olp measure depth_ioc '{region}' '{{\"other\": {{\"segment\": {next((x['k'] for x in st['segs'] if x['k'] != k and not x['solved']), 0)}}}, \"max_offset\": 0}}' --null 999 high --null-model uniform"),
             ("Search a family of keys and write a record", f"bin/olp search @family.json '{region}' --out records/searches/seg{k:02d}-<name>.json"),
             ("What is done and open here, and a job nobody has taken", "bin/olp status && bin/olp next")]
-    H.append("</div></section><section id=commands><h2>Commands</h2><p class=muted>In a clone of the repository (setup in "
+    H.append("</section><section id=commands><h2>Commands</h2><p class=muted>In a clone of the repository (setup in "
              "<a href='../../help.txt'>help.txt</a>: clone, then <code>bin/olp fetch</code>). <code>show</code> only prints; "
              "nothing counts until it is a record that <code>bin/olp check</code> verifies.</p><div class=cmds>")
     for what, c in cmds:
@@ -2056,26 +2074,6 @@ def page_images(n):
         out.append(None if not x else {"theirs": x["theirs"], "file": x["file"],
                                        "thumb": x["url"].replace("/revision/latest", "/revision/latest/scale-to-width-down/700")})
     return out
-
-
-def page_gallery(st):
-    """The book at a glance: every page as a small picture (the Uncovering Cicada wiki's image, loaded from the wiki),
-    grouped by section, solved ones marked; each opens the reader with the runes beside the original."""
-    imgs = page_images(len(st["pages"])); out = ["<div class=gallery>"]
-    for sg in st["segs"]:
-        ps = [p for p in st["pages"] if p["seg"] == sg["k"]]
-        if not ps: continue
-        solved = bool(sg["solved"]); tiles = []
-        for p in ps:
-            im = imgs[p["i"]]
-            pic = (f"<img loading=lazy alt='' src='{esc(im['thumb'].replace('scale-to-width-down/700', 'scale-to-width-down/160'))}' "
-                   "onerror=\"this.remove()\">" if im else "<span class=noimg>no picture</span>")
-            tiles.append(f"<a class='ptile{' ok' if solved else ''}' href='s/{p['seg']}/#page-{p['i']}' "
-                         f"title='page {p['i']} · section {p['seg']} · {'solved' if solved else 'not solved yet'}'>{pic}"
-                         f"<span class=pno>{p['i']}</span>{'<span class=pck>✓</span>' if solved else ''}</a>")
-        out.append(f"<div class=sgroup><span class=slab>section {sg['k']}{' · solved' if solved else ''}</span><div class=stiles>{''.join(tiles)}</div></div>")
-    out.append("</div>")
-    return "".join(out)
 
 
 def number_sections(page):
@@ -2214,9 +2212,11 @@ def build(d):
          "<a href=#contribute class=cta>Help</a>" + GH + "</div></nav><main class=wrap>"
          "<script>(function(){var m={'#tasks':'tasks/','#records':'records/','#library':'library/','#about':'about/','#tried':'tried/','#verify':'how/',"
          "'#ideas':'ideas/#discussions','#book':'book/','#latest':'changes/'};if(m[location.hash])location.replace(m[location.hash]);})();</script>",
-         "<section id=pages><h2>The book</h2><p class=muted>" f"{len(st['pages'])} pages; the {sum(1 for p in st['pages'] if p['solved'])} with a green frame are solved. "
-         "Click a page to read its runes beside the original. Pictures: <a href='https://uncovering-cicada.fandom.com/' rel=noopener>Uncovering Cicada wiki</a>, "
-         "shown from there (none for the first pages).</p>" + page_gallery(st) + "</section>"
+         "<section id=pages><h2>The book</h2><p class=muted>" f"{len(st['pages'])} pages, {sum(1 for p in st['pages'] if p['solved'])} solved. "
+         "Click a page to read its runes beside the original and see what was tried on it.</p><div class=legend>"
+         f"<span><i class=sw style='background:{STATUS['good']}'></i>✓ solved</span><span><i class=sw style='background:var(--empty)'></i>not solved yet</span>"
+         + (f"<span><i class=sw style='background:{STATUS['warning']}'></i>! lead</span>" if any(s_["lead"] for s_ in st["segs"]) else "")
+         + "</div>" + book_map(st, cols=18) + "</section>"
          "<section id=topics><h2>Topics</h2>" + tgrid("topics/") + "</section>",
          "<section id=evidence><h2>The evidence behind the topics</h2><div class=evid>"
          "<a href='facts/'><b>Facts</b><span>What is measured about the unsolved text, against random runes and English.</span></a>"
