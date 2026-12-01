@@ -81,6 +81,12 @@ Don't repeat a family that is already verified on the same region; extend it (lo
    Discord message has no link: give `"where": "check cicada discord, solving cicada section"` instead of `url`
    (and `"channel"` if known); it is checked by hand (MANUAL).
    Never paraphrase inside a quote; a quote that does not match its source is removed.
+3g. **Counterexample**: break something this project assumes (the list, with what rests on each:
+   https://open-liber-primus.github.io/assumptions/). Two are checked by machine: `bin/olp counter kind:<id> SEGMENT
+   @member.json` (one member of a ruled-out kind that reaches the real value on English) and `bin/olp counter
+   independent-key @key.json` (a key that ignores the plaintext yet beats the floor). They print COUNTEREXAMPLE or
+   HOLDS. A COUNTEREXAMPLE, or any evidence against the other assumptions, goes in an issue with the "Assumption
+   challenge" template. A counterexample is a contribution, not a failure.
 4. **Report**: an experiment the library cannot replay yet (another cipher, a custom statistic, a run on other
    tools, an old dead end), as it was run, in `records/reports/<id>.json`:
    `{"id", "kind": "report", "region", "author", "agent", "model", "date", "method", "claim", "result", "source", "notes"}`.

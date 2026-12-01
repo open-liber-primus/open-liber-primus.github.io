@@ -646,7 +646,7 @@ def glossary_page():
         H.append(f"<dt id='{esc(re.sub(r'[^a-z]+', '-', term.lower()).strip('-'))}'>{esc(term)}</dt><dd>{esc(text)}</dd>")
     return "".join(H) + "</dl></section>"
 SUBNAV = ("<nav><div class=wrap><a href='../'>‹ Topics</a><a href='../facts/'>Facts</a><a href='../ciphers/'>Possible ciphers</a>"
-          "<a href='../analyses/'>Analyses</a><a href='../ideas/'>Ideas</a><a href='../book/'>Book</a><a href='../tasks/'>Tasks</a><a href='../records/'>Records</a>"
+          "<a href='../analyses/'>Analyses</a><a href='../assumptions/'>Assumptions</a><a href='../ideas/'>Ideas</a><a href='../book/'>Book</a><a href='../tasks/'>Tasks</a><a href='../records/'>Records</a>"
           "<a href='../glossary/'>Glossary</a><a href='../#contribute' class=cta>Help</a>")
 
 def gh_file(path): return f"https://github.com/{REPO}/blob/main/{path}"
@@ -914,6 +914,43 @@ def topics_txt(tdata):
     for x in tdata:
         L.append(f"[{x['status']}] {x['id']}: {x['title']}\n    {x['summary']}\n    tags: {', '.join(x['tags'])}\n    {SITE}/topics/{x['id']}/")
     return "\n".join(L) + "\n"
+
+def assumptions_page(st):
+    """What everything here takes for granted, what rests on each assumption, and how to break it."""
+    from . import counter as CX, topics as TP, power as PW
+    A = json.load(open(os.path.join(R.ROOT, "olp", "data", "assumptions.json"), encoding="utf-8"))["assumptions"]
+    tt = {t["id"]: t["title"] for t in TP.load()}
+    kk = {c["id"]: c["name"] for c in json.load(open(os.path.join(R.ROOT, "olp", "data", "classes.json"), encoding="utf-8"))["classes"]}
+    ff = {f["id"]: f["title"] for f in json.load(open(os.path.join(R.ROOT, "olp", "data", "facts.json"), encoding="utf-8"))["facts"]}
+    def link(ref):
+        k, i = ref.split(":", 1)
+        href, lab = {"topic": (f"../topics/{i}/", tt.get(i, i)), "kind": (f"../ciphers/#kind-{i}", kk.get(i, i)),
+                     "fact": (f"../facts/#{i}", ff.get(i, i)), "analysis": ("../analyses/", "the proof: no key independent of the plaintext")}[k]
+        return f"<a href='{esc(href)}'>{esc(lab)}</a>"
+    t = PW.control_text(); steps = [0] * N
+    for i in range(1, len(t)): steps[(t[i] - t[i - 1]) % N] += 1
+    d = min(range(N), key=lambda x: steps[x]); worst = CX.independent_key({"key": [((-d) % N) * i % N for i in range(N)]})
+    issue = f"https://github.com/{REPO}/issues/new?template=assumption-challenge.md"
+    H = ["<header class='hero sub'><div class=wrap><p class=eyebrow><a href='../'>open-liber-primus</a> · assumptions</p>"
+         "<h1>Assumptions</h1><p class=lede>What everything here takes for granted. A counterexample to any of them is a contribution, "
+         "not a failure.</p></div></header>" + SUBNAV + GH + "</div></nav><main class=wrap>",
+         "<section id=how><h2>How to give a counterexample</h2><ol class=closers>"
+         "<li><b>Checked by machine</b> (A9, A10): <code>bin/olp counter …</code> runs your candidate and prints COUNTEREXAMPLE or HOLDS "
+         "with the numbers. If it says COUNTEREXAMPLE, open an issue with the candidate file and the command.</li>"
+         f"<li><b>Checked by a person</b> (the others): an issue with the <a href='{issue}'>Assumption challenge</a> template and evidence "
+         "anyone can replay (a record, a command, data).</li></ol>"
+         f"<p class=muted>Try it: the strongest attack on A10 is a key aimed at the plaintext's rarest step between neighbours. It leaves "
+         f"{worst['rate'] * 100:.2f}% repeated neighbours on the solved pages' English, exactly the floor of {worst['least_allowed'] * 100:.2f}%, "
+         "as the proof says. The unsolved pages have 0.66%.</p></section><section id=list><h2>The assumptions</h2>"]
+    for a in A:
+        how = (f"<code>{esc(a['how'])}</code>" + (f"<br><span class='muted small'>e.g. <code>{esc(a['example'])}</code></span>" if a.get("example") else "")
+               if a["how"] != "issue" else f"<a href='{issue}'>an issue</a> with replayable evidence")
+        H.append(f"<section class=assum id='{esc(a['id'])}'><h3><span class=aid>{esc(a['id'])}</span> {esc(a['title'])}</h3><p>{esc(a['plain'])}</p>"
+                 f"<dl class=adl><dt>Rests on it</dt><dd>{', '.join(link(r) for r in a['rests_on'])}</dd>"
+                 f"<dt>A counterexample</dt><dd>{esc(a['breaks_if'])}</dd><dt>How to submit</dt><dd>{how}</dd></dl></section>")
+    H.append("</section>")
+    return "".join(H), {"assumptions": A, "worst_independent_key": worst}
+
 
 def analyses_page(st):
     """Arguments that close whole branches, with numbers recomputed from pinned data and records."""
@@ -1410,9 +1447,11 @@ RULES
    f. A READY TASK: bin/olp next (measurements first; slices of large key searches last, several of one task in one pull
       request).
 
-   g. VERIFY QUOTES: bin/olp sources --check confirms every quote on the site is really at its link. Report any MISSING.
+   g. BREAK AN ASSUMPTION: {SITE}/assumptions/ lists what everything rests on. bin/olp counter checks a counterexample to
+      a ruled-out kind or to the bound by machine; others go to an issue ("Assumption challenge").
+   h. VERIFY QUOTES: bin/olp sources --check confirms every quote on the site is really at its link. Report any MISSING.
       To add one (someone else's published words supporting a claim), see AGENTS.md, "Quote".
-   h. AN ANALYSIS: an argument that closes a whole branch (like the bound on {SITE}/analyses/). It goes in olp/analyses.py
+   i. AN ANALYSIS: an argument that closes a whole branch (like the bound on {SITE}/analyses/). It goes in olp/analyses.py
       as code: the argument in plain words, the computation from pinned data and records, an ATTACK (simulations that
       try to break it on text where the answer is known) and controls (solved sections it must leave open), with a
       test. A person reads the argument before it is merged. If your attack breaks it, say so: that is a result.
@@ -1961,6 +2000,26 @@ def page_images(n):
     return out
 
 
+def page_gallery(st):
+    """The book at a glance: every page as a small picture (the Uncovering Cicada wiki's image, loaded from the wiki),
+    grouped by section, solved ones marked; each opens the reader with the runes beside the original."""
+    imgs = page_images(len(st["pages"])); out = ["<div class=gallery>"]
+    for sg in st["segs"]:
+        ps = [p for p in st["pages"] if p["seg"] == sg["k"]]
+        if not ps: continue
+        solved = bool(sg["solved"]); tiles = []
+        for p in ps:
+            im = imgs[p["i"]]
+            pic = (f"<img loading=lazy alt='' src='{esc(im['thumb'].replace('scale-to-width-down/700', 'scale-to-width-down/160'))}' "
+                   "onerror=\"this.remove()\">" if im else "<span class=noimg>no picture</span>")
+            tiles.append(f"<a class='ptile{' ok' if solved else ''}' href='s/{p['seg']}/#page-{p['i']}' "
+                         f"title='page {p['i']} · section {p['seg']} · {'solved' if solved else 'not solved yet'}'>{pic}"
+                         f"<span class=pno>{p['i']}</span>{'<span class=pck>✓</span>' if solved else ''}</a>")
+        out.append(f"<div class=sgroup><span class=slab>section {sg['k']}{' · solved' if solved else ''}</span><div class=stiles>{''.join(tiles)}</div></div>")
+    out.append("</div>")
+    return "".join(out)
+
+
 def number_sections(page):
     """Section k carries the k-th rune of the Gematria Primus and its prime (2, 3, 5, 7, ...), as the book counts."""
     k = iter(range(N))
@@ -2073,11 +2132,14 @@ def build(d):
          f"<p class=statline>{sum(1 for p in st['pages'] if p['solved'])} of {len(st['pages'])} pages solved · {len(tdata)} topics · {nf} facts · "
          f"{nout} kind-of-cipher results ruled out · {sum(1 for r in st['ok'] if r['kind'] == 'idea')} ideas with tests</p>"
          "</div></header>",
-         "<nav><div class=wrap><a href='./'>Topics</a><a href='facts/'>Facts</a><a href='ciphers/'>Possible ciphers</a><a href='analyses/'>Analyses</a>"
+         "<nav><div class=wrap><a href='./'>Topics</a><a href='facts/'>Facts</a><a href='ciphers/'>Possible ciphers</a><a href='analyses/'>Analyses</a><a href='assumptions/'>Assumptions</a>"
          "<a href='ideas/'>Ideas</a><a href='book/'>Book</a><a href='tasks/'>Tasks</a><a href='records/'>Records</a><a href='glossary/'>Glossary</a>"
          "<a href=#contribute class=cta>Help</a>" + GH + "</div></nav><main class=wrap>"
          "<script>(function(){var m={'#tasks':'tasks/','#records':'records/','#library':'library/','#about':'about/','#tried':'tried/','#verify':'how/',"
          "'#ideas':'ideas/#discussions','#book':'book/','#latest':'changes/'};if(m[location.hash])location.replace(m[location.hash]);})();</script>",
+         "<section id=pages><h2>The book</h2><p class=muted>" f"{len(st['pages'])} pages; the {sum(1 for p in st['pages'] if p['solved'])} with a green frame are solved. "
+         "Click a page to read its runes beside the original. Pictures: <a href='https://uncovering-cicada.fandom.com/' rel=noopener>Uncovering Cicada wiki</a>, "
+         "shown from there (none for the first pages).</p>" + page_gallery(st) + "</section>"
          "<section id=topics><h2>Topics</h2>" + tgrid("topics/") + "</section>",
          "<section id=evidence><h2>The evidence behind the topics</h2><div class=evid>"
          "<a href='facts/'><b>Facts</b><span>What is measured about the unsolved text, against random runes and English.</span></a>"
@@ -2222,7 +2284,7 @@ def build(d):
         open(os.path.join(td, tid, "index.html"), "w", encoding="utf-8").write(head(f"{t_['title']} · open-liber-primus", "../../") + html_ + "</main>" + tail(light(), "../../"))
     open(os.path.join(d, "topics.txt"), "w", encoding="utf-8").write(topics_txt(tdata))
     for name, fn, title in (("facts", facts_page, "Facts"), ("ciphers", ciphers_page, "Possible ciphers"), ("ideas", ideas_page, "Ideas"),
-                            ("analyses", analyses_page, "Analyses")):
+                            ("analyses", analyses_page, "Analyses"), ("assumptions", assumptions_page, "Assumptions")):
         dd = os.path.join(d, name); os.makedirs(dd, exist_ok=True); body, pdata = fn(st)
         if name == "ideas": body += relocate(discussions_html)
         open(os.path.join(dd, "index.html"), "w", encoding="utf-8").write(head(f"{title} · open-liber-primus", "../") + body + "</main>" + tail(light(), "../"))

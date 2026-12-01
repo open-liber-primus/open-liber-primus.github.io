@@ -1,0 +1,130 @@
+{
+ "about": "What the checker, the class tests and the analyses take for granted, what rests on each, and what would break it. A counterexample is a contribution, not a failure. Two can be checked by machine (bin/olp counter); the others go to an issue with the 'Assumption challenge' template and evidence anyone can replay.",
+ "assumptions": [
+  {
+   "id": "A1",
+   "title": "The plaintext is English",
+   "plain": "The hidden text of the unsolved pages is English written in runes, like the solved pages.",
+   "rests_on": [
+    "topic:start-here",
+    "analysis:independent-key",
+    "kind:repeating-key-doublets"
+   ],
+   "breaks_if": "A decryption whose output is not English but is clearly language (another language, a code, numbers), or a statistic showing the plaintext cannot be English-like.",
+   "how": "issue"
+  },
+  {
+   "id": "A2",
+   "title": "The transcription is right",
+   "plain": "Every number here is computed from one pinned transcription of the runes.",
+   "rests_on": [
+    "fact:few-doublets",
+    "fact:flat-frequencies"
+   ],
+   "breaks_if": "A misread rune, line or page in the transcription that changes a result: give the page, the position and a link to the image.",
+   "how": "issue"
+  },
+  {
+   "id": "A3",
+   "title": "Word marks survive encryption",
+   "plain": "The dots between words in the runes are the real word breaks of the plaintext.",
+   "rests_on": [
+    "fact:word-lengths"
+   ],
+   "breaks_if": "A solved section whose plaintext words do not fall in the word slots, or a statistic showing the slots are random.",
+   "how": "issue"
+  },
+  {
+   "id": "A4",
+   "title": "One layer of encryption",
+   "plain": "One recipe (a chain of steps) turns the runes into the plaintext.",
+   "rests_on": [
+    "topic:transposition",
+    "topic:mixed-alphabets"
+   ],
+   "breaks_if": "Evidence of two independent layers, e.g. a first step after which the text shows English-like structure.",
+   "how": "issue"
+  },
+  {
+   "id": "A5",
+   "title": "Wrong decryptions look random",
+   "plain": "The chance figures compare against uniform random runes.",
+   "rests_on": [
+    "fact:flat-frequencies"
+   ],
+   "breaks_if": "A family of wrong decryptions that scores like English more often than random runes would.",
+   "how": "issue"
+  },
+  {
+   "id": "A6",
+   "title": "Arithmetic on the rune table",
+   "plain": "Ciphers act on the runes' order in the Gematria Primus, 0 to 28, wrapping at 29.",
+   "rests_on": [
+    "kind:repeating-key-doublets",
+    "kind:prime-streams-doublets"
+   ],
+   "breaks_if": "A solved section that only decrypts with another numbering or modulus, or an unsolved statistic that only makes sense under one.",
+   "how": "issue"
+  },
+  {
+   "id": "A7",
+   "title": "Sections are units",
+   "plain": "A key starts at a section mark and runs through that section.",
+   "rests_on": [
+    "topic:repeating-key",
+    "topic:number-streams"
+   ],
+   "breaks_if": "A key that runs across a section mark, or restarts inside a section, on a solved section.",
+   "how": "issue"
+  },
+  {
+   "id": "A8",
+   "title": "'Ruled out' means exactly the tested form",
+   "plain": "A failed search or test rules out only the cipher as written, with its options (for example skipping F runes).",
+   "rests_on": [
+    "topic:repeating-key"
+   ],
+   "breaks_if": "A variant that slipped through a 'ruled out' because the test could not see it: say which and why.",
+   "how": "issue"
+  },
+  {
+   "id": "A9",
+   "title": "The simulated ciphers stand for their kind",
+   "plain": "A kind is ruled out when the ciphers drawn at random from it never reach the real text's value. One member that does reach it would show the kind is not ruled out as a whole.",
+   "rests_on": [
+    "kind:repeating-key-doublets",
+    "kind:vigenere-1-20-plain",
+    "kind:gromark-digits",
+    "kind:autokey-mixed"
+   ],
+   "breaks_if": "One member of the kind (every variable given a value inside its range) that reaches the real section's value on English.",
+   "how": "bin/olp counter kind:<id> SEGMENT @member.json",
+   "example": "bin/olp counter kind:repeating-key-doublets 12 '{\"vars\": {\"key\": [3, 17, 8, 21, 5], \"lit\": {}}}'"
+  },
+  {
+   "id": "A10",
+   "title": "No key that ignores the plaintext beats the floor",
+   "plain": "The proof on the Analyses page: any such key leaves at least the rarest step's share of repeated neighbours (1.31% on the solved pages' English). The unsolved pages have 0.66%.",
+   "rests_on": [
+    "analysis:independent-key",
+    "topic:missing-repeats",
+    "topic:running-key",
+    "topic:number-streams"
+   ],
+   "breaks_if": "A key rule that does not look at the plaintext yet leaves fewer repeated neighbours than the floor on English.",
+   "how": "bin/olp counter independent-key @key.json",
+   "example": "bin/olp counter independent-key '{\"stream\": \"primes\", \"skip\": 0}'"
+  },
+  {
+   "id": "A11",
+   "title": "This book's solved English stands for the unsolved plaintext",
+   "plain": "Simulations and the bound use the solved pages' English (2,977 runes) as the model of the hidden plaintext.",
+   "rests_on": [
+    "analysis:independent-key",
+    "kind:repeating-key-doublets"
+   ],
+   "breaks_if": "A plausible plaintext (another text by the same authors, a different register) whose statistics would let a ruled-out kind or key fit. Run the class test or the bound with it and show the difference.",
+   "how": "issue"
+  }
+ ]
+}

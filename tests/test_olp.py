@@ -659,5 +659,35 @@ class Library(unittest.TestCase):
         out = T.apply([{"op": "atbash"}], c.runes[:60], list(range(60)))   # segment 0's opening, decrypted
         self.assertNotIn(to_latin(out).upper()[:20], page.upper())
 
+
+class Counterexamples(unittest.TestCase):
+    """bin/olp counter: one candidate against a closing claim. The bound is tight: the key aimed at the rarest step
+    sits exactly on the floor; nothing goes below it."""
+    def test_bound_holds_and_is_tight(self):
+        from olp import counter as CX
+        t = P.control_text(); st = [0] * 29
+        for i in range(1, len(t)): st[(t[i] - t[i - 1]) % 29] += 1
+        d = min(range(29), key=lambda x: st[x])
+        worst = CX.independent_key({"key": [((-d) % 29) * i % 29 for i in range(29)]})
+        self.assertEqual(worst["verdict"], "HOLDS"); self.assertAlmostEqual(worst["rate"], worst["least_allowed"], places=9)
+        self.assertEqual(CX.independent_key({"stream": "primes"})["verdict"], "HOLDS")
+        with self.assertRaises(ValueError): CX.independent_key({"stream": "no-such-stream"})
+
+    def test_kind_member(self):
+        from olp import counter as CX
+        self.assertEqual(CX.kind("repeating-key-doublets", 12, {"vars": {"key": [3, 17, 8, 21, 5], "lit": {}}})["verdict"], "HOLDS")
+        self.assertEqual(CX.kind("repeating-key-doublets", 12, {"vars": {"key": [3], "lit": {"runes": ["x"]}}})["verdict"], "NOT A MEMBER")
+        self.assertEqual(CX.kind("repeating-key-doublets", 12, {"vars": {"key": list(range(61)) , "lit": {}}})["verdict"], "NOT A MEMBER")
+
+    def test_assumptions_cite_what_exists(self):
+        from olp import topics as TP
+        A = json.load(open(os.path.join(R.ROOT, "olp", "data", "assumptions.json"), encoding="utf-8"))["assumptions"]
+        ids = {"topic": {t["id"] for t in TP.load()}, "analysis": {"independent-key"},
+               "kind": {c["id"] for c in json.load(open(os.path.join(R.ROOT, "olp", "data", "classes.json"), encoding="utf-8"))["classes"]},
+               "fact": {f["id"] for f in json.load(open(os.path.join(R.ROOT, "olp", "data", "facts.json"), encoding="utf-8"))["facts"]}}
+        for a in A:
+            for ref in a["rests_on"]:
+                k, i = ref.split(":", 1); self.assertIn(i, ids[k], f"{a['id']}: {ref}")
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

@@ -14,6 +14,10 @@
                                 cipher (steps + draw domains), statistic, params, reduce, draws, tail; see
                                 olp/classtest.py. Simulates the class on English and compares with the real text
   classtest --task ID [--out FILE]     the same, with the spec and region of a class-test task
+  counter CLAIM ...              try to break a claim with one concrete candidate, checked by machine:
+                                  counter kind:<id> SEGMENT @member.json   (one member of a ruled-out kind)
+                                  counter independent-key @key.json        (a key that beats the bound)
+                                prints COUNTEREXAMPLE or HOLDS with the numbers (olp/counter.py)
   sources [--check]             quotes from other people that support a claim (olp/data/sources.json); --check fetches each
                                 link and confirms the quote is there (FOUND / MISSING / UNREACHABLE / MANUAL for Discord)
   topics                        list the topic reports and check every citation in them resolves
@@ -189,6 +193,16 @@ def main(argv):
                 st_ = TP.check_source(src[q]); bad += st_ in ("MISSING", "UNREACHABLE")
                 print(f"{st_:13s} quote {q}")
         return 1 if bad else 0
+    if cmd == "counter":
+        from . import counter as CX
+        if not args: print(CX.__doc__); return 2
+        as_json = "--json" in args; a_ = [x for x in args if x != "--json"]
+        def spec(x): return json.load(open(x[1:], encoding="utf-8")) if x.startswith("@") else json.loads(x)
+        if a_[0] == "independent-key" and len(a_) == 2: res = CX.independent_key(spec(a_[1]))
+        elif a_[0].startswith("kind:") and len(a_) == 3: res = CX.kind(a_[0][5:], int(a_[1]), spec(a_[2]))
+        else: print("usage: bin/olp counter kind:<id> SEGMENT @member.json | bin/olp counter independent-key @key.json"); return 2
+        print(json.dumps(res, indent=1) if as_json else CX.text(res))
+        return 0 if res["verdict"] in ("HOLDS", "COUNTEREXAMPLE") else 1
     if cmd == "analysis":
         from . import analyses as A
         res = A.doublet_bound(R.load_all())
