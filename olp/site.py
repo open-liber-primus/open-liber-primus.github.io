@@ -842,7 +842,8 @@ def topic_pages(st):
                 + ("check it: <code>bin/olp sources --check</code>" if s_.get("url") else "checked by hand") + "</p></blockquote>")
     KIND_NAMES = {c["id"]: c["name"] for c in json.load(open(os.path.join(R.ROOT, "olp", "data", "classes.json"), encoding="utf-8"))["classes"]}
     FACT_NAMES = {f["id"]: f["title"] for f in json.load(open(os.path.join(R.ROOT, "olp", "data", "facts.json"), encoding="utf-8"))["facts"]}
-    ANALYSIS_NAMES = {"independent-key": "proof: no key independent of the plaintext", "closing": "what closes a branch", "open": "what is still open"}
+    ANALYSIS_NAMES = {"independent-key": "proof: no key independent of the plaintext", "chain-key": "proof: no chain cipher with such a key",
+                      "closing": "what closes a branch", "open": "what is still open"}
     TOPIC_NAMES = {t["id"]: t["title"] for t in ts}
     def link(kind, ref, rel="../../"):
         if kind == "record":
@@ -925,7 +926,8 @@ def assumptions_page(st):
     def link(ref):
         k, i = ref.split(":", 1)
         href, lab = {"topic": (f"../topics/{i}/", tt.get(i, i)), "kind": (f"../ciphers/#kind-{i}", kk.get(i, i)),
-                     "fact": (f"../facts/#{i}", ff.get(i, i)), "analysis": ("../analyses/", "the proof: no key independent of the plaintext")}[k]
+                     "fact": (f"../facts/#{i}", ff.get(i, i)),
+                     "analysis": (f"../analyses/#{i}", {"chain-key": "the proof: no chain cipher with such a key"}.get(i, "the proof: no key independent of the plaintext"))}[k]
         return f"<a href='{esc(href)}'>{esc(lab)}</a>"
     t = PW.control_text(); steps = [0] * N
     for i in range(1, len(t)): steps[(t[i] - t[i - 1]) % N] += 1
@@ -954,8 +956,9 @@ def assumptions_page(st):
 
 def analyses_page(st):
     """Arguments that close whole branches, with numbers recomputed from pinned data and records."""
-    from . import analyses as A
-    res = A.doublet_bound(st["ok"])
+    from . import analyses as A, figures as FG
+    res = A.doublet_bound(st["ok"]); ch = A.chain_bound(st["ok"])
+    bsvg, bcap = FG.bound_figure(st["ok"]); csvg, ccap = FG.chain_figure(st["ok"])
     rows = "".join(
         f"<tr><td>{'sections 7–15' if 'segments' in r['region'] else 'section ' + str(r['region']['segment'])}</td><td class=num>{r['runes']:,}</td>"
         f"<td class=num>{r['observed']}</td><td class=num>{r['least_expected']:.0f}</td><td class=num>{r['p']:.0e}</td>"
@@ -991,12 +994,29 @@ def analyses_page(st):
          f"{res['regions'][0]['p']:.0e}): every repeating key of any length, running keys from any text, number streams, random generators, "
          "even a one-time pad, with or without a final letter swap. Each section alone is too short for this cautious version. With the "
          f"much larger pinned English sample (Walden, Meditations) the chance is {res['regions'][0]['p_english_reference']:.0e}.</p>"
+         f"<figure class=tfig>{bsvg}<figcaption><b>Figure 1.</b> {bcap}</figcaption></figure>"
          "<p class=muted>Assumes one additive layer and plaintext written like the solved pages.</p></section>",
+         "<section id=chain-key><h2>No chain cipher with a key that ignores the plaintext</h2>"
+         "<p><b>Claim.</b> A chain cipher c<sub>i</sub> = c<sub>i−1</sub> + p<sub>i</sub> + k<sub>i</sub>, with a key that does not depend on "
+         "the plaintext (repeating or not), cannot repeat a rune as rarely as these pages and also leave the text this even once the chain is undone.</p>"
+         "<p><b>Why.</b> Undoing the chain leaves d<sub>i</sub> = p<sub>i</sub> + k<sub>i</sub>, and the cipher repeats a rune exactly when "
+         "d<sub>i</sub> = 0, with chance Σ<sub>x</sub> P(x) Q(−x), Q the key's letter frequencies. Making that rare forces the key onto the "
+         "negatives of rare plaintext runes, which makes d uneven. The least unevenness possible under the repeat limit is a convex problem "
+         "(minimise the IoC of P∗Q), solved numerically.</p>"
+         f"<p><b>Numbers.</b> With the pages' 0.66% repeats, d must reach an IoC of at least {ch['least_ioc_solved']:.4f} (this book's English) or "
+         f"{ch['least_ioc_reference']:.4f} (pinned English). The pages give {ch['observed_ioc']:.4f}; random text with the same repeats gives "
+         f"{ch['chance_mean']:.4f} ± {ch['chance_sd']:.4f}. That is {ch['z_solved']:.0f} standard deviations below the least possible "
+         f"({ch['z_reference']:.0f} with pinned English).</p>"
+         f"<p><b>Tried to break it.</b> Chain ciphers keyed from the optimal letters, on the solved pages' English: {ch['attack']['repeats_mean'] * 100:.2f}% "
+         f"repeats and a differenced IoC of {ch['attack']['ioc_mean']:.4f} on average, at the bound as the argument says.</p>"
+         f"<figure class=tfig>{csvg}<figcaption><b>Figure 2.</b> {ccap}</figcaption></figure>"
+         "<p class=muted>Sections 7–15 together; per section, measurement tasks check the differenced text alone. Assumes a key independent "
+         "of the plaintext; a chain whose key reacts to the text is open.</p></section>",
          "<section id=open><h2>What is still open</h2><ul class=openlist>"
          "<li><b>Keys that react to the text.</b> A key that changes when a repeat would appear fits the missing doublets "
          f"(<a href='https://github.com/{REPO}/issues/25'>#25</a>). Tool: <a href='../tasks/#task-tool-collision-skip-op'>rule-aware decoding</a>. "
-         "Ciphertext autokey with a fixed alphabet is very unlikely (no neighbour information); plaintext autokey with secret alphabets is ruled "
-         "out by class tests.</li>"
+         "Plaintext autokey (with or without secret alphabets) and ciphertext autokey are ruled out by class tests; chain ciphers with a key "
+         "that ignores the plaintext by the second proof above.</li>"
          "<li><b>A secret alphabet before the key</b> (s(p) + k). The bound does not apply. Class tests rule out typical random alphabets with "
          "short repeating keys; an alphabet chosen to make one step rare, with a matching key, is not ruled out.</li>"
          "<li><b>A transposition combined with a key.</b> Not covered by these arguments. Tool: "
@@ -1311,8 +1331,10 @@ def task_argument(t):
     return AN.family_argument(t["family"]["steps"]) if t["kind"] == "search" else (None, "")
 
 
-ARG_NAME = {"independent-key": ("the proof on Analyses", "analyses/"), "flat-frequencies": ("the flat rune counts", "facts/#flat-frequencies")}
-ARG_TAG = {"independent-key": "ruled out for 7–15 together", "flat-frequencies": "closed by an argument"}
+ARG_NAME = {"independent-key": ("the proof on Analyses", "analyses/"), "flat-frequencies": ("the flat rune counts", "facts/#flat-frequencies"),
+            "repeated-neighbours": ("the repeated-neighbours tests", "ciphers/"), "chain-key": ("the chain proof on Analyses", "analyses/#chain-key")}
+ARG_TAG = {"independent-key": "ruled out for 7–15 together", "flat-frequencies": "closed by an argument",
+           "repeated-neighbours": "closed by an argument", "chain-key": "ruled out for 7–15 together"}
 
 
 def tasks_section(st):
@@ -1320,7 +1342,7 @@ def tasks_section(st):
     unlocks = {}
     for t in ts:
         for d in t.get("depends_on", []) + t.get("after", []): unlocks.setdefault(d, []).append(t["id"])
-    fields = list(FIELDS) + sorted({f for t in ts for f in task_fields(t)} - set(FIELDS)) + ["worth searching"] + list(ARG_TAG.values())
+    fields = list(FIELDS) + sorted({f for t in ts for f in task_fields(t)} - set(FIELDS)) + ["worth searching"] + sorted(set(ARG_TAG.values()))
     count = {k: sum(1 for t in ts if task_state(t, st) == k) for k in STATES}
     opt = lambda vals: "".join(f"<option value='{esc(v)}'>{esc(l)}</option>" for v, l in vals)
     nt = new_tasks()

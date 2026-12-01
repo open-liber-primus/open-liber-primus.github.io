@@ -685,8 +685,27 @@ class Counterexamples(unittest.TestCase):
         self.assertEqual(arg("vigenere"), "independent-key"); self.assertEqual(arg("stream"), "independent-key")
         self.assertEqual(arg("substitution", "vigenere"), "independent-key")   # swap after the key in encryption: covered
         self.assertIsNone(arg("vigenere", "substitution"))                      # swap before the key (Quagmire): not covered
-        self.assertIsNone(arg("autokey")); self.assertIsNone(arg("difference", "vigenere"))   # the key reads the text
+        self.assertEqual(arg("autokey"), "repeated-neighbours")                 # plaintext autokey: its repeats rule it out
+        self.assertEqual(arg("difference", "vigenere"), "chain-key")            # chain + a key that ignores the text: the chain proof
+        self.assertIsNone(arg("autokey", "vigenere")); self.assertIsNone(arg("collision-skip"))   # not covered
         self.assertEqual(arg("affine"), "flat-frequencies")                     # no key at all
+
+    def test_chain_bound_closes_and_its_attack_sits_at_the_bound(self):
+        from olp import analyses as AN
+        r = AN.chain_bound(R.load_all())
+        self.assertTrue(r["closed"]); self.assertGreater(r["z_solved"], 5)
+        self.assertLess(r["least_ioc_solved"], r["least_ioc_reference"])        # the cautious model is the easier one for the cipher
+        self.assertAlmostEqual(r["attack"]["ioc_mean"], r["least_ioc_solved"], delta=0.004)
+        self.assertAlmostEqual(r["attack"]["repeats_mean"], r["repeat_share"], delta=0.002)
+
+    def test_measurement_after_steps(self):
+        rec = {"id": "t", "author": "t", "kind": "measurement", "region": {"segment": 12}, "statistic": "ioc", "params": {}, "steps": [{"op": "difference"}]}
+        c = corpus.load(); a, b = c.span(rec["region"]); pos = list(range(a, b))
+        rec["value"] = ST.STATS["ioc"](T.apply(rec["steps"], c.runes[a:b], pos), pos, c, {})
+        self.assertEqual(R.check(rec)["status"], "verified")
+        plain = {k: v for k, v in rec.items() if k != "steps"}
+        self.assertNotEqual(R.proof_id(rec), R.proof_id(plain))
+        self.assertEqual(R.check({**rec, "steps": []})["status"], "rejected")
 
     def test_assumptions_cite_what_exists(self):
         from olp import topics as TP

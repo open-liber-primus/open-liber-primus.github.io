@@ -44,7 +44,8 @@ KINDS = {"solution": ("recipe", "output_sha256"), "search": ("family", "size", "
 CLAIMS = ("dead_end", "lead", "solution", "measurement", "other")
 MAX_TEXT = 2000                   # characters of a report's method or result
 COMMON = {"id", "kind", "region", "author", "agent", "model", "date", "task", "notes", "null", "idea"}
-OPTIONAL = {"search": {"range", "best_structure", "structure_outcome"}, "class_test": {"reduce"}, "idea": {"title"}}
+OPTIONAL = {"search": {"range", "best_structure", "structure_outcome"}, "class_test": {"reduce"}, "idea": {"title"},
+            "measurement": {"steps"}}          # steps: a fixed recipe applied before measuring (e.g. undo a chain)
 
 def canon(x): return json.dumps(x, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 def output_hash(runes): return hashlib.sha256(",".join(map(str, runes)).encode()).hexdigest()
@@ -52,6 +53,7 @@ def output_hash(runes): return hashlib.sha256(",".join(map(str, runes)).encode()
 def proof_id(rec):
     keep = {k: rec[k] for k in ("kind", "region") + KINDS.get(rec.get("kind"), ()) if k in rec}
     if rec.get("kind") == "measurement" and "null" in rec: keep["null"] = rec["null"]
+    if rec.get("kind") == "measurement" and "steps" in rec: keep["steps"] = rec["steps"]
     for k in ("range", "best_structure", "structure_outcome"):     # absent: the ids of older records are unchanged
         if rec.get("kind") == "search" and k in rec: keep[k] = rec[k]
     if rec.get("kind") == "class_test" and "reduce" in rec: keep["reduce"] = rec["reduce"]
@@ -151,6 +153,9 @@ def check(rec, replay=True):
             name = rec["statistic"]
             if name not in ST.STATS: return _fail(f"unknown statistic {name!r}")
             f = ST.STATS[name]; pos = list(range(a, b)); r = c.runes[a:b]
+            if "steps" in rec:
+                if not isinstance(rec["steps"], list) or not rec["steps"]: return _fail("steps must be a non-empty recipe")
+                r = transforms.apply(rec["steps"], r, pos)
             v = f(r, pos, c, rec["params"])
             if not _same(v, rec["value"]): return _fail(f"value is {v}, record says {rec['value']}")
             out = {"status": "verified", "value": v}

@@ -1,0 +1,43 @@
+{
+ "id": "classtest-seg12-ciphertext-autokey-doublets",
+ "kind": "class_test",
+ "region": {
+  "segment": 12
+ },
+ "cipher": {
+  "steps": [
+   {
+    "op": "difference",
+    "mode": {
+     "var": "m"
+    }
+   }
+  ],
+  "vars": {
+   "m": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   }
+  }
+ },
+ "statistic": "doublets",
+ "params": {},
+ "draws": 199,
+ "tail": "low",
+ "value": 11,
+ "p_value": 0.065,
+ "outcome": "not_excluded",
+ "simulated": {
+  "min": 7,
+  "max": 52,
+  "mean": 26.261307,
+  "sd": 10.533605
+ },
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-12-01",
+ "notes": "The kind of cipher: each rune is keyed by the previous cipher rune (c = p + previous c, or p minus it). Judged by how often a rune is followed by the same rune. The measurement: pairs of equal neighbouring runes, on this section and on 199 encryptions of English (the solved pages) by randomly drawn ciphers of this kind. This section has 11; the kind gives 7 to 52, so this test does not rule it out here."
+}

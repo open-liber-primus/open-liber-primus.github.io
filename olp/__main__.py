@@ -4,7 +4,8 @@
   show REGION [RECIPE] [--blind] decrypt a region with a recipe (JSON or @file) and print evidence + text
                                 (--blind: the score only; the text is printed only if the result is significant,
                                 so you cannot talk yourself into a candidate before it is scored)
-  measure STAT REGION [PARAMS] [--null K high|low] [--null-model uniform] [--out FILE]
+  measure STAT REGION [PARAMS] [--null K high|low] [--null-model uniform] [--steps RECIPE] [--out FILE]
+                                (--steps: measure after a fixed recipe, e.g. '[{"op": "difference"}]' to undo a chain)
                                 compute a statistic, and optionally a null: shuffles of the region (default) or
                                 random runes of the same length (needed for frequency statistics)
   measure --task ID [--out FILE]                       the same, with the statistic, region, params and null of a task
@@ -155,21 +156,24 @@ def main(argv):
         print("output_sha256", R.output_hash(out)); return 0
     if cmd == "measure":
         null = opt(args, "--null", 2); out = opt(args, "--out"); task = opt(args, "--task"); nmodel = opt(args, "--null-model")
+        pre = opt(args, "--steps"); pre = arg_json(pre[0]) if pre else None
         if task:
             t = next(t for t in TK.load() if t["id"] == task[0] and t["kind"] == "measure")
-            name, region, params = t["statistic"], t["region"], t["params"]
+            name, region, params = t["statistic"], t["region"], t["params"]; pre = t.get("steps", pre)
             if "null" in t:
                 null = [t["null"]["shuffles"], t["null"]["tail"]]
                 if t["null"].get("model"): nmodel = [t["null"]["model"]]
         else:
             name, region = args[0], arg_json(args[1]); params = arg_json(args[2]) if len(args) > 2 else {}
-        c = corpus.load(); a, b = c.span(region)
-        v = ST.STATS[name](c.runes[a:b], list(range(a, b)), c, params)
+        c = corpus.load(); a, b = c.span(region); runes = c.runes[a:b]
+        if pre: runes = T.apply(pre, runes, list(range(a, b)))
+        v = ST.STATS[name](runes, list(range(a, b)), c, params)
         rec = {"kind": "measurement", "region": region, "statistic": name, "params": params, "value": v}
+        if pre: rec["steps"] = pre
         if null:
             rec["null"] = {"shuffles": int(null[0]), "tail": null[1], "p_value": 0}
             if nmodel and nmodel[0] != "shuffle": rec["null"]["model"] = nmodel[0]
-            rec["null"]["p_value"] = R.null_p(rec, ST.STATS[name], c.runes[a:b], list(range(a, b)), c)
+            rec["null"]["p_value"] = R.null_p(rec, ST.STATS[name], runes, list(range(a, b)), c)
         if task: rec["task"] = task[0]
         print(json.dumps(rec, ensure_ascii=False))
         if out: write(stamp(rec), out[0])

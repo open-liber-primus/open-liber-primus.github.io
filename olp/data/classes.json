@@ -515,6 +515,106 @@
    },
    "statistic": "lag_z",
    "controls": []
+  },
+  {
+   "id": "autokey-plain-doublets",
+   "name": "Plaintext autokey, judged by repeated neighbours",
+   "plain": "Each rune is keyed by the plaintext rune 1 to 20 places before it (a primer starts it off), added or subtracted, as its index or its prime. Judged by how often a rune is followed by the same rune.",
+   "cipher": {
+    "steps": [
+     {
+      "op": "autokey",
+      "primer": {
+       "var": "pr"
+      },
+      "mode": {
+       "var": "m"
+      },
+      "map": {
+       "var": "f"
+      }
+     }
+    ],
+    "vars": {
+     "pr": {
+      "key": {
+       "length": [
+        1,
+        20
+       ]
+      }
+     },
+     "m": {
+      "values": [
+       "sub",
+       "add"
+      ]
+     },
+     "f": {
+      "values": [
+       "index",
+       "prime"
+      ]
+     }
+    }
+   },
+   "statistic": "doublets",
+   "controls": []
+  },
+  {
+   "id": "ciphertext-autokey-doublets",
+   "name": "Ciphertext autokey, judged by repeated neighbours",
+   "plain": "Each rune is keyed by the previous cipher rune (c = p + previous c, or p minus it). Judged by how often a rune is followed by the same rune.",
+   "cipher": {
+    "steps": [
+     {
+      "op": "difference",
+      "mode": {
+       "var": "m"
+      }
+     }
+    ],
+    "vars": {
+     "m": {
+      "values": [
+       "sub",
+       "add"
+      ]
+     }
+    }
+   },
+   "statistic": "doublets",
+   "controls": []
+  },
+  {
+   "id": "chain-key-doublets",
+   "name": "Chain cipher with a repeating key, judged by repeated neighbours",
+   "plain": "Each cipher rune is the previous cipher rune plus the plaintext rune plus a key rune; the key, 1 to 60 runes, is used over and over. Judged by how often a rune is followed by the same rune.",
+   "cipher": {
+    "steps": [
+     {
+      "op": "difference"
+     },
+     {
+      "op": "vigenere",
+      "key": {
+       "var": "key"
+      }
+     }
+    ],
+    "vars": {
+     "key": {
+      "key": {
+       "length": [
+        1,
+        60
+       ]
+      }
+     }
+    }
+   },
+   "statistic": "doublets",
+   "controls": []
   }
  ]
 }

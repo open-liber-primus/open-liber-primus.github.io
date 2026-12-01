@@ -282,12 +282,22 @@ def bound_figure(records):
     return svg, cap
 
 
-def _random_periodic(n, periods, draws=12):
-    ck = ("periodic", n, len(periods))
+def _random_periodic(n, periods, draws=12, repeat=None, steps=None):
+    """Range of periodic IoC over random rune sequences; repeat: their share of equal neighbours (default 1/29);
+    steps: a recipe applied before measuring, as for the real text."""
+    ck = ("periodic", n, len(periods), repeat, json.dumps(steps))
     if ck not in _CACHE:
+        from . import transforms as T
         rng = random.Random(f"olp-fig-periodic-{n}"); per = {p: [] for p in periods}
+        def seq():
+            if repeat is None: return [rng.randrange(N) for _ in range(n)]
+            out = [rng.randrange(N)]
+            for _ in range(n - 1): out.append(out[-1] if rng.random() < repeat else (out[-1] + 1 + rng.randrange(N - 1)) % N)
+            return out
         for _ in range(draws):
-            v = ST.periodic_ioc([rng.randrange(N) for _ in range(n)], None, None, {"periods": periods})
+            x = seq()
+            if steps: x = T.apply(steps, x, list(range(n)))
+            v = ST.periodic_ioc(x, None, None, {"periods": periods})
             for p in periods: per[p].append(v[str(p)])
         _CACHE[ck] = [(min(per[p]), max(per[p])) for p in periods]
     return _CACHE[ck]
@@ -319,12 +329,19 @@ def fact_figure(fact_id, records):
                 "Whatever avoids repeats looks only one rune back.")
     if r["statistic"] == "periodic_ioc":
         xs = sorted(int(k) for k in v); ys = [v[str(x)] for x in xs]
-        return (profile(xs, ys, "IoC of the columns", "assumed key length", "No key length up to 100 shows a repeating key",
+        return (profile(xs, ys, "IoC of the columns", "assumed key length",
+                        ("After undoing a chain, no key length up to 100 shows a repeating key" if r.get("steps") else "No key length up to 100 shows a repeating key"),
                         f"Every split stays between {min(ys):.3f} and {max(ys):.3f}, like random runes; the right length would reach about 1.8",
-                        band=_random_periodic(n, xs), refs=[(1.79, "English", "refE")],
+                        band=(_random_periodic(n, xs, repeat=by["measure-unsolved-doublets"]["value"] / (n - 1), steps=r["steps"]) if r.get("steps") and "measure-unsolved-doublets" in by
+                              else _random_periodic(n, xs)), refs=[(1.79, "English", "refE")],
                         legend=[(SYM_PT, "the unsolved pages"), (SYM_BAND, "random runes (range of 12)"), (SYM_ENG, "English at the right length")]),
-                "If a key of length L repeated, splitting the text into L columns would make each column as uneven as English (index of "
-                "coincidence about 1.8). Each point: the real text split for that L. Shaded: 12 random rune sequences of the same length.")
+                ("A chain cipher adds each cipher rune to the next; subtracting each rune's predecessor undoes it and leaves plaintext plus key. "
+                 "A repeating key of length L would then make the columns of that L as uneven as English (about 1.8), whatever letters it uses. "
+                 "Each point: the unsolved text, differenced, split for that L. Shaded: 12 random rune sequences with the same share of "
+                 "repeated neighbours (0.66%), differenced the same way; they sit near 1.02 for the same reason the real text does."
+                 if r.get("steps") else
+                 "If a key of length L repeated, splitting the text into L columns would make each column as uneven as English (index of "
+                 "coincidence about 1.8). Each point: the real text split for that L. Shaded: 12 random rune sequences of the same length."))
     if r["statistic"] == "doublets":
         from . import power as P
         t = P.control_text(); eng = sum(1 for i in range(1, len(t)) if t[i] == t[i - 1]) / (len(t) - 1) * 100
@@ -363,12 +380,35 @@ def fact_figure(fact_id, records):
     raise ValueError(f"no figure for fact {fact_id}")
 
 
-FACT_FIGURES = {"flat-frequencies", "few-doublets", "neighbours-only", "no-repeating-key", "no-neighbour-information"}
+def chain_figure(records):
+    from . import analyses as A
+    r = A.chain_bound(records); m, sd = r["chance_mean"], r["chance_sd"]; at = r["attack"]
+    cols = [{"label": "unsolved pages, differenced", "box": None, "ci": (m - 1.96 * sd, m + 1.96 * sd), "value": r["observed_ioc"],
+             "ok": False, "control": False, "verdict": f"{r['observed_ioc']:.4f}",
+             "tip": f"the unsolved pages, chain undone: {r['observed_ioc']:.4f}; random text with the same repeats: {m:.4f} ± {1.96 * sd:.4f}"},
+            {"label": "best chain cipher, on English", "box": None, "ci": (at["ioc_min"], max(at["ioc_mean"] * 2 - at["ioc_min"], at["ioc_mean"])),
+             "value": at["ioc_mean"], "ok": True, "control": False, "verdict": f"{at['ioc_mean']:.4f}", "vclass": "vn",
+             "tip": f"20 chain ciphers keyed from the optimal letters, on the solved pages' English (2,977 runes, so more spread): mean {at['ioc_mean']:.4f}"}]
+    svg = strip(cols, "IoC after undoing the chain", "", "No chain cipher with a key that ignores the plaintext",
+                f"To repeat as rarely as the pages (0.66%), its differenced text must reach {r['least_ioc_solved']:.3f}; the pages show "
+                f"{r['observed_ioc']:.4f} ({r['z_solved']:.0f} standard deviations below)",
+                refs=[(r["least_ioc_solved"], "least: solved English", "refE"), (r["least_ioc_reference"], "least: pinned English", "ref")],
+                legend=[(SYM_OUT, "the unsolved pages, chance 95%"), (SYM_IN, "attack: best chain ciphers"), (SYM_ENG, "least any such cipher allows")],
+                w=740, h=330)
+    cap = ("A chain cipher c_i = c_(i-1) + p_i + k_i repeats a rune exactly when p_i + k_i = 0. Keeping that as rare as on the unsolved "
+           "pages forces the key onto a few letters, and then plaintext plus key (what undoing the chain leaves) is uneven. Dashed: the "
+           "least unevenness any key that ignores the plaintext allows, for two models of English. Left: the unsolved pages with the "
+           "range random text with the same repeats gives. Right: chain ciphers built at that optimum, run on English. Sections 7–15 together.")
+    return svg, cap
+
+
+FACT_FIGURES = {"flat-frequencies", "few-doublets", "neighbours-only", "no-repeating-key", "no-neighbour-information", "chain-flat"}
 
 
 def figure(kind, ref, records):
     """(svg, caption) for a [figure:kind:ref] line."""
     if kind == "kind": return kind_figure(ref, records)
     if kind == "analysis" and ref == "independent-key": return bound_figure(records)
+    if kind == "analysis" and ref == "chain-key": return chain_figure(records)
     if kind == "fact": return fact_figure(ref, records)
     raise ValueError(f"unknown figure {kind}:{ref}")

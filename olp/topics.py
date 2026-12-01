@@ -76,7 +76,7 @@ def check_source(s, fetch=None):
     except Exception: return "UNREACHABLE"
     return "FOUND" if _norm(s["quote"]) in _norm(text) else "MISSING"
 CLOSED = ("ruled out", "partly ruled out")
-ANALYSES = {"independent-key", "closing", "open"}
+ANALYSES = {"independent-key", "chain-key", "closing", "open"}
 
 
 def load():

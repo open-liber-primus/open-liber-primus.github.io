@@ -88,6 +88,16 @@
    ],
    "plain": "On the unsolved pages {unsolved2}; on the solved pages {solved2}.",
    "implies": "Open: either the word separators are not real word boundaries, or the language or spelling differs."
+  },
+  {
+   "id": "chain-flat",
+   "title": "Undoing a chain leaves no key either",
+   "records": [
+    "measure-unsolved-differenced-periodic-ioc",
+    "measure-unsolved-differenced-ioc"
+   ],
+   "plain": "After subtracting each rune's predecessor, no key length up to 100 makes the text uneven, and the text is as even as the missing repeats allow.",
+   "implies": "No chain cipher with a repeating key of up to 100 runes, whatever its letters; see the autokey topic."
   }
  ]
 }

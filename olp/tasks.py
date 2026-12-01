@@ -30,6 +30,7 @@ def satisfies(task, rec, status):
     if task["kind"] == "measure":
         if rec.get("kind") != "measurement" or status != "verified": return False
         if task["statistic"] != rec.get("statistic") or canon(task["params"]) != canon(rec.get("params")): return False
+        if canon(task.get("steps")) != canon(rec.get("steps")): return False      # measured after the same recipe (or none)
         if "null" in task:
             n = rec.get("null") or {}
             return (n.get("shuffles") == task["null"]["shuffles"] and n.get("tail") == task["null"]["tail"]

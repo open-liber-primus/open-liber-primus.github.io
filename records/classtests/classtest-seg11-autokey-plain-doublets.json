@@ -1,0 +1,63 @@
+{
+ "id": "classtest-seg11-autokey-plain-doublets",
+ "kind": "class_test",
+ "region": {
+  "segment": 11
+ },
+ "cipher": {
+  "steps": [
+   {
+    "op": "autokey",
+    "primer": {
+     "var": "pr"
+    },
+    "mode": {
+     "var": "m"
+    },
+    "map": {
+     "var": "f"
+    }
+   }
+  ],
+  "vars": {
+   "pr": {
+    "key": {
+     "length": [
+      1,
+      20
+     ]
+    }
+   },
+   "m": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   },
+   "f": {
+    "values": [
+     "index",
+     "prime"
+    ]
+   }
+  }
+ },
+ "statistic": "doublets",
+ "params": {},
+ "draws": 199,
+ "tail": "low",
+ "value": 10,
+ "p_value": 0.005,
+ "outcome": "excluded",
+ "simulated": {
+  "min": 37,
+  "max": 106,
+  "mean": 67.20603,
+  "sd": 12.205228
+ },
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-12-01",
+ "notes": "The kind of cipher: each rune is keyed by the plaintext rune 1 to 20 places before it (a primer starts it off), added or subtracted, as its index or its prime. Judged by how often a rune is followed by the same rune. The measurement: pairs of equal neighbouring runes, on this section and on 199 encryptions of English (the solved pages) by randomly drawn ciphers of this kind. This section has 10; the kind gives 37 to 106, so no cipher of this kind made it."
+}
