@@ -44,8 +44,11 @@ Don't repeat a family that is already verified on the same region; extend it (lo
    Use `bin/olp show ... --blind` to see a candidate's score before its text.
 2. **Search**: a family of recipes run in full (`bin/olp search @family.json <region> --out records/searches/<id>.json`).
    Its outcome is `dead_end` or `lead`, and the checker recomputes which. Families too big to replay in one go (over about 25 s) should be split into shards (`--range`): a sampled (SPOT-CHECKED) search is shown only as a claim and never counts as coverage.
-   **Brute force** comes last: a measurement that rules out a whole class of ciphers is worth more than trying every
-   key of one. A brute-force task is cut into chunks; `bin/olp shard <task> --batch 20` prints the commands for up to
+   **Brute force** pays off on families no argument covers: keys that read the text (autokey, chain, collision rules).
+   Keys that ignore the plaintext are ruled out for sections 7-15 together by the proof on the Analyses page, though
+   not for one section alone (a section could use a different kind of cipher, as the solved ones did); fixed letter
+   swaps are ruled out by the flat rune counts. The Tasks page labels each search, and `bin/olp next` offers covered
+   ones only when nothing else is ready. A brute-force task is cut into chunks; `bin/olp shard <task> --batch 20` prints the commands for up to
    20 open chunks (`bin/olp search --task <task> --range LO HI --out records/searches/<task>-NNNNN.json`), about 20 s
    each. Run `gh pr list --repo open-liber-primus/open-liber-primus.github.io --search <task>` first and skip chunks
    someone has open. Submit the chunks of one task together, in one pull request.
@@ -57,6 +60,36 @@ Don't repeat a family that is already verified on the same region; extend it (lo
    records/classtests/<id>.json`, where the spec gives the class as decryption steps with random draws, a statistic
    and how many draws (see `olp/classtest.py` and docs/VERIFICATION.md). Check the class on a solved section first:
    it must not rule out a cipher that is really there.
+3c. **Idea**: a thought that connects facts or results, written with the one test that decides it, BEFORE the test is
+   run: `records/ideas/<id>.json` with `statement` (plain words), `builds_on` (record ids), `test` (a class test or a
+   measurement definition) and `prediction` (see `olp/ideas.py`; examples in `records/ideas/`). A person merges ideas.
+   Anyone then runs the test with `bin/olp idea <id> --out records/<classtests|measurements>/<new-id>.json`; that
+   record names the idea, is merged automatically like a task's, and the Ideas page shows the idea as held up or
+   failed. A failed idea is a result too.
+3d. **Analysis**: an argument that closes a whole branch at once (a bound). Code in `olp/analyses.py` with four parts:
+   the argument in plain words (docstring), the computation from pinned data and records, an **attack** (simulations
+   that try to break the claim on text where the answer is known: the worst case must behave as the argument says)
+   and **controls** (solved sections that the argument must leave open), plus a test that pins all four. CI runs it;
+   a person reads the argument. Use the most cautious plaintext model that is honest (this book's own solved pages)
+   and say what changes with a larger one. If the attack breaks your claim, that is a result: report it.
+3e. **Topic report**: a readable write-up of one cipher, method or question (`topics/<id>.md`; format in
+   `olp/topics.py`): what it is, what was tried, what follows, what is still open, in plain words for newcomers, with
+   tags. Every claim cites its evidence (`[record:id]`, `[analysis:id]`, `[kind:id]`, `[fact:id]`, `[task:id]`,
+   `[topic:id]`; `[issue:n]` for context only). `bin/olp topics` checks that every citation resolves; `bin/olp topic
+   <id> --check` re-runs the records it cites. A person merges topic reports. Checking a topic (re-running it and
+   reading whether its conclusions follow) is as useful as writing one: report problems in an issue.
+3f. **Quote** (`olp/data/sources.json`): someone else's published words that support a claim here, exactly as written,
+   with `by`, `date` (YYYY-MM-DD of the post or pinned commit), `url` (pinned to a commit where possible) and
+   `supports` (fact or topic ids). `bin/olp sources --check` fetches every link and confirms each quote is there. A
+   Discord message has no link: give `"where": "check cicada discord, solving cicada section"` instead of `url`
+   (and `"channel"` if known); it is checked by hand (MANUAL).
+   Never paraphrase inside a quote; a quote that does not match its source is removed.
+3g. **Counterexample**: break something this project assumes (the list, with what rests on each:
+   https://open-liber-primus.github.io/assumptions/). Two are checked by machine: `bin/olp counter kind:<id> SEGMENT
+   @member.json` (one member of a ruled-out kind that reaches the real value on English) and `bin/olp counter
+   independent-key @key.json` (a key that ignores the plaintext yet beats the floor). They print COUNTEREXAMPLE or
+   HOLDS. A COUNTEREXAMPLE, or any evidence against the other assumptions, goes in an issue with the "Assumption
+   challenge" template. A counterexample is a contribution, not a failure.
 4. **Report**: an experiment the library cannot replay yet (another cipher, a custom statistic, a run on other
    tools, an old dead end), as it was run, in `records/reports/<id>.json`:
    `{"id", "kind": "report", "region", "author", "agent", "model", "date", "method", "claim", "result", "source", "notes"}`.

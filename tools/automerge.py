@@ -8,11 +8,12 @@ Run it from a checkout of main: it uses main's code, tasks and records, and read
 
 A pull request qualifies only when ALL of these hold:
   - it is open, not a draft, and labelled neither `needs-person` nor `hold`;
-  - every changed path is an ADDED regular file records/searches/<id>.json or records/measurements/<id>.json
+  - every changed path is an ADDED regular file records/searches/, records/measurements/ or records/classtests/<id>.json
     (at most MAX_FILES of them, each at most 64 KB); nothing else is touched;
   - each record: id = file name, author = the pull request's author, a proof id seen nowhere on main or in the
-    same pull request, a `task` that exists on main and that the record matches (a measurement: the task's
-    statistic, params and null; a search: the task's family and region, whole or exactly one shard of its grid);
+    same pull request, and EITHER a `task` that exists on main and that the record matches (a measurement: the task's
+    statistic, params and null; a search: the task's family and region, whole or exactly one shard of its grid)
+    OR an `idea` on main whose committed test the record runs exactly (kind, region and definition);
   - a full replay with main's code says VERIFIED (not SPOT-CHECKED), and no search is a lead;
   - (merge mode) its author has had fewer than MAX_PER_DAY pull requests merged in the last 24 hours, or fewer than
     MAX_CHUNKS_PER_DAY when every record is one chunk of a brute-force task (a task with shard_size): those are
@@ -29,7 +30,8 @@ MAX_FILES = 20
 MAX_PER_DAY = 40            # merges per author per 24 h before a person is asked (a flood of valid work is still fine)
 MAX_CHUNKS_PER_DAY = 400    # the same, when every record in the pull request is one chunk of a brute-force task
 MARK = "<!-- olp-verified "
-PATH = re.compile(r"records/(searches|measurements)/([A-Za-z0-9][A-Za-z0-9._-]*)\.json")
+PATH = re.compile(r"records/(searches|measurements|classtests)/([A-Za-z0-9][A-Za-z0-9._-]*)\.json")
+IDEAS = {}                  # idea id -> idea record on main: a record that runs exactly an idea's test qualifies like a task's
 
 def sh(*a, check=True):
     return subprocess.run(a, capture_output=True, text=True, check=check, cwd=ROOT).stdout
@@ -91,9 +93,16 @@ def record_reasons(rec, stem, author, seen, by_id):
     pid = R.proof_id(rec)
     if pid in seen: reasons.append(f"`{stem}`: the same claim is already on main or in this pull request (proof {pid[:16]})")
     seen.add(pid)
-    t = by_id.get(rec.get("task"))
-    if t is None: return reasons + [f"`{stem}`: names no task on main (free-form records are welcome; a person merges them)"]
-    if not matches(t, rec): return reasons + [f"`{stem}`: does not match task `{t['id']}` (region, family/statistic, or shard grid)"]
+    idea = IDEAS.get(rec.get("idea"))
+    if idea is not None:                      # the test an idea on main committed to: the record decides the idea
+        from olp import ideas as I
+        t_ = idea["test"]
+        if rec.get("kind") != t_["kind"] or I.definition(rec["kind"], rec.get("region"), rec) != I.definition(t_["kind"], idea["region"], t_):
+            return reasons + [f"`{stem}`: is not exactly the test of idea `{clean(idea['id'])}` (kind, region or definition differ)"]
+    else:
+        t = by_id.get(rec.get("task"))
+        if t is None: return reasons + [f"`{stem}`: names no task or idea on main (free-form records are welcome; a person merges them)"]
+        if not matches(t, rec): return reasons + [f"`{stem}`: does not match task `{t['id']}` (region, family/statistic, or shard grid)"]
     res = R.check(rec, replay=True)
     why = re.sub(r"[^A-Za-z0-9 .,:;=_/+-]", "?", str(res.get('reason', '')))[:200]
     if res["status"] != "verified": return reasons + [f"`{stem}`: {res['status'].upper()} {why}".strip()]
@@ -124,7 +133,8 @@ def main(argv):
     mode = argv[argv.index("--mode") + 1] if "--mode" in argv else "report"
     if mode not in ("report", "label", "merge"): print("mode must be report, label or merge"); return 2
     nums = {int(x) for x in argv if x.isdigit()}
-    tasks = TK.load(); existing = {R.proof_id(r) for r in R.load_all()}
+    allrecs = R.load_all(); tasks = TK.load(); existing = {R.proof_id(r) for r in allrecs}
+    IDEAS.update({r["id"]: r for r in allrecs if r.get("kind") == "idea"})
     repo = os.environ.get("GITHUB_REPOSITORY") or gh_json("repo", "view", "--json", "nameWithOwner")["nameWithOwner"]
     prs = gh_json("api", f"repos/{repo}/pulls?state=open&per_page=100")
     merged = 0

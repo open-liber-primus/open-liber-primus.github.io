@@ -212,7 +212,7 @@
   if ($("#timeline")) (async () => {
     const box = $("#timeline"), info = $("#tl-info");
     let data;
-    try { data = await (await fetch("submissions.json")).json(); } catch (e) { info.textContent = "The chart needs http (not a file)."; return; }
+    try { data = await (await fetch(box.dataset.src || "submissions.json")).json(); } catch (e) { info.textContent = "The chart needs http (not a file)."; return; }
     const commits = (data.commits || []).map(c => ({ ...c, t: new Date(c.time) })).sort((a, b) => a.t - b.t);
     if (!commits.length) { info.textContent = "No commits yet."; return; }
     const svgNS = "http://www.w3.org/2000/svg";
@@ -348,7 +348,8 @@
   const tl = document.getElementById("t-list");
   if (tl) {
     const items = [...tl.querySelectorAll("details.task")], q = $("#t-q"), fs = $("#t-state"), ff = $("#t-field"), fg = $("#t-group");
-    const label = { state: x => x.querySelector(".stag").textContent, field: x => x.dataset.field.split("|")[0], region: x => x.dataset.region };
+    const label = { state: x => x.querySelector(".stag").textContent, field: x => x.dataset.field.split("|")[0], region: x => x.dataset.region,
+                    question: x => x.dataset.question };
     const order = items.slice();
     function apply() {
       const words = q.value.toLowerCase().split(/\s+/).filter(Boolean); let n = 0;
@@ -381,6 +382,40 @@
       if (x) { if (x.hidden) { q.value = ""; fs.value = ""; ff.value = ""; apply(); } x.open = true;
         tl.scrollTop = x.offsetTop - 8; tl.scrollIntoView({ block: "start" }); } };
     window.addEventListener("hashchange", open); open();
+  }
+
+  // Topics: search box and tag buttons (also ?tag=... in the address).
+  const tpl = document.getElementById("tp-list");
+  if (tpl) {
+    const cards = [...tpl.querySelectorAll(".tcard")], q = $("#tp-q"), btns = [...document.querySelectorAll(".tagbtn")];
+    let tag = new URLSearchParams(location.search).get("tag") || "";
+    const res = $("#tp-result");
+    function apply() {
+      const words = q.value.toLowerCase().split(/\s+/).filter(Boolean); const hits = [];
+      for (const c of cards) {
+        const ok = words.every(w => c.dataset.text.includes(w)) && (!tag || c.dataset.tags.split("|").includes(tag));
+        c.hidden = !ok; if (ok) hits.push(c);
+      }
+      btns.forEach(b => b.classList.toggle("on", b.dataset.tag === tag));
+      $("#tp-none").hidden = hits.length > 0;
+      if (res) {                                     // say what the filter did, with the matching topics as links
+        res.hidden = !(tag || words.length) || !hits.length; res.textContent = "";
+        if (!res.hidden) {
+          res.append(`${hits.length} topic${hits.length === 1 ? "" : "s"}${tag ? ` tagged “${tag}”` : ""}${words.length ? ` matching “${q.value.trim()}”` : ""}: `);
+          hits.forEach((c, i) => { const a = document.createElement("a"); a.href = c.getAttribute("href"); a.textContent = c.querySelector("b").textContent;
+            if (i) res.append(", "); res.append(a); });
+          const all = document.createElement("button"); all.className = "linkbtn"; all.textContent = "show all";
+          all.addEventListener("click", () => { tag = ""; q.value = ""; apply(); setUrl(); }); res.append(" · ", all);
+        }
+      }
+    }
+    function setUrl() { const u = new URL(location.href); tag ? u.searchParams.set("tag", tag) : u.searchParams.delete("tag"); history.replaceState(null, "", u); }
+    btns.forEach(b => b.addEventListener("click", () => {
+      tag = tag === b.dataset.tag ? "" : b.dataset.tag; apply(); setUrl();
+      const r = (res && !res.hidden ? res : tpl).getBoundingClientRect();
+      if (tag && (r.top < 0 || r.bottom > innerHeight)) (res && !res.hidden ? res : tpl).scrollIntoView({ block: "center", behavior: "smooth" });
+    }));
+    q.addEventListener("input", apply); apply();
   }
 
   // Front-page records: search, result, and how recent (newest 20 by default; the list is already newest first).

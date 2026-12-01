@@ -115,6 +115,82 @@ def _keyed(runes, positions, keygen, step):
         out.append((x + sign * next(k)) % N)
     return out
 
+RETRY_SCALE = 1000                      # Viterbi scores are integers (log2 x 1000): the same path on every Python
+_RETRY_LM = None
+
+
+def _retry_lm():
+    """Bigram log2 P(b | a) x 1000 from the pinned English counts (olp/data/english3.json), add-0.5 smoothed."""
+    global _RETRY_LM
+    if _RETRY_LM is None:
+        import json, math, os
+        d = json.load(open(os.path.join(os.path.dirname(__file__), "data", "english3.json"), encoding="utf-8"))
+        bi, uni = {}, [0] * N
+        for k, c in d["counts"].items():
+            a, b, x = map(int, k.split(",")); bi[(b, x)] = bi.get((b, x), 0) + c; uni[b] += c
+        _RETRY_LM = [[int(round(RETRY_SCALE * math.log2((bi.get((a, b), 0) + 0.5) / (uni[a] + 0.5 * N)))) for b in range(N)] for a in range(N)]
+    return _RETRY_LM
+
+
+def _retry(runes, positions, key, step, beam=24):
+    """Decode under the collision-retry rule (issue #25): when the next cipher rune would equal the previous one, the
+    encryptor steps the key on and enciphers again, with probability q. Where a retry happened is hidden, so this
+    returns the most likely plaintext path (Viterbi over how many retries so far) under a rune-English bigram model,
+    with log q per retry and log(1 - q) per collision left in place. A retry is only possible where the rule allows it
+    (the abandoned attempt equals the previous cipher rune), about one place in 29. key(j) is the j-th key rune.
+    Literal runes (step["literal"]) are copied and use no key: as without retry, every such cipher rune is taken as a
+    copied one, so this decodes only a cipher that never turns another rune into it. Integer scores, ties to the fewest
+    retries."""
+    import math
+    q = float(step["retry"]["q"])
+    if not 0 < q < 1: raise ValueError("retry: q must be between 0 and 1")
+    lit = _literal(step.get("literal"), positions); sign = -1 if step.get("mode", "sub") == "sub" else 1
+    LM = _retry_lm(); wq, w1q = int(round(RETRY_SCALE * math.log2(q))), int(round(RETRY_SCALE * math.log2(1 - q)))
+    states = {0: (0, None)}; back = []; base = 0; prev = None
+    for i, x in enumerate(runes):
+        if lit(i, x):
+            back.append({d: (d, x) for d in states}); states = {d: (s, x) for d, (s, _) in states.items()}; prev = x; continue
+        new, bp = {}, {}
+        for d in sorted(states):
+            s, pp = states[d]; j = base + d
+            for delta in (0, 1, 2):
+                p = (x + sign * key(j + delta)) % N
+                if delta and (prev is None or any((p - sign * key(j + e)) % N != prev for e in range(delta))): continue
+                sc = s + delta * wq + (w1q if x == prev else 0) + (LM[pp][p] if pp is not None else 0)
+                nd = d + delta
+                if nd not in new or sc > new[nd][0]: new[nd] = (sc, p); bp[nd] = (d, p)
+        top = sorted(new.items(), key=lambda kv: (-kv[1][0], kv[0]))[:beam]
+        states = dict(top); back.append({d: bp[d] for d, _ in top}); base += 1; prev = x
+    d = min(states, key=lambda k: (-states[k][0], k)); out = []
+    for i in range(len(runes) - 1, -1, -1):
+        d, p = back[i][d][0], back[i][d][1]; out.append(p)
+    return out[::-1]
+
+
+def _retry_encrypt(plain, positions, step):
+    """Encrypt under the collision-retry rule, for simulations (class tests): when the next cipher rune would equal the
+    previous one, step the key on and encrypt again with probability q. The coin flips are seeded by the step and the
+    text, so every replay draws the same. Literal plaintext runes are copied and use no key."""
+    import hashlib, json, random
+    q = float(step["retry"]["q"])
+    if not 0 < q < 1: raise ValueError("retry: q must be between 0 and 1")
+    rng = random.Random(hashlib.sha256((json.dumps(step, sort_keys=True) + "|" + ",".join(map(str, plain))).encode()).hexdigest())
+    if step["op"] == "vigenere":
+        key = [int(v) % N for v in step["key"]]; K = lambda j: key[j % len(key)]
+    elif step["op"] == "stream":
+        it = STREAMS[step["name"]]()
+        for _ in range(int(step.get("skip", 0))): next(it)
+        terms = [next(it) % N for _ in range(3 * len(plain) + 8)]; K = lambda j: terms[j]
+    else: raise ValueError(f"retry is defined for vigenere and stream, not {step['op']!r}")
+    lit = _literal(step.get("literal"), positions); sign = -1 if step.get("mode", "sub") == "sub" else 1; out = []; j = 0
+    for i, p in enumerate(plain):
+        if lit(i, p): out.append(p); continue
+        c = (p - sign * K(j)) % N
+        while out and c == out[-1] and rng.random() < q: j += 1; c = (p - sign * K(j)) % N
+        out.append(c); j += 1
+    return out
+
+
 def _cycle(key):
     def g():
         while True:
@@ -132,14 +208,15 @@ def op_shift(runes, positions, step):
 
 def op_vigenere(runes, positions, step):
     """A repeating key of rune indices, subtracted (or added) rune by rune; runes selected by `literal` are copied and
-    do not use up a key rune."""
+    do not use up a key rune. With `retry` {"q": ...} it decodes the collision-retry rule of #25 (see _retry)."""
     key = [int(v) % N for v in step["key"]]
     if not key: raise ValueError("vigenere: empty key")
+    if "retry" in step: return _retry(runes, positions, lambda j: key[j % len(key)], step)
     return _keyed(runes, positions, _cycle(key), step)
 
 def op_stream(runes, positions, step):
     """A key stream from a named number sequence (see STREAMS), mod 29, optionally starting `skip` terms in; obeys
-    `literal` like vigenere."""
+    `literal` and `retry` like vigenere."""
     name = step["name"]
     if name not in STREAMS: raise ValueError(f"unknown stream {name}")
     skip = int(step.get("skip", 0))
@@ -147,6 +224,9 @@ def op_stream(runes, positions, step):
         it = STREAMS[name]()
         for _ in range(skip): next(it)
         for v in it: yield v % N
+    if "retry" in step:
+        gen = g(); terms = [next(gen) for _ in range(3 * len(runes) + 8)]      # the decoder looks up to 2 retries ahead per rune
+        return _retry(runes, positions, lambda j: terms[j], step)
     return _keyed(runes, positions, g, step)
 
 def op_difference(runes, positions, step):
@@ -224,8 +304,8 @@ def op_substitution(runes, positions, step):
 OPS = {"atbash": op_atbash, "shift": op_shift, "vigenere": op_vigenere, "stream": op_stream, "reverse": op_reverse,
        "difference": op_difference, "recurrence": op_recurrence, "progressive": op_progressive, "autokey": op_autokey,
        "affine": op_affine, "substitution": op_substitution}
-PARAMS = {"atbash": set(), "shift": {"k", "mode"}, "vigenere": {"key", "mode", "literal"},
-          "stream": {"name", "skip", "mode", "literal"}, "reverse": set(), "difference": {"mode"}, "recurrence": {"a", "b", "s0", "s1", "mode", "literal"}, "progressive": {"key", "step", "mode", "literal"}, "autokey": {"primer", "map", "mode"}, "affine": {"a", "b", "mode"}, "substitution": {"alphabet", "mode"}}
+PARAMS = {"atbash": set(), "shift": {"k", "mode"}, "vigenere": {"key", "mode", "literal", "retry"},
+          "stream": {"name", "skip", "mode", "literal", "retry"}, "reverse": set(), "difference": {"mode"}, "recurrence": {"a", "b", "s0", "s1", "mode", "literal"}, "progressive": {"key", "step", "mode", "literal"}, "autokey": {"primer", "map", "mode"}, "affine": {"a", "b", "mode"}, "substitution": {"alphabet", "mode"}}
 
 _FLIP = {"shift", "vigenere", "stream", "recurrence", "progressive", "affine", "substitution"}   # inverse: the other mode
 
@@ -234,6 +314,7 @@ def invert(step, runes, positions):
     Keyed ops, shift, affine and substitution swap mode sub/add; atbash and reverse undo themselves; difference and
     autokey are rebuilt rune by rune."""
     op = step["op"]
+    if "retry" in step: return _retry_encrypt(runes, positions, step)
     if op in ("atbash", "reverse"): return OPS[op](runes, positions, step)
     if op in _FLIP: return OPS[op](runes, positions, {**step, "mode": "add" if step.get("mode", "sub") == "sub" else "sub"})
     sign = 1 if step.get("mode", "sub") == "sub" else -1

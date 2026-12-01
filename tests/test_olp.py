@@ -326,6 +326,86 @@ class ClassTests(unittest.TestCase):
         self.assertEqual(R.check({**rec, "outcome": "not_excluded"})["status"], "rejected")
         self.assertEqual(R.check({**rec, "draws": 10})["status"], "rejected")       # too few draws to exclude anything
 
+class Ideas(unittest.TestCase):
+    IDEA = {"id": "idea-x", "kind": "idea", "region": {"segment": 12}, "author": "a", "date": "2026-12-01",
+            "statement": "A repeating key of up to 20 runes did not make segment 12.", "builds_on": ["measure-unsolved-ioc"],
+            "test": {"kind": "class_test", **ClassTests.VIG}, "prediction": {"outcome": "excluded"}}
+
+    def test_form(self):
+        self.assertEqual(R.check(self.IDEA)["status"], "proposed")
+        for bad in ({"builds_on": []}, {"builds_on": ["no-such-record"]}, {"prediction": {"outcome": "maybe"}},
+                    {"test": {"kind": "search"}}, {"statement": ""}):
+            self.assertEqual(R.check({**self.IDEA, **bad})["status"], "rejected", bad)
+
+    def test_the_record_decides(self):
+        from olp import ideas as I
+        t = {**I.test_record(self.IDEA), "id": "t", "date": "2026-12-02"}
+        self.assertEqual(I.status(self.IDEA, [t])[0], "held_up")
+        self.assertEqual(I.status({**self.IDEA, "prediction": {"outcome": "not_excluded"}}, [t])[0], "failed")
+        self.assertEqual(I.status(self.IDEA, [{**t, "date": "2026-11-01"}])[0], "tested_before")     # not a prediction
+        self.assertEqual(I.status({**self.IDEA, "region": {"segment": 13}}, [t])[0], "waiting")       # another test
+
+class Tried(unittest.TestCase):
+    """bin/olp tried: what of a proposed attack the records already cover, parameter by parameter."""
+    def test_answers_from_the_records(self):
+        from olp import coverage as CV
+        vig3 = {"steps": [{"op": "vigenere", "key": {"var": "k"}}], "vars": {"k": {"tuples": {"length": 3}}}}
+        rep = CV.tried(vig3, {"segment": 12})
+        self.assertIn("search-seg12-vigenere3", rep["tried"][0]["records"])
+        self.assertTrue(any(k["outcome"] == "excluded" for k in rep["kind_tested"]))
+        f = {"steps": [{"op": "vigenere", "key": {"var": "k"}, "literal": {"var": "l"}}],
+             "vars": {"k": {"tuples": {"length": 3}}, "l": {"values": [{}, {"runes": ["ᚠ"]}]}}}
+        part = CV.tried(f, {"segment": 12})["partly"]
+        self.assertTrue(any("vigenere.literal" in it["missing"] for it in part))        # the F-rule variant is still open
+        s = CV.tried({"steps": [{"op": "stream", "name": "primes", "skip": {"var": "s"}}], "vars": {"s": {"range": [0, 30000]}}}, {"segment": 9})
+        self.assertTrue(any(it["missing"].get("stream.skip") == "200..30000" for it in s["partly"]))
+        none = CV.tried({"steps": [{"op": "atbash"}, {"op": "progressive", "key": {"var": "k"}, "step": {"var": "s"}}],
+                         "vars": {"k": {"tuples": {"length": 3}}, "s": {"range": [1, 28]}}}, {"segment": 14})
+        self.assertFalse(any(none.values()))
+
+class Analyses(unittest.TestCase):
+    def test_no_independent_key(self):
+        from olp import analyses as A
+        res = A.doublet_bound(R.load_all())
+        if len(res["regions"]) < 12: self.skipTest("the per-section class tests are not merged yet")
+        whole = res["regions"][0]
+        self.assertEqual(whole["region"], {"segments": [7, 15]}); self.assertEqual(whole["observed"], 86)
+        self.assertTrue(whole["closed"]); self.assertLess(whole["p_english_reference"], 1e-10)
+        at = res["attack"]                                                     # the proof, attacked: the worst case is the rarest step
+        self.assertAlmostEqual(at["constant step (the worst case)"]["lowest"], res["solved_pages"]["rarest"], places=3)
+        self.assertTrue(all(v["lowest"] >= res["solved_pages"]["rarest"] - 1e-9 for v in at.values()))
+        controls = [r for r in res["regions"] if r["control"]]                  # solved with independent keys: never closed
+        self.assertEqual(len(controls), 3); self.assertFalse(any(r["closed"] for r in controls))
+
+class Topics(unittest.TestCase):
+    def test_every_citation_resolves(self):
+        from olp import topics as TP
+        ids = {r["id"] for r in R.load_all()}; tasks = {t["id"] for t in TK.load()}
+        kinds = {c["id"] for c in json.load(open(os.path.join(ROOT, "olp", "data", "classes.json"), encoding="utf-8"))["classes"]}
+        facts = {f["id"] for f in json.load(open(os.path.join(ROOT, "olp", "data", "facts.json"), encoding="utf-8"))["facts"]}
+        ts = TP.load(); tids = {t["id"] for t in ts}
+        self.assertIn("alberti-cipher", tids); self.assertIn("start-here", tids)
+        closing = TP.closing_evidence(R.load_all())
+        for t in ts: self.assertEqual(TP.problems(t, ids, tasks, kinds, facts, tids, closing), [], t["id"])
+        self.assertEqual(TP.check_source({"url": "https://github.com/a/b/blob/c/d.md", "quote": "Doublets  are **SUPPRESSED**"},
+                                         lambda u: "x doublets are\n suppressed y" if u == "https://raw.githubusercontent.com/a/b/c/d.md" else ""), "FOUND")
+        self.assertEqual(TP.check_source({"url": "https://example.org/x", "quote": "not there"}, lambda u: "something else"), "MISSING")
+        self.assertEqual(TP.check_source({"where": "check cicada discord, solving cicada section", "quote": "q"}), "MANUAL")
+        api = "https://w.fandom.com/api.php?action=parse&oldid=7&prop=wikitext&format=json"
+        self.assertEqual(TP.check_source({"url": "https://w.fandom.com/wiki/Some_Page?oldid=7", "quote": "fewer doublets"},
+                                         lambda u: json.dumps({"parse": {"wikitext": {"*": "x Fewer  doublets y"}}}) if u == api else ""), "FOUND")
+        facts = {f["id"] for f in json.load(open(os.path.join(R.ROOT, "olp", "data", "facts.json"), encoding="utf-8"))["facts"]}
+        ok_ids = facts | {t["id"] for t in TP.load()}
+        for s in TP.sources().values(): self.assertEqual(TP.source_problems(s, ok_ids), [], s["id"])
+        disc = {"id": "x", "by": "someone", "quote": "q", "date": "2019-01-02", "supports": ["few-doublets"], "where": TP.DISCORD}
+        self.assertEqual(TP.source_problems(disc, ok_ids), [])
+        self.assertIn("Discord", TP.attribution(disc))
+        self.assertTrue(TP.source_problems({**disc, "url": "https://x"}, ok_ids))
+        bare = {**ts[0], "status": "ruled out", "body": "No evidence here."}                      # a closed topic must show its evidence
+        self.assertTrue(any("needs at least one figure" in x for x in TP.problems(bare, ids, tasks, kinds, facts, tids, closing)))
+        html_ = TP.render("## H\n- a **b** [record:x]\n\nsee `c` <script>", lambda k, r: f"<a>{k}:{r}</a>")
+        self.assertIn("<h2>H</h2>", html_); self.assertIn("<a>record:x</a>", html_); self.assertNotIn("<script>", html_)
+
 class Reports(unittest.TestCase):   # experiments the library cannot replay: checked for form, shown, never counted
     REP = {"id": "report-test", "kind": "report", "region": {"segments": [7, 15]}, "author": "someone",
            "method": "era PRNG streams as keys", "claim": "dead_end", "result": "best run at chance",
@@ -409,7 +489,7 @@ class Tasks(unittest.TestCase):
             if t["kind"] == "search":
                 self.assertGreater(F.size(t["family"]), 0)
                 a, b = c.span(t["region"])                                          # each record (or chunk) replays in full
-                self.assertLessEqual(int(t.get("shard_size", F.size(t["family"]))) * (b - a), R.FULL_BUDGET, t["id"])
+                self.assertLessEqual(int(t.get("shard_size", F.size(t["family"]))) * (b - a) * R.cost_weight(t["family"]), R.FULL_BUDGET, t["id"])
             locked = any(ids[d]["kind"] == "tool" and not ids[d].get("landed") for d in t.get("depends_on", []))
             if t["kind"] == "measure" and not locked: self.assertIn(t["statistic"], ST.STATS, t["id"])   # built, or locked until it is
             if t["kind"] == "search" and not locked:                              # every op exists and member 0 runs
@@ -442,6 +522,14 @@ class AutoMerge(unittest.TestCase):
         self.assertTrue(am.PATH.fullmatch("records/searches/a-b.json"))
         for bad in ("records/solutions/a.json", "records/searches/../x.json", "tasks/x.json", "records/searches/.x.json"):
             self.assertFalse(am.PATH.fullmatch(bad), bad)
+        ip = os.path.join(ROOT, "records", "ideas", "idea-doublets-not-repeating-key.json")
+        if not os.path.exists(ip): self.skipTest("the idea records are not merged yet")
+        idea = json.load(open(ip, encoding="utf-8"))
+        am.IDEAS[idea["id"]] = idea
+        run = json.load(open(os.path.join(ROOT, "records", "classtests", "classtest-unsolved-doublets-not-repeating-key.json"), encoding="utf-8"))
+        self.assertEqual(am.record_reasons(run, run["id"], run["author"], set(), {}), [])                    # an idea's own test
+        other = {**run, "region": {"segments": [7, 14]}}
+        self.assertTrue(am.record_reasons(other, other["id"], other["author"], set(), {}))                   # not the committed test
         for evil in ("@everyone [x](http://e.vil)", "a`b<img src=x>", "line\nbreak"):     # nothing from a PR survives into a comment
             self.assertTrue(set(am.clean(evil)) <= set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._/-?"))
 
@@ -566,12 +654,146 @@ class Library(unittest.TestCase):
             vig = next(m for m in json.load(open(os.path.join(d, "records", "s", "10.json"), encoding="utf-8"))["methods"] if m["method"] == "vigenere")
             vig2 = next(f for f in vig["families"] if f["family"] == "vigenere(key∈29^2)")
             self.assertEqual(vig2["state"], "inconclusive")   # 9 runes: too short to exclude a 2-rune key
-            self.assertIn('href="records/?section=10&amp;method=vigenere&amp;shards=1"', page)            # the chart box opens it
+            tried = open(os.path.join(d, "tried", "index.html"), encoding="utf-8").read()                 # the key-search page
+            self.assertIn('href="../records/?section=10&amp;method=vigenere&amp;shards=1"', tried)       # the chart box opens it
         runes = "".join(r for r, _, _ in __import__("olp.runes", fromlist=["TABLE"]).TABLE)
         self.assertEqual(set(re.findall(f"[{runes}]{{3,}}", page)) - {"ᛚᛁᛒᛖᚱ", "ᛈᚱᛁᛗᚢᛋ"}, set())   # only the title watermark
         c = corpus.load()
         out = T.apply([{"op": "atbash"}], c.runes[:60], list(range(60)))   # segment 0's opening, decrypted
         self.assertNotIn(to_latin(out).upper()[:20], page.upper())
+
+
+class Counterexamples(unittest.TestCase):
+    """bin/olp counter: one candidate against a closing claim. The bound is tight: the key aimed at the rarest step
+    sits exactly on the floor; nothing goes below it."""
+    def test_bound_holds_and_is_tight(self):
+        from olp import counter as CX
+        t = P.control_text(); st = [0] * 29
+        for i in range(1, len(t)): st[(t[i] - t[i - 1]) % 29] += 1
+        d = min(range(29), key=lambda x: st[x])
+        worst = CX.independent_key({"key": [((-d) % 29) * i % 29 for i in range(29)]})
+        self.assertEqual(worst["verdict"], "HOLDS"); self.assertAlmostEqual(worst["rate"], worst["least_allowed"], places=9)
+        self.assertEqual(CX.independent_key({"stream": "primes"})["verdict"], "HOLDS")
+        with self.assertRaises(ValueError): CX.independent_key({"stream": "no-such-stream"})
+
+    def test_kind_member(self):
+        from olp import counter as CX
+        if not os.path.exists(os.path.join(R.ROOT, "records", "classtests", "classtest-seg12-repeating-key-doublets.json")):
+            self.skipTest("the per-section class tests are not merged yet")
+        self.assertEqual(CX.kind("repeating-key-doublets", 12, {"vars": {"key": [3, 17, 8, 21, 5], "lit": {}}})["verdict"], "HOLDS")
+        self.assertEqual(CX.kind("repeating-key-doublets", 12, {"vars": {"key": [3], "lit": {"runes": ["x"]}}})["verdict"], "NOT A MEMBER")
+        self.assertEqual(CX.kind("repeating-key-doublets", 12, {"vars": {"key": list(range(61)) , "lit": {}}})["verdict"], "NOT A MEMBER")
+
+    def test_which_families_an_argument_closes(self):
+        from olp import analyses as AN
+        arg = lambda *ops: AN.family_argument([{"op": o} for o in ops])[0]
+        self.assertEqual(arg("vigenere"), "independent-key"); self.assertEqual(arg("stream"), "independent-key")
+        self.assertEqual(arg("substitution", "vigenere"), "independent-key")   # swap after the key in encryption: covered
+        self.assertIsNone(arg("vigenere", "substitution"))                      # swap before the key (Quagmire): not covered
+        self.assertEqual(arg("autokey"), "repeated-neighbours")                 # plaintext autokey: its repeats rule it out
+        self.assertEqual(arg("difference", "vigenere"), "chain-key")            # chain + a key that ignores the text: the chain proof
+        self.assertIsNone(arg("autokey", "vigenere")); self.assertIsNone(arg("collision-skip"))   # not covered
+        self.assertEqual(arg("affine"), "flat-frequencies")                     # no key at all
+
+    def test_chain_bound_closes_and_its_attack_sits_at_the_bound(self):
+        from olp import analyses as AN
+        r = AN.chain_bound(R.load_all())
+        if r is None: self.skipTest("the differenced measurements are not merged yet")
+        self.assertTrue(r["closed"]); self.assertLessEqual(r["weakest"]["chance"], AN.CLOSE_P)
+        self.assertGreater(r["weakest"]["repeat_rate"], r["repeat_share"])       # the cipher's best point trades repeats for evenness
+        self.assertAlmostEqual(r["attack"]["ioc_mean"], r["least_ioc_at_observed_rate"], delta=0.004)
+        self.assertAlmostEqual(r["attack"]["repeats_mean"], r["repeat_share"], delta=0.002)
+        for c in r["controls"]: self.assertGreater(c["chance"], 0.05, c["name"])   # true chain ciphers stay open
+
+    def test_measurement_after_steps(self):
+        rec = {"id": "t", "author": "t", "kind": "measurement", "region": {"segment": 12}, "statistic": "ioc", "params": {}, "steps": [{"op": "difference"}]}
+        c = corpus.load(); a, b = c.span(rec["region"]); pos = list(range(a, b))
+        rec["value"] = ST.STATS["ioc"](T.apply(rec["steps"], c.runes[a:b], pos), pos, c, {})
+        self.assertEqual(R.check(rec)["status"], "verified")
+        plain = {k: v for k, v in rec.items() if k != "steps"}
+        self.assertNotEqual(R.proof_id(rec), R.proof_id(plain))
+        self.assertEqual(R.check({**rec, "steps": []})["status"], "rejected")
+
+    def test_assumptions_cite_what_exists(self):
+        from olp import topics as TP
+        A = json.load(open(os.path.join(R.ROOT, "olp", "data", "assumptions.json"), encoding="utf-8"))["assumptions"]
+        ids = {"topic": {t["id"] for t in TP.load()}, "analysis": {"independent-key"},
+               "kind": {c["id"] for c in json.load(open(os.path.join(R.ROOT, "olp", "data", "classes.json"), encoding="utf-8"))["classes"]},
+               "fact": {f["id"] for f in json.load(open(os.path.join(R.ROOT, "olp", "data", "facts.json"), encoding="utf-8"))["facts"]}}
+        for a in A:
+            for ref in a["rests_on"]:
+                k, i = ref.split(":", 1); self.assertIn(i, ids[k], f"{a['id']}: {ref}")
+
+
+class CollisionRetry(unittest.TestCase):
+    """The retry decoder (tool-collision-skip-op, #25): when the next cipher rune would repeat the previous one, the
+    encryptor steps the key on and enciphers again with probability q. Encryptor here; decoder in olp/transforms.py."""
+    Q = 0.8075
+
+    @staticmethod
+    def encrypt(plain, key, mode, q, rng):
+        sign = -1 if mode == "sub" else 1; out = []; j = 0
+        for p in plain:
+            c = (p - sign * key[j]) % 29
+            while out and c == out[-1] and rng.random() < q: j += 1; c = (p - sign * key[j]) % 29
+            out.append(c); j += 1
+        return out
+
+    def stream(self, skip, m):
+        it = T.STREAMS["primes"]()
+        for _ in range(skip): next(it)
+        return [next(it) % 29 for _ in range(m)]
+
+    def test_planted_key_is_recovered_and_significant(self):
+        from olp import bits as Bi
+        t = P.control_text(); n = 1021; plain = t[300:300 + n]; rng = random.Random(21)
+        c = self.encrypt(plain, self.stream(41, 2 * n + 8), "sub", self.Q, rng)
+        self.assertLess(sum(c[i] == c[i - 1] for i in range(1, n)) / (n - 1), 0.015)            # the rule suppresses repeats
+        steps = [{"op": "stream", "name": "primes", "skip": 41, "retry": {"q": self.Q}}]
+        out = T.apply(steps, c, list(range(n)))
+        self.assertGreaterEqual(sum(a == b for a, b in zip(out, plain)) / n, 0.99)
+        self.assertTrue(S.evidence(out, Bi.recipe_bits(steps, n))["significant"])
+        free = T.apply([{"op": "stream", "name": "primes", "skip": 41}], c, list(range(n)))   # rule-free: lost after the first retry
+        self.assertFalse(S.evidence(free, Bi.recipe_bits(steps, n))["significant"])
+        self.assertEqual(out, T.apply(steps, c, list(range(n))))                                # deterministic
+
+    def test_vigenere_key_is_recovered(self):
+        t = P.control_text(); n = 1021; plain = t[1200:1200 + n]; rng = random.Random(8); key = [3, 17, 8, 21, 5, 11, 0, 26, 14]
+        c = self.encrypt(plain, [key[j % len(key)] for j in range(3 * n)], "add", self.Q, rng)
+        out = T.apply([{"op": "vigenere", "key": key, "mode": "add", "retry": {"q": self.Q}}], c, list(range(n)))
+        self.assertGreaterEqual(sum(a == b for a, b in zip(out, plain)) / n, 0.99)
+
+    def test_random_runes_stay_random(self):
+        from olp import bits as Bi
+        rng = random.Random(5); n = 1021
+        for skip in (0, 7, 99):
+            steps = [{"op": "stream", "name": "primes", "skip": skip, "retry": {"q": self.Q}}]
+            r = [rng.randrange(29) for _ in range(n)]
+            self.assertFalse(S.evidence(T.apply(steps, r, list(range(n))), Bi.recipe_bits(steps, n))["significant"])
+
+    def test_literal_runes_are_copied_and_use_no_key(self):
+        F_ = from_latin("F")[0]
+        c = [5, F_, 9, 9, 3]
+        out = T.apply([{"op": "vigenere", "key": [1, 2, 3, 4, 5], "literal": {"runes": ["ᚠ"]}, "retry": {"q": 0.5}}], c, list(range(5)))
+        self.assertEqual(out[1], F_)
+        self.assertEqual(out[0], (5 - 1) % 29); self.assertEqual(out[2], (9 - 2) % 29)          # the copied F used no key rune
+
+    def test_no_inverse_and_bits_charged_and_open(self):
+        from olp import bits as Bi, analyses as AN
+        t = P.control_text()[:600]; st = {"op": "stream", "name": "totient_primes", "skip": 5, "retry": {"q": 0.8}}
+        c = T.invert(st, t, list(range(600))); self.assertEqual(c, T.invert(st, t, list(range(600))))   # seeded: replays the same
+        self.assertGreaterEqual(sum(a == b for a, b in zip(T.apply([st], c, list(range(600))), t)) / 600, 0.98)
+        base = Bi.recipe_bits([{"op": "stream", "name": "primes", "skip": 3}], 1000)
+        self.assertGreater(Bi.recipe_bits([{"op": "stream", "name": "primes", "skip": 3, "retry": {"q": 0.8}}], 1000), base + 2 * 1000 / 29)
+        self.assertIsNone(AN.family_argument([{"op": "stream", "retry": {"q": 0.8}}])[0])
+        with self.assertRaises(ValueError): T.apply([{"op": "stream", "name": "primes", "retry": {"q": 1.0}}], [1, 2, 3], [0, 1, 2])
+
+    def test_a_retry_search_verifies_but_does_not_claim_to_exclude(self):
+        fam = {"steps": [{"op": "stream", "name": "primes", "skip": {"var": "s"}, "retry": {"q": self.Q}}], "vars": {"s": {"range": [0, 3]}}}
+        rec, _, _ = R.search_record(fam, {"page": 30})
+        rec.update({"id": "t", "author": "t"})
+        res = R.check(rec)
+        self.assertEqual(res["status"], "verified"); self.assertFalse(res["excludes"])
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)
