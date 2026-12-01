@@ -1,0 +1,103 @@
+{
+ "about": "Facts about the unsolved pages (sections 7-15) shown on the Facts page. Each fact names the records that measure it; the numbers on the page come from those records, which anyone can re-run with bin/olp check. Only the explanations are written here.",
+ "facts": [
+  {
+   "id": "flat-frequencies",
+   "title": "Every rune is about equally common",
+   "records": [
+    "measure-unsolved-ioc",
+    "measure-unsolved-entropy",
+    "unsolved-frequencies"
+   ],
+   "plain": "All 29 runes appear about equally often; English is very uneven.",
+   "implies": "The key changes from rune to rune: no fixed letter swap or reordering of English made these pages."
+  },
+  {
+   "id": "few-doublets",
+   "title": "A rune is rarely followed by itself",
+   "records": [
+    "measure-unsolved-doublets",
+    "classtest-unsolved-doublets-not-repeating-key",
+    "classtest-unsolved-doublets-not-prime-streams"
+   ],
+   "plain": "86 times, against about 447 for random runes.",
+   "implies": "No key independent of the plaintext can do that: a short proof on Analyses. Keys that react to the text remain; open question #25."
+  },
+  {
+   "id": "neighbours-only",
+   "title": "Only the very next rune is affected",
+   "records": [
+    "measure-unsolved-lags-200"
+   ],
+   "plain": "Runes 2 to 200 apart repeat as often as chance.",
+   "implies": "Whatever avoids repeats looks one rune back."
+  },
+  {
+   "id": "no-repeating-key",
+   "title": "No sign of a short repeating key",
+   "records": [
+    "unsolved-periodic-ioc"
+   ],
+   "plain": "No key length up to 100 makes the text uneven.",
+   "implies": "Repeating keys are ruled out unless something breaks the repetition; see Possible ciphers."
+  },
+  {
+   "id": "no-neighbour-information",
+   "title": "Neighbouring runes are unrelated",
+   "records": [
+    "measure-unsolved-adjacent-mi-lag1",
+    "measure-unsolved-adjacent-mi-lag2",
+    "measure-unsolved-adjacent-mi-lag3",
+    "measure-unsolved-adjacent-mi-lag4",
+    "measure-unsolved-adjacent-mi-lag5",
+    "measure-seg07-mi-profile-100",
+    "measure-seg08-mi-profile-100",
+    "measure-seg09-mi-profile-100",
+    "measure-seg11-mi-profile-100",
+    "measure-seg12-mi-profile-100",
+    "measure-seg13-mi-profile-100",
+    "measure-seg14-mi-profile-100",
+    "measure-seg15-mi-profile-100"
+   ],
+   "plain": "Apart from avoiding repeats, a rune tells nothing about the next ones.",
+   "implies": "A cipher keyed by the previous encrypted rune (ciphertext autokey) is very unlikely."
+  },
+  {
+   "id": "no-repeated-phrases",
+   "title": "No repeated phrases",
+   "records": [
+    "unsolved-repeated-4grams",
+    "unsolved-repeated-5grams"
+   ],
+   "plain": "Runs of 4–5 runes repeat as often as in random runes.",
+   "implies": "Common words are not encrypted the same way twice."
+  },
+  {
+   "id": "word-lengths",
+   "title": "Two-rune words are rarer than in English",
+   "records": [
+    "measure-unsolved-word-lengths",
+    "measure-seg07-word-lengths",
+    "measure-seg08-word-lengths",
+    "measure-seg09-word-lengths",
+    "measure-seg11-word-lengths",
+    "measure-seg12-word-lengths",
+    "measure-seg13-word-lengths",
+    "measure-seg14-word-lengths",
+    "measure-seg15-word-lengths"
+   ],
+   "plain": "On the unsolved pages {unsolved2}; on the solved pages {solved2}.",
+   "implies": "Open: either the word separators are not real word boundaries, or the language or spelling differs."
+  },
+  {
+   "id": "chain-flat",
+   "title": "Undoing a chain leaves no key either",
+   "records": [
+    "measure-unsolved-differenced-periodic-ioc",
+    "measure-unsolved-differenced-ioc"
+   ],
+   "plain": "After subtracting each rune's predecessor, no key length up to 100 makes the text uneven, and the text is as even as the missing repeats allow.",
+   "implies": "No chain cipher with a repeating key of up to 100 runes, whatever its letters; see the autokey topic."
+  }
+ ]
+}

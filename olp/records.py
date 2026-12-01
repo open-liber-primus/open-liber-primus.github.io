@@ -39,11 +39,13 @@ FULL_BUDGET = 50_000_000          # rune-steps a verifier replays in full (about
 SPOT_BUDGET = 2_000_000           # rune-steps for a seeded spot check
 KINDS = {"solution": ("recipe", "output_sha256"), "search": ("family", "size", "best", "outcome"),
          "measurement": ("statistic", "params", "value"), "report": ("method", "claim", "result", "source"),
-         "class_test": ("cipher", "statistic", "params", "draws", "tail", "value", "simulated", "p_value", "outcome")}
+         "class_test": ("cipher", "statistic", "params", "draws", "tail", "value", "simulated", "p_value", "outcome"),
+         "idea": ("statement", "builds_on", "test", "prediction")}
 CLAIMS = ("dead_end", "lead", "solution", "measurement", "other")
 MAX_TEXT = 2000                   # characters of a report's method or result
-COMMON = {"id", "kind", "region", "author", "agent", "model", "date", "task", "notes", "null"}
-OPTIONAL = {"search": {"range", "best_structure", "structure_outcome"}, "class_test": {"reduce"}}
+COMMON = {"id", "kind", "region", "author", "agent", "model", "date", "task", "notes", "null", "idea"}
+OPTIONAL = {"search": {"range", "best_structure", "structure_outcome"}, "class_test": {"reduce"}, "idea": {"title"},
+            "measurement": {"steps"}}          # steps: a fixed recipe applied before measuring (e.g. undo a chain)
 
 def canon(x): return json.dumps(x, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 def output_hash(runes): return hashlib.sha256(",".join(map(str, runes)).encode()).hexdigest()
@@ -51,10 +53,17 @@ def output_hash(runes): return hashlib.sha256(",".join(map(str, runes)).encode()
 def proof_id(rec):
     keep = {k: rec[k] for k in ("kind", "region") + KINDS.get(rec.get("kind"), ()) if k in rec}
     if rec.get("kind") == "measurement" and "null" in rec: keep["null"] = rec["null"]
+    if rec.get("kind") == "measurement" and "steps" in rec: keep["steps"] = rec["steps"]
     for k in ("range", "best_structure", "structure_outcome"):     # absent: the ids of older records are unchanged
         if rec.get("kind") == "search" and k in rec: keep[k] = rec[k]
     if rec.get("kind") == "class_test" and "reduce" in rec: keep["reduce"] = rec["reduce"]
     return hashlib.sha256(canon(keep).encode()).hexdigest()
+
+def cost_weight(fam):
+    """Plain rune-steps one member costs per rune: 1, or 150 when a step decodes the collision-retry rule
+    (Viterbi over hidden retries, measured: ~60 ms per 1,000 runes; 150 leaves a margin)."""
+    return 150 if any(isinstance(s, dict) and "retry" in s for s in fam["steps"]) else 1
+
 
 def _region(rec):
     c = corpus.load(); a, b = c.span(rec["region"]); return c, a, b
@@ -80,8 +89,14 @@ def check(rec, replay=True):
         if extra: return _fail(f"unknown fields {sorted(extra)}")
         c, a, b = _region(rec); n = b - a
         if kind == "report": return check_report(rec)
+        if kind == "idea":
+            from . import ideas as I
+            bad = I.form(rec, known_ids() - {rec["id"]})
+            return _fail("; ".join(bad)) if bad else {"status": "proposed"}
         if kind == "class_test":
             from . import classtest as CT
+            if not replay:                       # quick: CI replayed the simulation in full when the record was added
+                return {"status": "verified", **{k: rec[k] for k in ("value", "p_value", "outcome", "simulated")}}
             got = CT.run(rec)
             for k in ("value", "p_value", "outcome", "simulated"):
                 if not _same(got[k], rec[k]): return _fail(f"{k} is {got[k]}, record says {rec[k]}")
@@ -107,11 +122,11 @@ def check(rec, replay=True):
             if not lo <= bi < hi: return _fail(f"best member {bi} is outside the range {lo}..{hi - 1}")
             got = S.score(_run(F.member(fam, bi), c, a, b))
             if abs(got - bs) > 1e-6: return _fail(f"best member {bi} scores {got:.6f}, record says {bs}")
-            full = (hi - lo) * n <= FULL_BUDGET
+            wgt = cost_weight(fam); full = (hi - lo) * n * wgt <= FULL_BUDGET
             if not replay: idx = []
             elif full: idx = range(lo, hi)
             else:
-                k = max(50, SPOT_BUDGET // max(n, 1)); rng = random.Random(proof_id(rec))
+                k = max(20, SPOT_BUDGET // max(n * wgt, 1)); rng = random.Random(proof_id(rec))
                 idx = sorted(set(lo + rng.randrange(hi - lo) for _ in range(k)))
             stru = "best_structure" in rec or "structure_outcome" in rec
             if stru:
@@ -133,7 +148,8 @@ def check(rec, replay=True):
             if rec["outcome"] != want: return _fail(f"outcome should be {want!r}", evidence=ev)
             pw = P.power(n, ev["bits"])
             out = {"status": "verified" if full else "spot-checked", "replayed": len(idx), "size": size, "evidence": ev,
-                   "power": pw, "excludes": rec["outcome"] == "dead_end" and full and pw >= P.EXCLUDES}
+                   "power": pw, "excludes": rec["outcome"] == "dead_end" and full and pw >= P.EXCLUDES and wgt == 1}
+            # a retry dead end does not claim to exclude its family until its power is measured under the rule
             if stru:
                 sv = SG.evidence(_run(F.member(fam, gi), c, a, b), search_bits(fam, gi, n))
                 want = "lead" if sv["significant"] else "dead_end"
@@ -144,6 +160,9 @@ def check(rec, replay=True):
             name = rec["statistic"]
             if name not in ST.STATS: return _fail(f"unknown statistic {name!r}")
             f = ST.STATS[name]; pos = list(range(a, b)); r = c.runes[a:b]
+            if "steps" in rec:
+                if not isinstance(rec["steps"], list) or not rec["steps"]: return _fail("steps must be a non-empty recipe")
+                r = transforms.apply(rec["steps"], r, pos)
             v = f(r, pos, c, rec["params"])
             if not _same(v, rec["value"]): return _fail(f"value is {v}, record says {rec['value']}")
             out = {"status": "verified", "value": v}
@@ -222,7 +241,18 @@ def _same(x, y):
     if isinstance(x, list) and isinstance(y, list): return len(x) == len(y) and all(_same(a, b) for a, b in zip(x, y))
     return x == y
 
-def load_all(kind_dirs=("solutions", "searches", "measurements", "reports", "classtests")):
+_IDS = None
+def known_ids():
+    """Ids of every record on disk (cached for the process)."""
+    global _IDS
+    if _IDS is None:
+        _IDS = set()
+        for d in ("solutions", "searches", "measurements", "reports", "classtests", "ideas"):
+            dd = os.path.join(ROOT, "records", d)
+            _IDS |= {f[:-5] for f in (os.listdir(dd) if os.path.isdir(dd) else []) if f.endswith(".json")}
+    return _IDS
+
+def load_all(kind_dirs=("solutions", "searches", "measurements", "reports", "classtests", "ideas")):
     out = []
     for d in kind_dirs:
         p = os.path.join(ROOT, "records", d)

@@ -1,0 +1,751 @@
+{
+ "about": "Cipher classes shown on the Possible ciphers page. A class test record belongs to a class when its cipher (steps and draws) is exactly the one here; a record with a new cipher appears as its own class. Names and descriptions are plain words; the evidence is the records. controls: the solved sections that really use this kind; the test must not rule it out there.",
+ "classes": [
+  {
+   "id": "repeating-key-doublets",
+   "name": "Repeating key of 1–60 runes, judged by repeated neighbours",
+   "plain": "A key word of 1 to 60 runes used over and over, with or without the F rule of the solved pages. Judged by how often a rune is followed by the same rune, which skipping F runes does not hide.",
+   "cipher": {
+    "steps": [
+     {
+      "op": "vigenere",
+      "key": {
+       "var": "key"
+      },
+      "literal": {
+       "var": "lit"
+      }
+     }
+    ],
+    "vars": {
+     "key": {
+      "key": {
+       "length": [
+        1,
+        60
+       ]
+      }
+     },
+     "lit": {
+      "values": [
+       {},
+       {
+        "runes": [
+         "ᚠ"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "statistic": "doublets",
+   "controls": [
+    1,
+    5
+   ]
+  },
+  {
+   "id": "prime-streams-doublets",
+   "name": "Prime-number key streams, judged by repeated neighbours",
+   "plain": "Keys made from the prime numbers (2, 3, 5, 7…) or the primes minus one, as on solved section 16, started anywhere in the first 10,000, with or without the F rule. Judged by how often a rune is followed by the same rune.",
+   "cipher": {
+    "steps": [
+     {
+      "op": "stream",
+      "name": {
+       "var": "s"
+      },
+      "skip": {
+       "var": "skip"
+      },
+      "mode": {
+       "var": "m"
+      },
+      "literal": {
+       "var": "lit"
+      }
+     }
+    ],
+    "vars": {
+     "s": {
+      "values": [
+       "primes",
+       "totient_primes"
+      ]
+     },
+     "skip": {
+      "range": [
+       0,
+       10000
+      ]
+     },
+     "m": {
+      "values": [
+       "sub",
+       "add"
+      ]
+     },
+     "lit": {
+      "values": [
+       {},
+       {
+        "runes": [
+         "ᚠ"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "statistic": "doublets",
+   "controls": [
+    16
+   ]
+  },
+  {
+   "id": "vigenere-1-20-plain",
+   "name": "Repeating key, 1–20 runes",
+   "plain": "A key word of 1 to 20 runes used over and over: each rune is a number 0–28, and the key's numbers are added, wrapping around at 29 (the Vigenère cipher). Solved section 5 is like this.",
+   "cipher": {
+    "steps": [
+     {
+      "op": "vigenere",
+      "key": {
+       "var": "key"
+      },
+      "literal": {
+       "var": "lit"
+      }
+     }
+    ],
+    "vars": {
+     "key": {
+      "key": {
+       "length": [
+        1,
+        20
+       ]
+      }
+     },
+     "lit": {
+      "values": [
+       {}
+      ]
+     }
+    }
+   },
+   "statistic": "periodic_ioc",
+   "controls": [
+    5
+   ]
+  },
+  {
+   "id": "vigenere-1-20-f-skip",
+   "name": "Repeating key, 1–20 runes, F runes skipped",
+   "plain": "A key word of 1 to 20 runes used over and over, where every ᚠ (F) rune is left unencrypted and does not use up the key, as on solved section 1.",
+   "cipher": {
+    "steps": [
+     {
+      "op": "vigenere",
+      "key": {
+       "var": "key"
+      },
+      "literal": {
+       "var": "lit"
+      }
+     }
+    ],
+    "vars": {
+     "key": {
+      "key": {
+       "length": [
+        1,
+        20
+       ]
+      }
+     },
+     "lit": {
+      "values": [
+       {
+        "runes": [
+         "ᚠ"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "statistic": "periodic_ioc",
+   "controls": [
+    1,
+    5
+   ]
+  },
+  {
+   "id": "vigenere-21-60-plain",
+   "name": "Repeating key, 21–60 runes",
+   "plain": "A longer key word or phrase, 21 to 60 runes, used over and over.",
+   "cipher": {
+    "steps": [
+     {
+      "op": "vigenere",
+      "key": {
+       "var": "key"
+      },
+      "literal": {
+       "var": "lit"
+      }
+     }
+    ],
+    "vars": {
+     "key": {
+      "key": {
+       "length": [
+        21,
+        60
+       ]
+      }
+     },
+     "lit": {
+      "values": [
+       {}
+      ]
+     }
+    }
+   },
+   "statistic": "periodic_ioc",
+   "controls": []
+  },
+  {
+   "id": "vigenere-21-60-f-skip",
+   "name": "Repeating key, 21–60 runes, F runes skipped",
+   "plain": "A key word of 21 to 60 runes used over and over, with every ᚠ (F) rune left unencrypted. This test cannot see it, because skipping F runes blurs the repetition; the repeated-neighbours test rules it out.",
+   "cipher": {
+    "steps": [
+     {
+      "op": "vigenere",
+      "key": {
+       "var": "key"
+      },
+      "literal": {
+       "var": "lit"
+      }
+     }
+    ],
+    "vars": {
+     "key": {
+      "key": {
+       "length": [
+        21,
+        60
+       ]
+      }
+     },
+     "lit": {
+      "values": [
+       {
+        "runes": [
+         "ᚠ"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "statistic": "periodic_ioc",
+   "controls": []
+  },
+  {
+   "id": "quagmire-1-20-plain",
+   "name": "Repeating key inside mixed alphabets, 1–20 runes",
+   "plain": "A short repeating key added after the runes are swapped by one secret alphabet, and swapped again afterwards (known as Quagmire I–IV).",
+   "cipher": {
+    "steps": [
+     {
+      "op": "substitution",
+      "alphabet": {
+       "var": "s2"
+      }
+     },
+     {
+      "op": "vigenere",
+      "key": {
+       "var": "key"
+      },
+      "literal": {
+       "var": "lit"
+      }
+     },
+     {
+      "op": "substitution",
+      "alphabet": {
+       "var": "s1"
+      }
+     }
+    ],
+    "vars": {
+     "s1": {
+      "permutation": {}
+     },
+     "s2": {
+      "permutation": {}
+     },
+     "key": {
+      "key": {
+       "length": [
+        1,
+        20
+       ]
+      }
+     },
+     "lit": {
+      "values": [
+       {}
+      ]
+     }
+    }
+   },
+   "statistic": "periodic_ioc",
+   "controls": []
+  },
+  {
+   "id": "quagmire-1-20-f-skip",
+   "name": "Repeating key inside mixed alphabets, F runes skipped",
+   "plain": "A short repeating key added between two secret alphabet swaps (Quagmire-type), with every ᚠ (F) rune left unencrypted and not using up the key.",
+   "cipher": {
+    "steps": [
+     {
+      "op": "substitution",
+      "alphabet": {
+       "var": "s2"
+      }
+     },
+     {
+      "op": "vigenere",
+      "key": {
+       "var": "key"
+      },
+      "literal": {
+       "var": "lit"
+      }
+     },
+     {
+      "op": "substitution",
+      "alphabet": {
+       "var": "s1"
+      }
+     }
+    ],
+    "vars": {
+     "s1": {
+      "permutation": {}
+     },
+     "s2": {
+      "permutation": {}
+     },
+     "key": {
+      "key": {
+       "length": [
+        1,
+        20
+       ]
+      }
+     },
+     "lit": {
+      "values": [
+       {
+        "runes": [
+         "ᚠ"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "statistic": "periodic_ioc",
+   "controls": []
+  },
+  {
+   "id": "gromark-digits",
+   "name": "Digit keys under a mixed alphabet (Gromark-type)",
+   "plain": "A key as long as the text made only of the numbers 0–9, added to each rune, then a secret alphabet swap (known as Gronsfeld or Gromark).",
+   "cipher": {
+    "steps": [
+     {
+      "op": "substitution",
+      "alphabet": {
+       "var": "perm"
+      }
+     },
+     {
+      "op": "vigenere",
+      "key": {
+       "var": "key"
+      }
+     }
+    ],
+    "vars": {
+     "perm": {
+      "permutation": {}
+     },
+     "key": {
+      "key": {
+       "length": "n",
+       "alphabet": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+       ]
+      }
+     }
+    }
+   },
+   "statistic": "ioc",
+   "controls": []
+  },
+  {
+   "id": "autokey-mixed",
+   "name": "Plaintext autokey inside mixed alphabets",
+   "plain": "Each rune is keyed by the plain rune 1 to 20 places before it (its number 0–28, or its prime), with secret alphabet swaps before and after (plaintext autokey).",
+   "cipher": {
+    "steps": [
+     {
+      "op": "substitution",
+      "alphabet": {
+       "var": "s3"
+      }
+     },
+     {
+      "op": "autokey",
+      "primer": {
+       "var": "pr"
+      },
+      "map": {
+       "var": "m"
+      }
+     },
+     {
+      "op": "substitution",
+      "alphabet": {
+       "var": "s1"
+      }
+     }
+    ],
+    "vars": {
+     "s1": {
+      "permutation": {}
+     },
+     "s3": {
+      "permutation": {}
+     },
+     "pr": {
+      "key": {
+       "length": [
+        1,
+        20
+       ]
+      }
+     },
+     "m": {
+      "values": [
+       "index",
+       "prime"
+      ]
+     }
+    }
+   },
+   "statistic": "ioc",
+   "controls": []
+  },
+  {
+   "id": "recurrence2",
+   "name": "Keys from a two-term rule",
+   "plain": "Each key number is a fixed mix of the two before it, wrapping around at 29, like the Fibonacci numbers but with any mix and any starting pair.",
+   "cipher": {
+    "steps": [
+     {
+      "op": "recurrence",
+      "a": {
+       "var": "a"
+      },
+      "b": {
+       "var": "b"
+      },
+      "s0": {
+       "var": "s0"
+      },
+      "s1": {
+       "var": "s1"
+      }
+     }
+    ],
+    "vars": {
+     "a": {
+      "range": [
+       0,
+       28
+      ]
+     },
+     "b": {
+      "range": [
+       0,
+       28
+      ]
+     },
+     "s0": {
+      "range": [
+       0,
+       28
+      ]
+     },
+     "s1": {
+      "range": [
+       0,
+       28
+      ]
+     }
+    }
+   },
+   "statistic": "lag_z",
+   "controls": []
+  },
+  {
+   "id": "autokey-plain-doublets",
+   "name": "Plaintext autokey, judged by repeated neighbours",
+   "plain": "Each rune is keyed by the plaintext rune 1 to 20 places before it (a primer starts it off), added or subtracted, as its index or its prime. Judged by how often a rune is followed by the same rune.",
+   "cipher": {
+    "steps": [
+     {
+      "op": "autokey",
+      "primer": {
+       "var": "pr"
+      },
+      "mode": {
+       "var": "m"
+      },
+      "map": {
+       "var": "f"
+      }
+     }
+    ],
+    "vars": {
+     "pr": {
+      "key": {
+       "length": [
+        1,
+        20
+       ]
+      }
+     },
+     "m": {
+      "values": [
+       "sub",
+       "add"
+      ]
+     },
+     "f": {
+      "values": [
+       "index",
+       "prime"
+      ]
+     }
+    }
+   },
+   "statistic": "doublets",
+   "controls": []
+  },
+  {
+   "id": "ciphertext-autokey-doublets",
+   "name": "Ciphertext autokey, judged by repeated neighbours",
+   "plain": "Each rune is keyed by the previous cipher rune (c = p + previous c, or p minus it). Judged by how often a rune is followed by the same rune.",
+   "cipher": {
+    "steps": [
+     {
+      "op": "difference",
+      "mode": {
+       "var": "m"
+      }
+     }
+    ],
+    "vars": {
+     "m": {
+      "values": [
+       "sub",
+       "add"
+      ]
+     }
+    }
+   },
+   "statistic": "doublets",
+   "controls": []
+  },
+  {
+   "id": "chain-key-doublets",
+   "name": "Chain cipher with a repeating key, judged by repeated neighbours",
+   "plain": "Each cipher rune is the previous cipher rune plus the plaintext rune plus a key rune; the key, 1 to 60 runes, is used over and over. Judged by how often a rune is followed by the same rune.",
+   "cipher": {
+    "steps": [
+     {
+      "op": "difference"
+     },
+     {
+      "op": "vigenere",
+      "key": {
+       "var": "key"
+      }
+     }
+    ],
+    "vars": {
+     "key": {
+      "key": {
+       "length": [
+        1,
+        60
+       ]
+      }
+     }
+    }
+   },
+   "statistic": "doublets",
+   "controls": []
+  },
+  {
+   "id": "streams-retry-doublets",
+   "name": "Prime streams under the collision rule, judged by repeated neighbours",
+   "plain": "The primes or the primes minus one as the key, started anywhere in the first 200 terms, added or subtracted, with the collision rule of #25 (when a rune would repeat, the key steps on and encrypts again, 4 times in 5). Judged by how often a rune is followed by the same rune.",
+   "cipher": {
+    "steps": [
+     {
+      "op": "stream",
+      "name": {
+       "var": "s"
+      },
+      "skip": {
+       "var": "skip"
+      },
+      "mode": {
+       "var": "m"
+      },
+      "retry": {
+       "q": 0.8075
+      }
+     }
+    ],
+    "vars": {
+     "s": {
+      "values": [
+       "primes",
+       "totient_primes"
+      ]
+     },
+     "skip": {
+      "range": [
+       0,
+       199
+      ]
+     },
+     "m": {
+      "values": [
+       "sub",
+       "add"
+      ]
+     }
+    }
+   },
+   "statistic": "doublets",
+   "controls": []
+  },
+  {
+   "id": "streams-retry-ioc",
+   "name": "Prime streams under the collision rule, judged by the rune counts",
+   "plain": "The same streams under the collision rule, judged by how even the rune counts are (index of coincidence).",
+   "cipher": {
+    "steps": [
+     {
+      "op": "stream",
+      "name": {
+       "var": "s"
+      },
+      "skip": {
+       "var": "skip"
+      },
+      "mode": {
+       "var": "m"
+      },
+      "retry": {
+       "q": 0.8075
+      }
+     }
+    ],
+    "vars": {
+     "s": {
+      "values": [
+       "primes",
+       "totient_primes"
+      ]
+     },
+     "skip": {
+      "range": [
+       0,
+       199
+      ]
+     },
+     "m": {
+      "values": [
+       "sub",
+       "add"
+      ]
+     }
+    }
+   },
+   "statistic": "ioc",
+   "controls": []
+  },
+  {
+   "id": "short-keys-retry-ioc",
+   "name": "Short repeating keys under the collision rule, judged by the rune counts",
+   "plain": "A key word of 4 to 13 runes used over and over, added or subtracted, with the collision rule of #25. Judged by how even the rune counts are: retries shift the key's phase but keep its letters.",
+   "cipher": {
+    "steps": [
+     {
+      "op": "vigenere",
+      "key": {
+       "var": "key"
+      },
+      "mode": {
+       "var": "m"
+      },
+      "retry": {
+       "q": 0.8075
+      }
+     }
+    ],
+    "vars": {
+     "key": {
+      "key": {
+       "length": [
+        4,
+        13
+       ]
+      }
+     },
+     "m": {
+      "values": [
+       "sub",
+       "add"
+      ]
+     }
+    }
+   },
+   "statistic": "ioc",
+   "controls": []
+  }
+ ]
+}
