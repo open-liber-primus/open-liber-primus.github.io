@@ -693,10 +693,11 @@ class Counterexamples(unittest.TestCase):
     def test_chain_bound_closes_and_its_attack_sits_at_the_bound(self):
         from olp import analyses as AN
         r = AN.chain_bound(R.load_all())
-        self.assertTrue(r["closed"]); self.assertGreater(r["z_solved"], 5)
-        self.assertLess(r["least_ioc_solved"], r["least_ioc_reference"])        # the cautious model is the easier one for the cipher
-        self.assertAlmostEqual(r["attack"]["ioc_mean"], r["least_ioc_solved"], delta=0.004)
+        self.assertTrue(r["closed"]); self.assertLessEqual(r["weakest"]["chance"], AN.CLOSE_P)
+        self.assertGreater(r["weakest"]["repeat_rate"], r["repeat_share"])       # the cipher's best point trades repeats for evenness
+        self.assertAlmostEqual(r["attack"]["ioc_mean"], r["least_ioc_at_observed_rate"], delta=0.004)
         self.assertAlmostEqual(r["attack"]["repeats_mean"], r["repeat_share"], delta=0.002)
+        for c in r["controls"]: self.assertGreater(c["chance"], 0.05, c["name"])   # true chain ciphers stay open
 
     def test_measurement_after_steps(self):
         rec = {"id": "t", "author": "t", "kind": "measurement", "region": {"segment": 12}, "statistic": "ioc", "params": {}, "steps": [{"op": "difference"}]}

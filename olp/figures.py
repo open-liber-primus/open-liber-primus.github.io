@@ -381,25 +381,43 @@ def fact_figure(fact_id, records):
 
 
 def chain_figure(records):
+    """The chain proof as a picture: the least unevenness any chain key allows at each repeat rate (a curve every such
+    cipher lies on or above) and the unsolved pages, with their uncertainty both ways."""
     from . import analyses as A
-    r = A.chain_bound(records); m, sd = r["chance_mean"], r["chance_sd"]; at = r["attack"]
-    cols = [{"label": "unsolved pages, differenced", "box": None, "ci": (m - 1.96 * sd, m + 1.96 * sd), "value": r["observed_ioc"],
-             "ok": False, "control": False, "verdict": f"{r['observed_ioc']:.4f}",
-             "tip": f"the unsolved pages, chain undone: {r['observed_ioc']:.4f}; random text with the same repeats: {m:.4f} ± {1.96 * sd:.4f}"},
-            {"label": "best chain cipher, on English", "box": None, "ci": (at["ioc_min"], max(at["ioc_mean"] * 2 - at["ioc_min"], at["ioc_mean"])),
-             "value": at["ioc_mean"], "ok": True, "control": False, "verdict": f"{at['ioc_mean']:.4f}", "vclass": "vn",
-             "tip": f"20 chain ciphers keyed from the optimal letters, on the solved pages' English (2,977 runes, so more spread): mean {at['ioc_mean']:.4f}"}]
-    svg = strip(cols, "IoC after undoing the chain", "", "No chain cipher with a key that ignores the plaintext",
-                f"To repeat as rarely as the pages (0.66%), its differenced text must reach {r['least_ioc_solved']:.3f}; the pages show "
-                f"{r['observed_ioc']:.4f} ({r['z_solved']:.0f} standard deviations below)",
-                refs=[(r["least_ioc_solved"], "least: solved English", "refE"), (r["least_ioc_reference"], "least: pinned English", "ref")],
-                legend=[(SYM_OUT, "the unsolved pages, chance 95%"), (SYM_IN, "attack: best chain ciphers"), (SYM_ENG, "least any such cipher allows")],
-                w=740, h=330)
-    cap = ("A chain cipher c_i = c_(i-1) + p_i + k_i repeats a rune exactly when p_i + k_i = 0. Keeping that as rare as on the unsolved "
-           "pages forces the key onto a few letters, and then plaintext plus key (what undoing the chain leaves) is uneven. Dashed: the "
-           "least unevenness any key that ignores the plaintext allows, for two models of English. Left: the unsolved pages with the "
-           "range random text with the same repeats gives. Right: chain ciphers built at that optimum, run on English. Sections 7–15 together.")
-    return svg, cap
+    r = A.chain_bound(records); fr = sorted((a, b) for a, b in r["frontier"] if 0.004 <= a <= 0.02)
+    x_obs, y_obs, sd = r["repeat_share"] * 100, r["observed_ioc"], r["chance_sd"]
+    se_x = math.sqrt(r["repeat_share"] * (1 - r["repeat_share"]) / 12955) * 100 * 1.96
+    w = r["weakest"]; att = r["attack"]
+    ys = [b for _, b in fr] + [y_obs - 2 * sd, y_obs + 2 * sd]
+    P = Panel(740, 360, min(ys), max(ys), "IoC after undoing the chain", "share of neighbours that repeat (%)",
+              "No chain cipher with a key that ignores the plaintext",
+              f"Any such cipher lies on or above the curve; the pages lie below it (chance at most {w['chance']:.0e}, at the cipher's best point)")
+    lo, hi = 0.4, 2.0
+    X = lambda x: P.L + (x - lo) / (hi - lo) * P.pw
+    pts = " ".join(f"{X(a * 100):.1f},{P.Y(b):.1f}" for a, b in fr)
+    P.o.append(f'<polygon points="{X(fr[0][0] * 100):.1f},{P.T} {pts} {X(fr[-1][0] * 100):.1f},{P.T}" class="band"/>'
+               f'<polyline points="{pts}" fill="none" stroke="{ORANGE}" stroke-width="2"/>'
+               f'<text x="{X(1.55):.1f}" y="{P.T + 16}" class="rl">possible for a chain cipher</text>')
+    xo, yo = X(x_obs), P.Y(y_obs)
+    P.o.append(f'<g class=c><title>the unsolved pages: {x_obs:.2f}% repeats, IoC {y_obs:.4f} (95%: ±{se_x:.2f} points, ±{1.96 * sd:.4f})</title>'
+               f'<line x1="{X(x_obs - se_x):.1f}" x2="{X(x_obs + se_x):.1f}" y1="{yo:.1f}" y2="{yo:.1f}" class="ci"/>'
+               f'<line x1="{xo:.1f}" x2="{xo:.1f}" y1="{P.Y(y_obs + 1.96 * sd):.1f}" y2="{P.Y(y_obs - 1.96 * sd):.1f}" class="ci"/>'
+               f'<circle cx="{xo:.1f}" cy="{yo:.1f}" r="5" class="out"/></g>'
+               f'<text x="{xo + 8:.1f}" y="{yo + 16:.1f}" class="rl">the unsolved pages</text>'
+               f'<path d="M{X(att["repeats_mean"] * 100):.1f},{P.Y(att["ioc_mean"]) - 5.5:.1f} l5.5,5.5 l-5.5,5.5 l-5.5,-5.5 z" class="in"><title>attack: chain ciphers keyed at the optimum, on English</title></path>'
+               f'<circle cx="{X(w["repeat_rate"] * 100):.1f}" cy="{P.Y(w["least_ioc"]):.1f}" r="3.5" fill="none" stroke="#1a1a1a"><title>the cipher\'s best point: {w["repeat_rate"] * 100:.2f}% repeats</title></circle>')
+    for t in _ticks(lo, hi, 8):
+        if lo <= t <= hi:
+            P.o.append(f'<line x1="{X(t):.1f}" x2="{X(t):.1f}" y1="{P.T + P.ph}" y2="{P.T + P.ph + 4}" class="axis"/>'
+                       f'<text x="{X(t):.1f}" y="{P.T + P.ph + 17}" text-anchor="middle" class="tk">{t:.2f}</text>')
+    P.legend([(SYM_OUT, "the unsolved pages, 95% both ways"), ('<line x1="0" x2="11" y1="0" y2="0" stroke="' + ORANGE + '" stroke-width="2"/>', "least any chain key allows"),
+              (SYM_IN, "attack: best chain ciphers on English")])
+    cap = ("A chain cipher c_i = c_(i-1) + p_i + k_i repeats a rune exactly when p_i + k_i = 0. Few repeats force the key onto a few "
+           "letters, and then plaintext plus key (what undoing the chain leaves) is uneven. Orange: the least unevenness possible at each "
+           "repeat rate, for this book's English (the cautious model); shaded: where chain ciphers can be. The pages sit below it. Open "
+           "circle: the cipher's best point, combining both uncertainties. Diamond: chain ciphers built at the optimum, on English, land "
+           "on the curve. Sections 7–15 together.")
+    return P.close(), cap
 
 
 FACT_FIGURES = {"flat-frequencies", "few-doublets", "neighbours-only", "no-repeating-key", "no-neighbour-information", "chain-flat"}

@@ -14,7 +14,7 @@ before the idea is shown, but it does not count as a prediction.
 """
 from . import classtest as CT, records as R, stats as ST, transforms as T
 
-TEST_FIELDS = {"class_test": CT.FIELDS, "measurement": ("statistic", "params")}
+TEST_FIELDS = {"class_test": CT.FIELDS, "measurement": ("statistic", "params", "steps")}
 
 
 def form(rec, known_ids):
@@ -66,7 +66,8 @@ def test_record(idea):
     if t["kind"] == "class_test": rec.update(CT.run(rec))
     else:
         from . import corpus
-        c = corpus.load(); a, b = c.span(idea["region"])
-        rec["value"] = ST.STATS[t["statistic"]](c.runes[a:b], list(range(a, b)), c, t["params"])
+        c = corpus.load(); a, b = c.span(idea["region"]); runes = c.runes[a:b]
+        if t.get("steps"): runes = T.apply(t["steps"], runes, list(range(a, b)))
+        rec["value"] = ST.STATS[t["statistic"]](runes, list(range(a, b)), c, t["params"])
     rec["idea"] = idea["id"]
     return rec

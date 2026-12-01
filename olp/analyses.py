@@ -99,56 +99,91 @@ def chain_bound(records):
     """No chain cipher with a key that ignores the plaintext made sections 7-15 (repeating key or not).
 
     Claim. Let c_i = c_(i-1) + p_i + k_i (mod 29) with k independent of p, the key's letters drawn with frequencies Q.
-    Undoing the chain gives d_i = c_i - c_(i-1) = p_i + k_i, whose letters have frequencies P*Q (P the plaintext's).
-    The cipher repeats a rune exactly when d_i = 0, with chance sum_x P(x) Q(-x). Keeping that as low as the unsolved
-    pages (0.66%) forces Q onto the negatives of rare plaintext runes, which makes P*Q uneven. The least unevenness
-    possible is a convex problem (minimise the IoC of P*Q under the repeat limit), solved here exactly enough by
-    exponentiated gradient. The differenced unsolved text is far more even than that least value.
+    Undoing the chain (each rune minus the one before) gives d_i = p_i + k_i, whose letters have frequencies P*Q (P the
+    plaintext's). The cipher repeats a rune exactly when d_i = 0, with chance r(Q) = sum_x P(x) Q(-x). Few repeats force
+    Q onto the negatives of rare plaintext runes, which makes P*Q uneven. For every repeat rate the least unevenness
+    (IoC of P*Q) is a convex problem; sweeping its Lagrange multiplier traces the whole trade-off curve.
 
-    Plaintext. The solved pages' English (cautious: it never uses some rare runes, which helps the cipher) and the
-    pinned English reference (a check). Chance spread: random text of the same length and the same share of zero
-    differences. Attack: encrypt the solved pages' English with chain ciphers whose key letters are drawn from the
-    optimal Q; their repeats and differenced IoC must sit at the bound.
+    Test. For each point of the curve, the chance of seeing as few repeats as the pages (binomial) AND a differenced
+    text as even as theirs (normal, spread measured on random text of the same length and repeats). The cipher gets
+    its best point: the headline is the largest such chance. Closed when it is at most CLOSE_P.
+
+    Plaintext. The solved pages' English (cautious: it never uses some rare runes, which helps the cipher); the pinned
+    English reference as a check. Attack: chain ciphers keyed at the optimum, on English, land on the curve.
+    Controls: true chain ciphers on English (random keys, and keys at the optimum) must stay open.
     """
     import random as _r
     from . import power as PW, stats as ST
     by = {r["id"]: r for r in records}
-    obs = by["measure-unsolved-differenced-ioc"]["value"]; n = 12956; rep_obs = by["measure-unsolved-doublets"]["value"] / (n - 1)
-    if (obs, rep_obs) in _CHAIN: return _CHAIN[(obs, rep_obs)]
-    def least(Pp, limit):
+    obs = by["measure-unsolved-differenced-ioc"]["value"]; n = 12956; pairs = n - 1; k_obs = int(by["measure-unsolved-doublets"]["value"])
+    if (obs, k_obs) in _CHAIN: return _CHAIN[(obs, k_obs)]
+    rep_obs = k_obs / pairs
+
+    def frontier(Pp):
+        """(repeat rate, least IoC, Q) along a grid of repeat limits 0.60%..1.50% and beyond, each the least-uneven key
+        letters allowed (exponentiated gradient with a hinge penalty, warm-started from the previous limit)."""
         conv = lambda Q: [sum(Pp[x] * Q[(y - x) % N] for x in range(N)) for y in range(N)]
         rep_ = lambda Q: sum(Pp[x] * Q[(-x) % N] for x in range(N))
-        best = None
-        for lam in (5, 20, 80, 320):
-            Q = [1 / N] * N
-            for _ in range(3000):
-                d = conv(Q); g = [2 * N * sum(d[(x + q) % N] * Pp[x] for x in range(N)) for q in range(N)]
-                if rep_(Q) > limit:
-                    for q in range(N): g[q] += lam * Pp[(-q) % N]
-                w = [Q[q] * math.exp(-0.5 * g[q]) for q in range(N)]; s = sum(w); Q = [v / s for v in w]
-            v = N * sum(x * x for x in conv(Q))
-            if rep_(Q) <= limit * 1.02 and (best is None or v < best[0]): best = (v, rep_(Q), Q)
-        return best
+        pts, start = [], [1 / N] * N
+        for limit in [0.06 - 0.005 * i for i in range(10)] + [0.0150 - 0.0005 * i for i in range(19)]:
+            best = None
+            for lam in (5, 20, 80):
+                Q = list(start)
+                for _ in range(500):
+                    d = conv(Q); g = [2 * N * sum(d[(x + q) % N] * Pp[x] for x in range(N)) for q in range(N)]
+                    if rep_(Q) > limit:
+                        for q in range(N): g[q] += lam * Pp[(-q) % N]
+                    w = [Q[q] * math.exp(-0.5 * g[q]) for q in range(N)]; s_ = sum(w); Q = [v / s_ for v in w]
+                v = N * sum(x * x for x in conv(Q))
+                if rep_(Q) <= limit * 1.02 and (best is None or v < best[1]): best = (rep_(Q), v, Q)
+            if best: pts.append(best); start = best[2]
+        return pts
+
+    def chance_sd(m, rep_share, seed):
+        rng = _r.Random(seed); vals = []
+        for _ in range(200):
+            cnt = [0] * N
+            for _ in range(m): cnt[0 if rng.random() < rep_share else 1 + rng.randrange(N - 1)] += 1
+            vals.append(N * sum(c * (c - 1) for c in cnt) / (m * (m - 1)))
+        mu_ = sum(vals) / len(vals); return mu_, math.sqrt(sum((v - mu_) ** 2 for v in vals) / len(vals))
+
+    def phi(z): return 0.5 * math.erfc(-z / math.sqrt(2))
+    def best_chance(pts, k, npairs, ioc, sd):
+        """The cipher's best point on the curve: the largest chance of so few repeats and so even a differenced text."""
+        return max(((_binom_le(k, npairs, r) * phi((ioc - least) / sd)), r, least) for r, least, _ in pts)
+
     t = PW.control_text(); Ps = [t.count(x) / len(t) for x in range(N)]
-    solved, ref = least(Ps, rep_obs), least(ST.english_unigram(), rep_obs)
-    rng = _r.Random("olp-chain-bound"); vals = []
-    for _ in range(200):
-        cnt = [0] * N
-        for _ in range(n): cnt[0 if rng.random() < rep_obs else 1 + rng.randrange(N - 1)] += 1
-        vals.append(N * sum(k * (k - 1) for k in cnt) / (n * (n - 1)))
-    m = sum(vals) / len(vals); sd = math.sqrt(sum((v - m) ** 2 for v in vals) / len(vals))
-    Q = solved[2]; cum = [sum(Q[:i + 1]) for i in range(N)]; att = []
-    for _ in range(20):                                   # attack: chain ciphers keyed from the optimal Q, on English
-        k = [next((i for i in range(N) if cum[i] >= u), N - 1) for u in (rng.random() for _ in range(len(t)))]
-        d = [(t[i] + k[i]) % N for i in range(len(t))]
+    fs, fr = frontier(Ps), frontier(ST.english_unigram())
+    m_, sd = chance_sd(n, rep_obs, "olp-chain-bound")
+    p_s, r_s, l_s = best_chance(fs, k_obs, pairs, obs, sd); p_r, r_r, l_r = best_chance(fr, k_obs, pairs, obs, sd)
+    rng = _r.Random("olp-chain-attack"); L = len(t)
+    def chain_text(Q):
+        cum = [sum(Q[:i + 1]) for i in range(N)]
+        def one():
+            u = rng.random(); return next((i for i in range(N) if cum[i] >= u), N - 1)
+        k = [one() for _ in range(L)]
+        return [(t[i] + k[i]) % N for i in range(L)]           # the differenced text d = p + k
+    def stats_of(d):
         cnt = [0] * N
         for x in d: cnt[x] += 1
-        att.append((sum(1 for x in d if x == 0) / len(d), N * sum(c * (c - 1) for c in cnt) / (len(d) * (len(d) - 1))))
-    _CHAIN[(obs, rep_obs)] = {"observed_ioc": obs, "repeat_share": rep_obs, "least_ioc_solved": solved[0], "least_ioc_reference": ref[0],
-            "chance_mean": m, "chance_sd": sd, "z_solved": (solved[0] - obs) / sd, "z_reference": (ref[0] - obs) / sd,
-            "attack": {"repeats_mean": sum(a for a, _ in att) / len(att), "ioc_min": min(b for _, b in att), "ioc_mean": sum(b for _, b in att) / len(att)},
-            "closed": (solved[0] - obs) / sd >= 3.5}
-    return _CHAIN[(obs, rep_obs)]
+        return sum(1 for x in d if x == 0), N * sum(c * (c - 1) for c in cnt) / (len(d) * (len(d) - 1))
+    near = min(fs, key=lambda p_: abs(p_[0] - rep_obs))      # the optimum at the pages' own repeat rate
+    att = [stats_of(chain_text(near[2])) for _ in range(20)]
+    _, sd_short = chance_sd(L, rep_obs, "olp-chain-control")
+    controls = []
+    for name, Q in (("random key", [1 / N] * N), ("key at the optimum", near[2])):
+        k_c, ioc_c = stats_of(chain_text(Q))
+        controls.append({"name": name, "repeats": k_c / (L - 1), "ioc": ioc_c,
+                         "chance": best_chance(fs, k_c, L - 1, ioc_c, sd_short)[0]})
+    _CHAIN[(obs, k_obs)] = {
+        "observed_ioc": obs, "repeat_share": rep_obs, "chance_mean": m_, "chance_sd": sd,
+        "least_ioc_at_observed_rate": near[1], "frontier": [(r, l) for r, l, _ in fs],
+        "weakest": {"chance": p_s, "repeat_rate": r_s, "least_ioc": l_s},
+        "weakest_reference": {"chance": p_r, "repeat_rate": r_r, "least_ioc": l_r},
+        "attack": {"repeats_mean": sum(a for a, _ in att) / len(att) / L, "ioc_mean": sum(b for _, b in att) / len(att),
+                   "ioc_min": min(b for _, b in att)},
+        "controls": controls, "closed": p_s <= CLOSE_P}
+    return _CHAIN[(obs, k_obs)]
 
 
 _CHAIN = {}
@@ -174,7 +209,7 @@ def family_argument(steps):
     if ops == ["difference"]:
         return "repeated-neighbours", ("ciphertext autokey: undoing it leaves the plaintext itself, but the differenced text is as even as "
                                        "random runes, and its repeated neighbours rule it out on 7 of 8 sections")
-    if ops and ops[0] == "difference" and ops[1:] and set(ops[1:]) <= KEY_OPS | MAP_OPS:
+    if ops and ops[0] == "difference" and steps[0].get("mode", "sub") == "sub" and ops[1:] and set(ops[1:]) <= KEY_OPS | MAP_OPS:
         if any(o in MAP_OPS for o in ops[1:]) and ops[-1] in MAP_OPS:
             return None, "a chain cipher with a letter swap inside: the chain proof does not cover it"
         return "chain-key", ("a chain cipher whose key ignores the plaintext: to repeat as rarely as these pages, the key must use "

@@ -115,7 +115,7 @@
    "op": "difference"
   }
  ],
- "statement": "Subtract each rune's predecessor (undo a chain cipher c_i = c_(i-1) + p_i + k_i), then the periodic IoC for key lengths 1-100. A chain cipher with a repeating key on this section would make one length stand out (about 1.8). Sections 7-15 together show none (fact chain-flat); this checks the section alone, where a key used only here would not be diluted by the others. About 2 s.",
+ "statement": "Subtract each rune's predecessor (undo a chain cipher c_i = c_(i-1) + p_i + k_i), then the periodic IoC for key lengths 1-100. A chain cipher with a repeating key on this section would make its length stand out (about 1.8). Decision: a length stands out if its IoC exceeds 1.09, the 99th percentile of the largest value over lengths 1-100 in random text of this section's length (3,316 runes) with the same share of repeated neighbours, differenced the same way (60 seeded draws). Sections 7-15 together show none (fact chain-flat); this checks the section alone. About 2 s.",
  "fields": [
   "Analysis"
  ],

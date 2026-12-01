@@ -226,8 +226,17 @@ def main(argv):
         return 0 if res["verdict"] in ("HOLDS", "COUNTEREXAMPLE") else 1
     if cmd == "analysis":
         from . import analyses as A
-        res = A.doublet_bound(R.load_all())
-        print(json.dumps(res, indent=1) if "--json" in args else A.text(res))
+        recs = R.load_all(); res = A.doublet_bound(recs); ch = A.chain_bound(recs)
+        if "--json" in args: print(json.dumps({"independent_key": res, "chain_key": {k: v for k, v in ch.items() if k != "frontier"}}, indent=1)); return 0
+        print("1. No key independent of the plaintext\n" + A.text(res))
+        w = ch["weakest"]
+        print(f"\n2. No chain cipher with a key independent of the plaintext\n"
+              f"Differenced IoC: pages {ch['observed_ioc']:.4f} (chance spread {ch['chance_sd']:.4f}); least any chain key allows at the "
+              f"pages' {ch['repeat_share'] * 100:.2f}% repeats: {ch['least_ioc_at_observed_rate']:.4f}.\n"
+              f"Cipher's best point: {w['repeat_rate'] * 100:.2f}% repeats, chance {w['chance']:.1e} (pinned English {ch['weakest_reference']['chance']:.1e}). "
+              f"{'CLOSED' if ch['closed'] else 'not closed'}.\n"
+              f"Attack: {ch['attack']['repeats_mean'] * 100:.2f}% repeats, IoC {ch['attack']['ioc_mean']:.4f}. Controls: "
+              + ", ".join(f"{c['name']} chance {c['chance']:.2f}" for c in ch["controls"]))
         return 0
     if cmd == "tried":
         from . import coverage as CV

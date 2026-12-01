@@ -660,6 +660,12 @@ def _value_line(r):
     """One record's numbers in plain words, with what random runes and English give when the statistic is one number."""
     v, nm, ps = r["value"], r["statistic"], r["params"]
     c = corpus.load(); a, b = c.span(r["region"]); n = b - a
+    if r.get("steps"):                         # measured after a recipe: plain random/English references would mislead
+        what = "after undoing a chain" if [s.get("op") for s in r["steps"]] == ["difference"] else "after " + ", then ".join(s.get("op", "?") for s in r["steps"])
+        num = (f"{v:.4f}" if isinstance(v, float) else str(v)) if isinstance(v, (int, float)) else (
+               f"{min(v.values()):.3f} to {max(v.values()):.3f} over key lengths 1 to {max(int(k) for k in v)}" if isinstance(v, dict) else str(v))
+        return (f"<b>{esc(PLAIN_STAT.get(nm, stat_label(nm, ps)).split(' {')[0])}, {esc(what)}: {esc(num)}</b> · random runes with the "
+                "same share of repeated neighbours give about 1.02, English plus a repeating key would give about 1.8 at its length")
     if r["kind"] == "class_test":
         sm = r["simulated"]; K = r["draws"]
         where = (f"outside all {K}" if abs(r["p_value"] - 1 / (K + 1)) < 1e-9 else f"chance {r['p_value'] * 100:.1f}%")
@@ -714,6 +720,7 @@ def relocate(html):
 def _short(r):
     """One compact line for a record's main number: value · random · English."""
     v, nm = r["value"], r["statistic"]
+    if r.get("steps"): return re.sub(r"<[^>]+>", "", _value_line(r))
     if r["kind"] == "class_test":
         return (f"this text {v:g} · the kind gives {r['simulated']['min']:g}–{r['simulated']['max']:g} · "
                 + ("ruled out" if r["outcome"] == "excluded" else "not ruled out"))
@@ -1003,12 +1010,14 @@ def analyses_page(st):
          "d<sub>i</sub> = 0, with chance Σ<sub>x</sub> P(x) Q(−x), Q the key's letter frequencies. Making that rare forces the key onto the "
          "negatives of rare plaintext runes, which makes d uneven. The least unevenness possible under the repeat limit is a convex problem "
          "(minimise the IoC of P∗Q), solved numerically.</p>"
-         f"<p><b>Numbers.</b> With the pages' 0.66% repeats, d must reach an IoC of at least {ch['least_ioc_solved']:.4f} (this book's English) or "
-         f"{ch['least_ioc_reference']:.4f} (pinned English). The pages give {ch['observed_ioc']:.4f}; random text with the same repeats gives "
-         f"{ch['chance_mean']:.4f} ± {ch['chance_sd']:.4f}. That is {ch['z_solved']:.0f} standard deviations below the least possible "
-         f"({ch['z_reference']:.0f} with pinned English).</p>"
-         f"<p><b>Tried to break it.</b> Chain ciphers keyed from the optimal letters, on the solved pages' English: {ch['attack']['repeats_mean'] * 100:.2f}% "
-         f"repeats and a differenced IoC of {ch['attack']['ioc_mean']:.4f} on average, at the bound as the argument says.</p>"
+         f"<p><b>Numbers.</b> At the pages' own 0.66% repeats, the differenced text would need an IoC of at least {ch['least_ioc_at_observed_rate']:.4f}; "
+         f"the pages give {ch['observed_ioc']:.4f}, and random text with the same repeats varies by {ch['chance_sd']:.4f}. A cipher could aim "
+         "for a little more repeats to be less uneven, so the test takes its best point on the curve: the chance of seeing so few repeats "
+         f"and so even a text is at most {ch['weakest']['chance']:.0e} (at {ch['weakest']['repeat_rate'] * 100:.2f}% repeats; "
+         f"{ch['weakest_reference']['chance']:.0e} with pinned English).</p>"
+         f"<p><b>Tried to break it.</b> Chain ciphers keyed at the optimum, on the solved pages' English: {ch['attack']['repeats_mean'] * 100:.2f}% "
+         f"repeats and a differenced IoC of {ch['attack']['ioc_mean']:.4f}, on the curve as the argument says. <b>Controls:</b> true chain "
+         "ciphers on English stay open (" + ", ".join(f"{esc(c['name'])}: chance {c['chance']:.2f}" for c in ch["controls"]) + ").</p>"
          f"<figure class=tfig>{csvg}<figcaption><b>Figure 2.</b> {ccap}</figcaption></figure>"
          "<p class=muted>Sections 7–15 together; per section, measurement tasks check the differenced text alone. Assumes a key independent "
          "of the plaintext; a chain whose key reacts to the text is open.</p></section>",
@@ -1078,7 +1087,7 @@ def stats_page(st):
     segs = st["segs"]; solved = {sg["k"] for sg in segs if sg["solved"]}
     keys = [(nm, ps) for nm, ps, _ in STANDARD if nm in ("ioc", "doublets", "unigram_distance", "repeated_ngrams")]
     for r in st["ok"]:
-        if r["kind"] == "measurement" and set(r["region"]) == {"segment"} and isinstance(r["value"], (int, float)):
+        if r["kind"] == "measurement" and set(r["region"]) == {"segment"} and isinstance(r["value"], (int, float)) and not r.get("steps"):
             if (r["statistic"], r["params"]) not in keys: keys.append((r["statistic"], r["params"]))
     H = ["<header class='hero sub'><div class=wrap><p class=eyebrow><a href='../'>open-liber-primus</a> · statistics</p>"
          "<h1>Descriptive statistics</h1><p class=lede>Each figure shows one statistic of the ciphertext for every section, "
