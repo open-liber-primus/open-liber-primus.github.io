@@ -1,0 +1,64 @@
+{
+ "id": "classtest-seg07-streams-retry-doublets",
+ "kind": "class_test",
+ "region": {
+  "segment": 7
+ },
+ "cipher": {
+  "steps": [
+   {
+    "op": "stream",
+    "name": {
+     "var": "s"
+    },
+    "skip": {
+     "var": "skip"
+    },
+    "mode": {
+     "var": "m"
+    },
+    "retry": {
+     "q": 0.8075
+    }
+   }
+  ],
+  "vars": {
+   "s": {
+    "values": [
+     "primes",
+     "totient_primes"
+    ]
+   },
+   "skip": {
+    "range": [
+     0,
+     199
+    ]
+   },
+   "m": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   }
+  }
+ },
+ "statistic": "doublets",
+ "params": {},
+ "draws": 199,
+ "tail": "low",
+ "value": 4,
+ "p_value": 0.52,
+ "outcome": "not_excluded",
+ "simulated": {
+  "min": 0,
+  "max": 12,
+  "mean": 4.623116,
+  "sd": 2.258133
+ },
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-12-01",
+ "notes": "The kind of cipher: the primes or the primes minus one as the key, started anywhere in the first 200 terms, added or subtracted, with the collision rule of #25 (when a rune would repeat, the key steps on and encrypts again, 4 times in 5). Judged by how often a rune is followed by the same rune. The measurement: pairs of equal neighbouring runes, on this section and on 199 encryptions of English (the solved pages) by randomly drawn ciphers of this kind, with the rule's coin flips seeded. This section has 4; the kind gives 0 to 12, so this test does not rule it out here."
+}
