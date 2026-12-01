@@ -95,6 +95,29 @@ def doublet_bound(records):
     return {"solved_pages": solved, "english_reference": eng, "z": Z, "regions": rows, "attack": attack(plain)}
 
 
+KEY_OPS = {"vigenere", "stream", "shift", "progressive", "recurrence"}   # a key that ignores the text
+MAP_OPS = {"atbash", "affine", "substitution"}                         # a fixed letter swap
+ORDER_OPS = {"reverse"}                                                # keeps neighbours next to each other
+
+
+def family_argument(steps):
+    """Does the proof close this search family? (argument id, reason) or (None, reason).
+
+    The proof covers c = s(p + k): a key that ignores the text, with any fixed swap s applied AFTER the key. In a
+    decryption recipe that means every swap comes before every key step (it undoes the outer layer first). A swap
+    after a key step in the recipe is a swap before the key in encryption (Quagmire-type): it changes the plaintext's
+    step frequencies, so the bound does not apply. A step that reads the text (autokey, difference) is not covered;
+    neither is any op this function does not know."""
+    ops = [s.get("op") for s in steps if isinstance(s, dict)]
+    unknown = [o for o in ops if o not in KEY_OPS | MAP_OPS | ORDER_OPS]
+    if unknown: return None, f"the key depends on the text or the step is not covered by the proof ({', '.join(sorted(set(unknown)))})"
+    if not any(o in KEY_OPS for o in ops):
+        return "flat-frequencies", "no key: a fixed letter swap or reordering keeps English's uneven rune counts, and the unsolved pages are flat"
+    first_key = min(i for i, o in enumerate(ops) if o in KEY_OPS)
+    if any(o in MAP_OPS for o in ops[first_key:]): return None, "a letter swap before the key (Quagmire-type) changes the plaintext's steps; the proof does not cover it"
+    return "independent-key", "the key ignores the plaintext: the proof rules this out for sections 7-15 together (not for one section alone)"
+
+
 def text(res):
     s, e = res["solved_pages"], res["english_reference"]
     L = [f"Plaintext steps, solved pages ({s['pairs']:,} pairs): rarest {s['rarest'] * 100:.2f}%, two rarest {s['two_rarest'] * 100:.2f}%, "

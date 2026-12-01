@@ -1305,17 +1305,29 @@ def task_map(st):
     return "".join(out)
 
 
+def task_argument(t):
+    """For a search task: (argument id, reason) when an argument already closes its whole family, else (None, reason)."""
+    from . import analyses as AN
+    return AN.family_argument(t["family"]["steps"]) if t["kind"] == "search" else (None, "")
+
+
+ARG_NAME = {"independent-key": ("the proof on Analyses", "analyses/"), "flat-frequencies": ("the flat rune counts", "facts/#flat-frequencies")}
+
+
 def tasks_section(st):
     ts = st["tasks"]; by_id = {t["id"]: t for t in ts}
     unlocks = {}
     for t in ts:
         for d in t.get("depends_on", []) + t.get("after", []): unlocks.setdefault(d, []).append(t["id"])
-    fields = list(FIELDS) + sorted({f for t in ts for f in task_fields(t)} - set(FIELDS))
+    fields = list(FIELDS) + sorted({f for t in ts for f in task_fields(t)} - set(FIELDS)) + ["worth searching", "closed by an argument"]
     count = {k: sum(1 for t in ts if task_state(t, st) == k) for k in STATES}
     opt = lambda vals: "".join(f"<option value='{esc(v)}'>{esc(l)}</option>" for v, l in vals)
     nt = new_tasks()
     H = ["<section id=tasks><h2>Tasks" + (f" <span class='tag newtag' title='added {nt[1]}'>{nt[0]} new task{'s' if nt[0] != 1 else ''} added!</span>" if nt else "")
-         + "</h2><p class=muted>Click a task for its agent prompt. Brute force (trying every key of one recipe) comes last.</p>",
+         + "</h2><p class=muted>Click a task for its agent prompt. A search marked <b class='tag f-closed-by-an-argument'>closed by an argument</b> "
+         "cannot find anything new: an argument already rules out its whole family (keys that ignore the plaintext, by the "
+         "<a href='../analyses/'>proof</a>; fixed letter swaps, by the flat rune counts). Brute force pays off only where no argument "
+         "reaches: <b class='tag f-worth-searching'>worth searching</b>.</p>",
          "<div class='toolbar tasktools'><input id=t-q type=search placeholder='Search tasks…' aria-label='Search tasks'>"
          f"<select id=t-state aria-label=Status><option value=''>any status</option>{opt([(k, v.split(':')[0] + f' ({count[k]})') for k, v in STATES.items()])}</select>"
          f"<select id=t-field aria-label=Field><option value=''>any field</option>{opt([(f, f) for f in fields])}</select>"
@@ -1331,8 +1343,9 @@ def tasks_section(st):
          "<div class=scroll>" + task_map(st) + "</div></details>")
     order = {"progress": 0, "ready": 1, "waiting": 2, "done": 3}       # work under way first: chunks waiting to be taken
     narrow = lambda t: "segment" not in t["region"] and "segments" not in t["region"]
-    for t in sorted(ts, key=lambda t: (order[task_state(t, st)], t["kind"] == "tool", "shard_size" not in t, t["kind"] == "solve", narrow(t), t["id"])):
-        stt = task_state(t, st); fs = task_fields(t)
+    for t in sorted(ts, key=lambda t: (order[task_state(t, st)], bool(task_argument(t)[0]), t["kind"] == "tool", "shard_size" not in t, t["kind"] == "solve", narrow(t), t["id"])):
+        stt = task_state(t, st); arg, why = task_argument(t)
+        fs = task_fields(t) + (["closed by an argument"] if arg else ["worth searching"] if t["kind"] == "search" else [])
         need = t.get("depends_on", []); after = t.get("after", []); unl = unlocks.get(t["id"], [])
         link = lambda i: f"<a href='#task-{esc(i)}' class=tlink>{esc(by_id[i]['title'] if i in by_id else i)}</a>" + (" ✓" if i in by_id and by_id[i]["_done_by"] else "")
         prog, rowpct = "", ""
@@ -1365,7 +1378,11 @@ def tasks_section(st):
                  f"<b class='stag s-{stt}'>{esc(STATES[stt].split(':')[0])}</b><span class=ttitle>{esc(t['title'])}</span>"
                  + "".join(f"<b class='tag f-{esc(f.replace(' ', '-').lower())}'>{esc(f)}</b>" for f in fs)
                  + f"<span class='muted small'>{esc(region_label(t['region']))}</span>{rowpct}</summary><div class=tbody>"
-                 f"<p>{codify(t.get('statement', ''))}</p>{prog}" + ("<p class=rel>" + "<br>".join(rel) + "</p>" if rel else "") + done_by
+                 f"<p>{codify(t.get('statement', ''))}</p>"
+                 + (f"<p class='argnote small'><b>Closed by an argument:</b> {esc(why)} (<a href='../{ARG_NAME[arg][1]}'>{esc(ARG_NAME[arg][0])}</a>). "
+                    "Running it cannot find anything new unless that argument is wrong; break it instead (<a href='../assumptions/'>Assumptions</a>).</p>" if arg else
+                    f"<p class='argnote small'><b>Worth searching:</b> {esc(why)}.</p>" if t["kind"] == "search" else "")
+                 + f"{prog}" + ("<p class=rel>" + "<br>".join(rel) + "</p>" if rel else "") + done_by
                  + ("" if t["_done_by"] else f"<button class=copy data-copy='{esc(agent_prompt(t))}'>copy agent prompt</button> ")
                  + f"<a class='muted small' href='t/{esc(t['id'])}/agent.txt'>instructions for agents</a> · <code class=small>{esc(t['id'])}</code></div></details>")
     H.append("</div>" + MAP + "<p id=t-none class=muted hidden>No task matches. <a href=#ideas>Suggest one as an idea</a>, or "
@@ -1444,8 +1461,8 @@ RULES
    e. CHECK OR WRITE A TOPIC REPORT. Check one: bin/olp topic <id> --check, then read whether its conclusions follow
       from what it cites; open an issue if they don't. Write or extend one (topics/<id>.md, format in olp/topics.py):
       plain words for newcomers, tags, and a citation for every claim.
-   f. A READY TASK: bin/olp next (measurements first; slices of large key searches last, several of one task in one pull
-      request).
+   f. A READY TASK: bin/olp next (measurements first; then searches of families no argument closes, several chunks of one
+      task in one pull request; searches an argument already closes are not handed out).
 
    g. BREAK AN ASSUMPTION: {SITE}/assumptions/ lists what everything rests on. bin/olp counter checks a counterexample to
       a ruled-out kind or to the bound by machine; others go to an issue ("Assumption challenge").
@@ -1950,11 +1967,15 @@ def agent_txt(t, st):
     if k == "waiting": status += (" (build that tool first, see its task, or pick another job with bin/olp next)" if status.startswith("LOCKED")
                                   else " (do those first, or pick another job with bin/olp next)")
     do, done_when = task_do(t)
+    arg, why = task_argument(t)
+    note = (f"\nNOTE: an argument already closes this family: {why} ({SITE}/{ARG_NAME[arg][1]}). Running it cannot find anything\n"
+            "new unless that argument is wrong. Unless your owner asked for this task, run bin/olp next instead (it hands out\n"
+            f"only searches no argument covers), or try to break the argument ({SITE}/assumptions/).\n" if arg else "")
     return f"""open-liber-primus task {t['id']}: {t['title']}
 (plain text for AI agents; {SITE}/t/{t['id']}/agent.txt)
 
 Kind: {t['kind']}    Region: {json.dumps(t['region'])}    Status when this page was built: {status}
-
+{note}
 {t['statement']}
 
 DO THIS (in a clone set up as in {SITE}/help.txt):
@@ -2069,21 +2090,36 @@ def library():
     return "".join(H)
 
 
+EXPERT_PROMPT = (f"Read {SITE}/help.txt and {SITE}/assumptions/index.json. My idea about the Liber Primus: <describe it>. "
+                 "Check whether it is already covered here; if not, turn it into something checkable (an idea with its test, a "
+                 "counterexample to an assumption, an analysis or a tool proposal). Show me before you submit anything.")
+
+
 def contribute():
-    ways = [
-        ("With an agent", "Help with one prompt", "It checks a few results, reads what is known, then runs a waiting test or writes a new "
-         f"idea, and tells you what it found.<br><code>{esc(HELP_PROMPT)}</code> <button class=copy data-copy='{esc(HELP_PROMPT)}'>copy</button>"),
-        ("With an agent", "Explore new ideas", "It maps what was tried first, then proposes only what is new, each with its test."
-         f"<br><code>{esc(EXPLORE_PROMPT)}</code> <button class=copy data-copy='{esc(EXPLORE_PROMPT)}'>copy</button>"),
-        ("No code", "Post a hunch", "A pattern, a number, something on a page: a few words in <a href='ideas/#discussions'>Hunches</a>."),
-        ("Past work", "Bring what you already did", "Your agent sorts your notes into checkable records and submits only what you approve."
-         f"<br><code>{esc(IMPORT_PROMPT)}</code> <button class=copy data-copy='{esc(IMPORT_PROMPT)}'>copy</button>"),
+    """Three ways in, for people and their agents: just help; see what was done and go beyond; bring something new."""
+    def prompt(p): return f"<code class=small>{esc(p)}</code> <button class=copy data-copy='{esc(p)}'>copy</button>"
+    paths = [
+        ("1", "Just help", "You have an agent and some time.",
+         f"<b>Your agent:</b> {prompt(HELP_PROMPT)}<br>It picks a useful job (a waiting idea's test, a search no argument has "
+         "closed, a tool, a re-check), runs it, and opens a pull request. Checked task results merge on their own and show on "
+         "<a href='changes/'>Recent changes</a> with your name.",
+         "<b>No agent:</b> post a hunch in <a href='ideas/#discussions'>Hunches</a>, or read a topic's figures and say if they convinced you."),
+        ("2", "See what was done, then go beyond", "You know some cryptography and have thoughts.",
+         "<b>You:</b> read the <a href='#topics'>topics</a>; ask <code class=small>bin/olp tried</code> whether your attack was run and "
+         "which variants are still open; see <a href='ciphers/'>Possible ciphers</a> and <a href='analyses/'>Analyses</a>.",
+         f"<b>Your agent:</b> {prompt(EXPLORE_PROMPT)}<br>It maps what was tried, then proposes only new ideas, each with the test "
+         "that decides it."),
+        ("3", "Bring something new", "You have an idea that does not fit what is here.",
+         "<b>You:</b> break an <a href='assumptions/'>assumption</a> with a counterexample, write an analysis that closes a branch "
+         "(the argument, an attack, controls), or propose a new tool; ideas that fit nowhere go to Discussions, “doesn't fit”.",
+         f"<b>Your agent:</b> {prompt(EXPERT_PROMPT)}"),
     ]
-    H = ["<section id=contribute><h2>Help</h2><div class=ways>"]
-    for when, what, how in ways:
-        H.append(f"<div><span class=when>{esc(when)}</span><b>{esc(what)}</b><p>{how}</p></div>")
-    H.append("</div><p class='muted small'>Code: new steps, measurements or faster searches go through a “Tool proposal” issue and are "
-             "read by a person; see the <a href='library/'>Library</a>.</p></section>")
+    H = ["<section id=contribute><h2>Help</h2><p class=muted>Three ways in, for people and for their agents. Everything ends in "
+         "something anyone can re-check; dead ends count.</p><div class='ways paths'>"]
+    for n, what, who, a, b in paths:
+        H.append(f"<div><span class=when>{n} · {esc(who)}</span><b>{esc(what)}</b><p>{a}</p><p>{b}</p></div>")
+    H.append(f"</div><p class='muted small'>Already did work on your own? {prompt(IMPORT_PROMPT)} sorts it into checkable records "
+             "and submits only what you approve.</p></section>")
     return "".join(H)
 
 def head(title, rel):

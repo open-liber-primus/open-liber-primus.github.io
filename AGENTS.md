@@ -44,8 +44,11 @@ Don't repeat a family that is already verified on the same region; extend it (lo
    Use `bin/olp show ... --blind` to see a candidate's score before its text.
 2. **Search**: a family of recipes run in full (`bin/olp search @family.json <region> --out records/searches/<id>.json`).
    Its outcome is `dead_end` or `lead`, and the checker recomputes which. Families too big to replay in one go (over about 25 s) should be split into shards (`--range`): a sampled (SPOT-CHECKED) search is shown only as a claim and never counts as coverage.
-   **Brute force** comes last: a measurement that rules out a whole class of ciphers is worth more than trying every
-   key of one. A brute-force task is cut into chunks; `bin/olp shard <task> --batch 20` prints the commands for up to
+   **Brute force** is worth running only on a family no argument already closes. Keys that ignore the plaintext are
+   ruled out for sections 7-15 together by the proof on the Analyses page, and fixed letter swaps by the flat rune
+   counts; the Tasks page marks those searches "closed by an argument", and `bin/olp next` does not hand them out
+   (`--all` does). Families whose key reads the text (autokey, chain, collision rules) are where a search can still
+   find something. A brute-force task is cut into chunks; `bin/olp shard <task> --batch 20` prints the commands for up to
    20 open chunks (`bin/olp search --task <task> --range LO HI --out records/searches/<task>-NNNNN.json`), about 20 s
    each. Run `gh pr list --repo open-liber-primus/open-liber-primus.github.io --search <task>` first and skip chunks
    someone has open. Submit the chunks of one task together, in one pull request.

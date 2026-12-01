@@ -84,8 +84,12 @@ def next_job():
     pairs = [(r, R.check(r, replay=False)) for r in R.load_all()]
     tasks = TK.order(TK.load()); done = {t["id"] for t in tasks if TK.done_by(t, pairs)}
     ready = [t for t in tasks if t["id"] not in done and all(d in done for d in t.get("depends_on", []))]
-    measures, quick, shards, open_ = [], [], [], []
+    from . import analyses as AN
+    every = "--all" in sys.argv
+    measures, quick, shards, open_, closed = [], [], [], [], []
     for t in ready:
+        if t["kind"] == "search" and AN.family_argument(t["family"]["steps"])[0] and not every:
+            closed.append(t); continue                  # the proof already closes this family: searching it cannot find anything new
         if t["kind"] == "search" and "shard_size" in t:
             n = F.size(t["family"]); cv = TK.coverage(t, pairs)
             for j, (lo, hi) in enumerate(TK.shards(t, n)):
@@ -98,7 +102,8 @@ def next_job():
         elif not busy(t["id"]): open_.append(t)
     if busy_text is None: print("note: could not list open pull requests (is `gh` signed in?); someone may already be on this job.\n")
     out_dir = {"measure": "measurements", "search": "searches"}
-    # analysis first: a measurement can rule out a whole class of ciphers; brute force only confirms one family
+    # analysis first: a measurement can rule out a whole class of ciphers. Searches are handed out only where no argument
+    # already closes the family (olp/analyses.py family_argument); those are where brute force can still find something.
     if measures or quick:
         t = random.choice(measures or quick); cmd = "measure" if t["kind"] == "measure" else "search"
         print(f"JOB  task {t['id']}: {t['title']}\n     {t['statement']}\n")
@@ -111,14 +116,15 @@ def next_job():
         print(f"JOB  open problem {t['id']}: {t['title']}\n     {t['statement']}\n")
         print("  Read the records on this region (bin/olp status; records/*/<segment>-*.json and their notes), then")
         print("  design a search that has not been run there (see AGENTS.md). A verified dead end is a result.")
-    elif shards:                                        # brute force last; up to 20 chunks of one task in one pull request
+    elif shards:                                        # brute force of open families; up to 20 chunks of one task in one PR
         t = random.choice(shards)[0]; batch = [x for x in shards if x[0] is t][:20]
         print(f"JOB  {len(batch)} brute-force chunk(s) of task {t['id']}: {t['title']}\n     about 20 s each; submit them together in ONE pull request\n")
         for _, j, lo, hi, rid in batch:
             print(f"  bin/olp search --task {t['id']} --range {lo} {hi} --out records/searches/{rid}.json")
     else:
-        print("Nothing is ready right now: every task is done, taken, or waiting on another. Stop here, or propose a")
-        print("task (issue template \"Task proposal\")."); return 0
+        print("Nothing useful is ready right now: every task is done, taken, waiting on another" + (f", or a search the proof on the Analyses page\nalready closes ({len(closed)} such tasks; bin/olp next --all hands them out anyway)" if closed else "") + ".")
+        print("Other ways to help: run a waiting idea's test (bin/olp ideas), try to break an assumption (bin/olp counter), check a")
+        print("topic (bin/olp topic <id> --check), or propose a task (issue template \"Task proposal\")."); return 0
     print("\nThen: bin/olp check <the files> must say VERIFIED; submit with the commands in AGENTS.md (Submit): one record")
     print("per pull request, except chunks of one brute-force task, which go together. Run `bin/olp next` again for more.")
     return 0

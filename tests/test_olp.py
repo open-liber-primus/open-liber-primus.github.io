@@ -679,6 +679,15 @@ class Counterexamples(unittest.TestCase):
         self.assertEqual(CX.kind("repeating-key-doublets", 12, {"vars": {"key": [3], "lit": {"runes": ["x"]}}})["verdict"], "NOT A MEMBER")
         self.assertEqual(CX.kind("repeating-key-doublets", 12, {"vars": {"key": list(range(61)) , "lit": {}}})["verdict"], "NOT A MEMBER")
 
+    def test_which_families_an_argument_closes(self):
+        from olp import analyses as AN
+        arg = lambda *ops: AN.family_argument([{"op": o} for o in ops])[0]
+        self.assertEqual(arg("vigenere"), "independent-key"); self.assertEqual(arg("stream"), "independent-key")
+        self.assertEqual(arg("substitution", "vigenere"), "independent-key")   # swap after the key in encryption: covered
+        self.assertIsNone(arg("vigenere", "substitution"))                      # swap before the key (Quagmire): not covered
+        self.assertIsNone(arg("autokey")); self.assertIsNone(arg("difference", "vigenere"))   # the key reads the text
+        self.assertEqual(arg("affine"), "flat-frequencies")                     # no key at all
+
     def test_assumptions_cite_what_exists(self):
         from olp import topics as TP
         A = json.load(open(os.path.join(R.ROOT, "olp", "data", "assumptions.json"), encoding="utf-8"))["assumptions"]
