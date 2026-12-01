@@ -31,7 +31,13 @@ Solvers have known this for years; the community wiki has said so since 2022, an
 [figure:analysis:independent-key]
 
 ## The best-fitting idea
-A collision rule: when the next rune would repeat the previous one, the encryptor moves the key on and encrypts again, most of the time (about 4 times in 5). It reproduces the rate and leaves everything else random-looking [issue:25]. Rule-free key searches cannot see such a cipher; it needs rule-aware decoding [task:tool-collision-skip-op], which unlocks tests of repeating keys and streams under the rule [task:search-seg12-streams-retry].
+A collision rule: when the next rune would repeat the previous one, the encryptor moves the key on and encrypts again, most of the time (about 4 times in 5). It reproduces the rate and leaves everything else random-looking [issue:25].
+
+The other text-dependent ciphers the library can express are ruled out: plaintext autokey [kind:autokey-plain-doublets], ciphertext autokey [kind:ciphertext-autokey-doublets] and chain ciphers with a key that ignores the plaintext [analysis:chain-key]. See [topic:autokey].
+
+Simulated on English, the rule with a prime or totient key stream reproduces every measured fact: 0.7% repeats, flat counts, no period, a near-flat text after undoing a chain. Short repeating keys do not: retries shift their phase but leave the counts uneven, so the flat counts rule them out with or without the rule. Rule-free searches cannot see this cipher at all: with the right key they score like random runes, because the key falls out of step at the first retry.
+
+The rule-aware decoder now exists (`retry` on the `vigenere` and `stream` steps, [task:tool-collision-skip-op]). With the right key it recovers 99.8% of the runes. It unlocks searches of the streams under the rule, section by section [task:search-seg12-streams-retry].
 
 ## How to help
-Build the rule-aware decoder, or propose another text-dependent rule that fits 86 and is testable.
+Run the stream searches under the rule once they unlock (chunks of about 20 s, `bin/olp next`). Or propose another rule that reacts to the text, fits the 86 repeats, and can be tested.

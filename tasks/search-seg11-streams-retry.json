@@ -1,57 +1,58 @@
 {
-  "id": "search-seg11-streams-retry",
-  "title": "The four streams under the collision-retry rule, segment 11 (locked)",
-  "kind": "search",
-  "region": {
-    "segment": 11
-  },
-  "family": {
-    "steps": [
-      {
-        "op": "stream",
-        "name": {
-          "var": "s"
-        },
-        "skip": {
-          "var": "skip"
-        },
-        "mode": {
-          "var": "m"
-        },
-        "retry": {
-          "q": 0.8075
-        }
-      }
-    ],
-    "vars": {
-      "s": {
-        "values": [
-          "primes",
-          "totient_primes",
-          "fibonacci",
-          "naturals"
-        ]
-      },
-      "skip": {
-        "range": [
-          0,
-          199
-        ]
-      },
-      "m": {
-        "values": [
-          "sub",
-          "add"
-        ]
-      }
+ "id": "search-seg11-streams-retry",
+ "title": "The four streams under the collision-retry rule, segment 11 (locked)",
+ "kind": "search",
+ "region": {
+  "segment": 11
+ },
+ "family": {
+  "steps": [
+   {
+    "op": "stream",
+    "name": {
+     "var": "s"
+    },
+    "skip": {
+     "var": "skip"
+    },
+    "mode": {
+     "var": "m"
+    },
+    "retry": {
+     "q": 0.8075
     }
-  },
-  "statement": "Prime, totient, Fibonacci and natural streams, skips 0-199, subtract or add (1,600 keys), decoded with the collision-retry rule of #25 (q = 0.8075). Rule-free, a stream almost never comes back into phase after the first retry, so none of the recorded stream dead ends covers this. Unlocks when tool-collision-skip-op lands.",
-  "fields": [
-    "Cryptography"
+   }
   ],
-  "depends_on": [
-    "tool-collision-skip-op"
-  ],
-  "proposed_by": "Dauriel"
+  "vars": {
+   "s": {
+    "values": [
+     "primes",
+     "totient_primes",
+     "fibonacci",
+     "naturals"
+    ]
+   },
+   "skip": {
+    "range": [
+     0,
+     199
+    ]
+   },
+   "m": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   }
+  }
+ },
+ "statement": "Prime, totient, Fibonacci and natural streams, skips 0-199, subtract or add (1,600 keys), decoded with the collision-retry rule of #25 (q = 0.8075). Rule-free, a stream almost never comes back into phase after the first retry, so none of the recorded stream dead ends covers this. Unlocks when tool-collision-skip-op lands. Screen (2026-12-01): under the rule, prime and totient streams reproduce every measured fact on English (0.7% repeats, flat counts, no period, a near-flat differenced text); the naturals leave their constant key step in the differenced text (IoC 1.17 on English, the pages about 1.03), and Fibonacci repeats every 14 terms mod 29, which shows in the raw counts (1.05) and the periods (1.18). With the right key the decoder recovers 99.8% of the runes.",
+ "fields": [
+  "Cryptography"
+ ],
+ "depends_on": [
+  "tool-collision-skip-op"
+ ],
+ "proposed_by": "Dauriel",
+ "shard_size": 170
 }

@@ -59,6 +59,12 @@ def proof_id(rec):
     if rec.get("kind") == "class_test" and "reduce" in rec: keep["reduce"] = rec["reduce"]
     return hashlib.sha256(canon(keep).encode()).hexdigest()
 
+def cost_weight(fam):
+    """Plain rune-steps one member costs per rune: 1, or 150 when a step decodes the collision-retry rule
+    (Viterbi over hidden retries, measured: ~60 ms per 1,000 runes; 150 leaves a margin)."""
+    return 150 if any(isinstance(s, dict) and "retry" in s for s in fam["steps"]) else 1
+
+
 def _region(rec):
     c = corpus.load(); a, b = c.span(rec["region"]); return c, a, b
 
@@ -116,11 +122,11 @@ def check(rec, replay=True):
             if not lo <= bi < hi: return _fail(f"best member {bi} is outside the range {lo}..{hi - 1}")
             got = S.score(_run(F.member(fam, bi), c, a, b))
             if abs(got - bs) > 1e-6: return _fail(f"best member {bi} scores {got:.6f}, record says {bs}")
-            full = (hi - lo) * n <= FULL_BUDGET
+            wgt = cost_weight(fam); full = (hi - lo) * n * wgt <= FULL_BUDGET
             if not replay: idx = []
             elif full: idx = range(lo, hi)
             else:
-                k = max(50, SPOT_BUDGET // max(n, 1)); rng = random.Random(proof_id(rec))
+                k = max(20, SPOT_BUDGET // max(n * wgt, 1)); rng = random.Random(proof_id(rec))
                 idx = sorted(set(lo + rng.randrange(hi - lo) for _ in range(k)))
             stru = "best_structure" in rec or "structure_outcome" in rec
             if stru:
@@ -142,7 +148,8 @@ def check(rec, replay=True):
             if rec["outcome"] != want: return _fail(f"outcome should be {want!r}", evidence=ev)
             pw = P.power(n, ev["bits"])
             out = {"status": "verified" if full else "spot-checked", "replayed": len(idx), "size": size, "evidence": ev,
-                   "power": pw, "excludes": rec["outcome"] == "dead_end" and full and pw >= P.EXCLUDES}
+                   "power": pw, "excludes": rec["outcome"] == "dead_end" and full and pw >= P.EXCLUDES and wgt == 1}
+            # a retry dead end does not claim to exclude its family until its power is measured under the rule
             if stru:
                 sv = SG.evidence(_run(F.member(fam, gi), c, a, b), search_bits(fam, gi, n))
                 want = "lead" if sv["significant"] else "dead_end"

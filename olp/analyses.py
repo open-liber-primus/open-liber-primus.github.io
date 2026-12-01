@@ -203,6 +203,8 @@ def family_argument(steps):
     step frequencies, so the bound does not apply. A step that reads the text (autokey, difference) is not covered;
     neither is any op this function does not know."""
     ops = [s.get("op") for s in steps if isinstance(s, dict)]
+    if any(isinstance(s, dict) and "retry" in s for s in steps):
+        return None, "the key reacts to the text (collision-retry rule, #25): no argument here covers it"
     if ops == ["autokey"]:
         return "repeated-neighbours", ("plaintext autokey leaves 2.4-5.4% repeated neighbours on English for every primer of 1-20 runes; "
                                        "the class test rules it out on all 8 unsolved sections")

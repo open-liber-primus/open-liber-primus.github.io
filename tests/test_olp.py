@@ -488,7 +488,7 @@ class Tasks(unittest.TestCase):
             if t["kind"] == "search":
                 self.assertGreater(F.size(t["family"]), 0)
                 a, b = c.span(t["region"])                                          # each record (or chunk) replays in full
-                self.assertLessEqual(int(t.get("shard_size", F.size(t["family"]))) * (b - a), R.FULL_BUDGET, t["id"])
+                self.assertLessEqual(int(t.get("shard_size", F.size(t["family"]))) * (b - a) * R.cost_weight(t["family"]), R.FULL_BUDGET, t["id"])
             locked = any(ids[d]["kind"] == "tool" and not ids[d].get("landed") for d in t.get("depends_on", []))
             if t["kind"] == "measure" and not locked: self.assertIn(t["statistic"], ST.STATS, t["id"])   # built, or locked until it is
             if t["kind"] == "search" and not locked:                              # every op exists and member 0 runs
@@ -717,6 +717,69 @@ class Counterexamples(unittest.TestCase):
         for a in A:
             for ref in a["rests_on"]:
                 k, i = ref.split(":", 1); self.assertIn(i, ids[k], f"{a['id']}: {ref}")
+
+
+class CollisionRetry(unittest.TestCase):
+    """The retry decoder (tool-collision-skip-op, #25): when the next cipher rune would repeat the previous one, the
+    encryptor steps the key on and enciphers again with probability q. Encryptor here; decoder in olp/transforms.py."""
+    Q = 0.8075
+
+    @staticmethod
+    def encrypt(plain, key, mode, q, rng):
+        sign = -1 if mode == "sub" else 1; out = []; j = 0
+        for p in plain:
+            c = (p - sign * key[j]) % 29
+            while out and c == out[-1] and rng.random() < q: j += 1; c = (p - sign * key[j]) % 29
+            out.append(c); j += 1
+        return out
+
+    def stream(self, skip, m):
+        it = T.STREAMS["primes"]()
+        for _ in range(skip): next(it)
+        return [next(it) % 29 for _ in range(m)]
+
+    def test_planted_key_is_recovered_and_significant(self):
+        from olp import bits as Bi
+        t = P.control_text(); n = 1021; plain = t[300:300 + n]; rng = random.Random(21)
+        c = self.encrypt(plain, self.stream(41, 2 * n + 8), "sub", self.Q, rng)
+        self.assertLess(sum(c[i] == c[i - 1] for i in range(1, n)) / (n - 1), 0.015)            # the rule suppresses repeats
+        steps = [{"op": "stream", "name": "primes", "skip": 41, "retry": {"q": self.Q}}]
+        out = T.apply(steps, c, list(range(n)))
+        self.assertGreaterEqual(sum(a == b for a, b in zip(out, plain)) / n, 0.99)
+        self.assertTrue(S.evidence(out, Bi.recipe_bits(steps, n))["significant"])
+        free = T.apply([{"op": "stream", "name": "primes", "skip": 41}], c, list(range(n)))   # rule-free: lost after the first retry
+        self.assertFalse(S.evidence(free, Bi.recipe_bits(steps, n))["significant"])
+        self.assertEqual(out, T.apply(steps, c, list(range(n))))                                # deterministic
+
+    def test_random_runes_stay_random(self):
+        from olp import bits as Bi
+        rng = random.Random(5); n = 1021
+        for skip in (0, 7, 99):
+            steps = [{"op": "stream", "name": "primes", "skip": skip, "retry": {"q": self.Q}}]
+            r = [rng.randrange(29) for _ in range(n)]
+            self.assertFalse(S.evidence(T.apply(steps, r, list(range(n))), Bi.recipe_bits(steps, n))["significant"])
+
+    def test_literal_runes_are_copied_and_use_no_key(self):
+        F_ = from_latin("F")[0]
+        c = [5, F_, 9, 9, 3]
+        out = T.apply([{"op": "vigenere", "key": [1, 2, 3, 4, 5], "literal": {"runes": ["ᚠ"]}, "retry": {"q": 0.5}}], c, list(range(5)))
+        self.assertEqual(out[1], F_)
+        self.assertEqual(out[0], (5 - 1) % 29); self.assertEqual(out[2], (9 - 2) % 29)          # the copied F used no key rune
+
+    def test_no_inverse_and_bits_charged_and_open(self):
+        from olp import bits as Bi, analyses as AN
+        with self.assertRaises(ValueError): T.invert({"op": "vigenere", "key": [1], "retry": {"q": 0.8}}, [1, 2], [0, 1])
+        base = Bi.recipe_bits([{"op": "stream", "name": "primes", "skip": 3}], 1000)
+        self.assertGreater(Bi.recipe_bits([{"op": "stream", "name": "primes", "skip": 3, "retry": {"q": 0.8}}], 1000), base + 2 * 1000 / 29)
+        self.assertIsNone(AN.family_argument([{"op": "stream", "retry": {"q": 0.8}}])[0])
+        with self.assertRaises(ValueError): T.apply([{"op": "stream", "name": "primes", "retry": {"q": 1.0}}], [1, 2, 3], [0, 1, 2])
+
+    def test_a_retry_search_verifies_but_does_not_claim_to_exclude(self):
+        fam = {"steps": [{"op": "stream", "name": "primes", "skip": {"var": "s"}, "retry": {"q": self.Q}}], "vars": {"s": {"range": [0, 3]}}}
+        rec, _, _ = R.search_record(fam, {"page": 30})
+        rec.update({"id": "t", "author": "t"})
+        res = R.check(rec)
+        self.assertEqual(res["status"], "verified"); self.assertFalse(res["excludes"])
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)
