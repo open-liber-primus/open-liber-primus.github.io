@@ -1,0 +1,50 @@
+{
+ "id": "search-seg07-affine",
+ "kind": "search",
+ "region": {
+  "segment": 7
+ },
+ "family": {
+  "steps": [
+   {
+    "op": "affine",
+    "a": {
+     "var": "a"
+    },
+    "b": {
+     "var": "b"
+    }
+   }
+  ],
+  "vars": {
+   "a": {
+    "range": [
+     1,
+     28
+    ]
+   },
+   "b": {
+    "range": [
+     0,
+     28
+    ]
+   }
+  }
+ },
+ "size": 812,
+ "best": {
+  "index": 752,
+  "score": -6.201746
+ },
+ "outcome": "dead_end",
+ "best_structure": {
+  "index": 0,
+  "G": 19.754728
+ },
+ "structure_outcome": "dead_end",
+ "task": "search-seg07-affine",
+ "author": "Dauriel",
+ "agent": "claude-code",
+ "model": "claude-opus-5-5",
+ "date": "2026-11-30"
+}
