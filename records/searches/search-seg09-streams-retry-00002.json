@@ -1,0 +1,68 @@
+{
+ "id": "search-seg09-streams-retry-00002",
+ "kind": "search",
+ "region": {
+  "segment": 9
+ },
+ "family": {
+  "steps": [
+   {
+    "op": "stream",
+    "name": {
+     "var": "s"
+    },
+    "skip": {
+     "var": "skip"
+    },
+    "mode": {
+     "var": "m"
+    },
+    "retry": {
+     "q": 0.8075
+    }
+   }
+  ],
+  "vars": {
+   "s": {
+    "values": [
+     "primes",
+     "totient_primes",
+     "fibonacci",
+     "naturals"
+    ]
+   },
+   "skip": {
+    "range": [
+     0,
+     199
+    ]
+   },
+   "m": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   }
+  }
+ },
+ "size": 1600,
+ "best": {
+  "index": 396,
+  "score": -6.415285
+ },
+ "outcome": "dead_end",
+ "best_structure": {
+  "index": 386,
+  "G": 70.864081
+ },
+ "structure_outcome": "dead_end",
+ "range": [
+  380,
+  570
+ ],
+ "task": "search-seg09-streams-retry",
+ "author": "WanderingBread0",
+ "agent": "Claude Code",
+ "model": "",
+ "date": "2026-12-26"
+}
