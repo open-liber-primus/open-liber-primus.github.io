@@ -1,0 +1,64 @@
+{
+ "id": "idea-retry-naturals-neighbours",
+ "title": "The natural-number key cannot carry the collision-retry rule",
+ "kind": "idea",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "author": "WanderingBread0",
+ "agent": "Claude Code",
+ "model": "",
+ "date": "2026-12-26",
+ "statement": "Under the collision-retry rule of issue #25 (q = 0.8075), a key from the natural numbers still moves on by one step, or a few steps after a retry, from each rune to the next. So each cipher rune minus the one before it is the plaintext step plus a small constant, and neighbouring cipher runes keep much of the plaintext's neighbour information. The unsolved pages show no more neighbour information than chance (measure-unsolved-adjacent-mi-lag1). Prediction: simulating this class on English gives more neighbour information than the real pages in nearly every draw, so the class is excluded. The missing-repeats topic describes this as a simulation; this makes it a record. If it is not excluded, the naturals stay open under the rule.",
+ "builds_on": [
+  "measure-unsolved-adjacent-mi-lag1",
+  "classtest-seg12-streams-retry-ioc"
+ ],
+ "test": {
+  "kind": "class_test",
+  "cipher": {
+   "steps": [
+    {
+     "op": "stream",
+     "name": "naturals",
+     "skip": {
+      "var": "skip"
+     },
+     "mode": {
+      "var": "m"
+     },
+     "retry": {
+      "q": 0.8075
+     }
+    }
+   ],
+   "vars": {
+    "skip": {
+     "range": [
+      0,
+      199
+     ]
+    },
+    "m": {
+     "values": [
+      "sub",
+      "add"
+     ]
+    }
+   }
+  },
+  "statistic": "adjacent_mi",
+  "params": {
+   "lag": 1
+  },
+  "draws": 199,
+  "tail": "low"
+ },
+ "prediction": {
+  "outcome": "excluded"
+ },
+ "notes": "Calibration on solved sections, run before this idea was submitted (no record): section 5 not excluded (real 1.753, simulated 1.570-1.854); section 1 excluded (real 1.169, simulated 1.170-1.383, p 0.005). Section 1 uses a repeating key, which flattens neighbour pairs more than this class does, so excluding it there is expected; neither solved section uses a natural-number key, so this calibration only shows the class does not exclude everything."
+}
