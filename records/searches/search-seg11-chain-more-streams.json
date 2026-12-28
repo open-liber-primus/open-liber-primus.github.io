@@ -1,0 +1,76 @@
+{
+ "id": "search-seg11-chain-more-streams",
+ "kind": "search",
+ "region": {
+  "segment": 11
+ },
+ "family": {
+  "steps": [
+   {
+    "op": "difference"
+   },
+   {
+    "op": "stream",
+    "name": {
+     "var": "s"
+    },
+    "skip": {
+     "var": "skip"
+    },
+    "mode": {
+     "var": "m"
+    }
+   }
+  ],
+  "vars": {
+   "s": {
+    "values": [
+     "phi",
+     "lucas",
+     "squares",
+     "cubes",
+     "triangular",
+     "pow2",
+     "pow3",
+     "prime_gaps",
+     "emirps",
+     "phi_phi_primes",
+     "primes_at_phi",
+     "p3301",
+     "pi_digits",
+     "catalan",
+     "lazy_caterer",
+     "cake"
+    ]
+   },
+   "skip": {
+    "range": [
+     0,
+     199
+    ]
+   },
+   "m": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   }
+  }
+ },
+ "size": 6400,
+ "best": {
+  "index": 4753,
+  "score": -6.297076
+ },
+ "outcome": "dead_end",
+ "best_structure": {
+  "index": 2707,
+  "G": 89.312429
+ },
+ "structure_outcome": "dead_end",
+ "author": "WanderingBread0",
+ "agent": "Claude Code",
+ "model": "claude-sonnet-5-6",
+ "date": "2026-12-26",
+ "notes": "Re-runs part of report-leo-chain-sequence-keys: keys on the differences mod 29 (each rune minus the one before), starts 0-199, add and subtract, for the 16 library sequences beyond the four in the segNN-chain-streams records. It does not cover every sequence in that report, nor its mod 28 increments or bijections. A chain cipher whose key ignores the plaintext is already ruled out on sections 7-15 together (analysis chain-key); this checks one section alone."
+}
