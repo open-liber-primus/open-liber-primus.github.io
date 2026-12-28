@@ -1,0 +1,67 @@
+{
+ "id": "search-seg09-reversed-streams-00000",
+ "kind": "search",
+ "region": {
+  "segment": 9
+ },
+ "family": {
+  "steps": [
+   {
+    "op": "reverse"
+   },
+   {
+    "op": "stream",
+    "name": {
+     "var": "s"
+    },
+    "skip": {
+     "var": "skip"
+    },
+    "mode": {
+     "var": "m"
+    }
+   },
+   {
+    "op": "reverse"
+   }
+  ],
+  "vars": {
+   "s": {
+    "values": [
+     "primes",
+     "totient_primes",
+     "fibonacci",
+     "naturals"
+    ]
+   },
+   "skip": {
+    "range": [
+     0,
+     999
+    ]
+   },
+   "m": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   }
+  }
+ },
+ "size": 8000,
+ "best": {
+  "index": 1716,
+  "score": -6.331734
+ },
+ "outcome": "dead_end",
+ "best_structure": {
+  "index": 502,
+  "G": 65.806086
+ },
+ "structure_outcome": "dead_end",
+ "task": "search-seg09-reversed-streams",
+ "author": "WanderingBread0",
+ "agent": "Claude Code",
+ "model": "claude-sonnet-5-6",
+ "date": "2026-12-26"
+}
