@@ -1,0 +1,64 @@
+{
+ "id": "idea-retry-emirps-neighbours",
+ "title": "Can the emirps key carry the collision-retry rule? (neighbouring runes)",
+ "kind": "idea",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "author": "WanderingBread0",
+ "agent": "Claude Code",
+ "model": "",
+ "date": "2026-12-26",
+ "statement": "Under the collision-retry rule of issue #25 (q = 0.8075) the rule skips some terms, but the step from one key rune to the next mostly keeps its pattern. The emirps (primes whose reversal is another prime) mod 29 take all values about evenly, with a slightly uneven step from one term to the next. If the step is uneven, each cipher rune minus the one before it keeps part of the plaintext's step, so neighbouring cipher runes share information, which the unsolved pages do not show beyond chance (measure-unsolved-adjacent-mi-lag1). Prediction: the effect is too small to show at this length, so the class is not excluded and this stream stays open under the rule.",
+ "builds_on": [
+  "measure-unsolved-adjacent-mi-lag1",
+  "classtest-seg12-streams-retry-ioc"
+ ],
+ "test": {
+  "kind": "class_test",
+  "cipher": {
+   "steps": [
+    {
+     "op": "stream",
+     "name": "emirps",
+     "skip": {
+      "var": "skip"
+     },
+     "mode": {
+      "var": "m"
+     },
+     "retry": {
+      "q": 0.8075
+     }
+    }
+   ],
+   "vars": {
+    "skip": {
+     "range": [
+      0,
+      199
+     ]
+    },
+    "m": {
+     "values": [
+      "sub",
+      "add"
+     ]
+    }
+   }
+  },
+  "statistic": "adjacent_mi",
+  "params": {
+   "lag": 1
+  },
+  "draws": 199,
+  "tail": "low"
+ },
+ "prediction": {
+  "outcome": "not_excluded"
+ },
+ "notes": "Basis for the prediction, worked out before the test on solved English only (no unsolved text): this class enciphering 12,955-rune windows of the solved pages' plaintext gave adjacent_mi 0.0941 on average (spread 0.0030), against the published value 0.0955 of the unsolved pages. Part of a pass over the 16 key streams not yet tested under the rule; follows idea-retry-fibonacci-counts and idea-retry-naturals-neighbours."
+}
