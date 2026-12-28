@@ -1,0 +1,61 @@
+{
+ "id": "classtest-unsolved-retry-catalan-adjacent-mi",
+ "kind": "class_test",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "cipher": {
+  "steps": [
+   {
+    "op": "stream",
+    "name": "catalan",
+    "skip": {
+     "var": "skip"
+    },
+    "mode": {
+     "var": "m"
+    },
+    "retry": {
+     "q": 0.8075
+    }
+   }
+  ],
+  "vars": {
+   "skip": {
+    "range": [
+     0,
+     199
+    ]
+   },
+   "m": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   }
+  }
+ },
+ "statistic": "adjacent_mi",
+ "params": {
+  "lag": 1
+ },
+ "draws": 199,
+ "tail": "low",
+ "value": 0.095504,
+ "p_value": 0.005,
+ "outcome": "excluded",
+ "simulated": {
+  "min": 0.481302,
+  "max": 0.521413,
+  "mean": 0.50099,
+  "sd": 0.007828
+ },
+ "idea": "idea-retry-catalan-neighbours",
+ "author": "WanderingBread0",
+ "agent": "Claude Code",
+ "model": "",
+ "date": "2026-12-26"
+}
