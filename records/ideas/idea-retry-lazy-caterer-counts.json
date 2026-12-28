@@ -1,0 +1,62 @@
+{
+ "id": "idea-retry-lazy-caterer-counts",
+ "title": "Can the lazy caterer key carry the collision-retry rule? (rune counts)",
+ "kind": "idea",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "author": "WanderingBread0",
+ "agent": "Claude Code",
+ "model": "",
+ "date": "2026-12-26",
+ "statement": "Under the collision-retry rule of issue #25 (q = 0.8075) the rule skips some terms, but every key rune still comes from the same values. The lazy caterer numbers mod 29 repeat every 29 terms and take only 15 of the 29 values. A key whose values are uneven leaves the rune counts uneven, raising the index of coincidence above the flat value of the unsolved pages (measure-unsolved-ioc). Prediction: the class is excluded on the unsolved pages.",
+ "builds_on": [
+  "measure-unsolved-ioc",
+  "classtest-seg12-short-keys-retry-ioc"
+ ],
+ "test": {
+  "kind": "class_test",
+  "cipher": {
+   "steps": [
+    {
+     "op": "stream",
+     "name": "lazy_caterer",
+     "skip": {
+      "var": "skip"
+     },
+     "mode": {
+      "var": "m"
+     },
+     "retry": {
+      "q": 0.8075
+     }
+    }
+   ],
+   "vars": {
+    "skip": {
+     "range": [
+      0,
+      199
+     ]
+    },
+    "m": {
+     "values": [
+      "sub",
+      "add"
+     ]
+    }
+   }
+  },
+  "statistic": "ioc",
+  "params": {},
+  "draws": 199,
+  "tail": "low"
+ },
+ "prediction": {
+  "outcome": "excluded"
+ },
+ "notes": "Basis for the prediction, worked out before the test on solved English only (no unsolved text): this class enciphering 12,955-rune windows of the solved pages' plaintext gave ioc 1.0266 on average (spread 0.0032), against the published value 0.9999 of the unsolved pages. Part of a pass over the 16 key streams not yet tested under the rule; follows idea-retry-fibonacci-counts and idea-retry-naturals-neighbours."
+}
