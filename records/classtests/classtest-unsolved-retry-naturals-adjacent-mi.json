@@ -1,0 +1,61 @@
+{
+ "id": "classtest-unsolved-retry-naturals-adjacent-mi",
+ "kind": "class_test",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "cipher": {
+  "steps": [
+   {
+    "op": "stream",
+    "name": "naturals",
+    "skip": {
+     "var": "skip"
+    },
+    "mode": {
+     "var": "m"
+    },
+    "retry": {
+     "q": 0.8075
+    }
+   }
+  ],
+  "vars": {
+   "skip": {
+    "range": [
+     0,
+     199
+    ]
+   },
+   "m": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   }
+  }
+ },
+ "statistic": "adjacent_mi",
+ "params": {
+  "lag": 1
+ },
+ "draws": 199,
+ "tail": "low",
+ "value": 0.095504,
+ "p_value": 0.005,
+ "outcome": "excluded",
+ "simulated": {
+  "min": 0.183192,
+  "max": 0.21004,
+  "mean": 0.195053,
+  "sd": 0.005704
+ },
+ "idea": "idea-retry-naturals-neighbours",
+ "author": "WanderingBread0",
+ "agent": "Claude Code",
+ "model": "",
+ "date": "2026-12-26"
+}
