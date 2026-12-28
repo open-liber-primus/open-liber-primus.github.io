@@ -1,0 +1,59 @@
+{
+ "id": "classtest-unsolved-retry-cake-ioc",
+ "kind": "class_test",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "cipher": {
+  "steps": [
+   {
+    "op": "stream",
+    "name": "cake",
+    "skip": {
+     "var": "skip"
+    },
+    "mode": {
+     "var": "m"
+    },
+    "retry": {
+     "q": 0.8075
+    }
+   }
+  ],
+  "vars": {
+   "skip": {
+    "range": [
+     0,
+     199
+    ]
+   },
+   "m": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   }
+  }
+ },
+ "statistic": "ioc",
+ "params": {},
+ "draws": 199,
+ "tail": "low",
+ "value": 0.999874,
+ "p_value": 0.005,
+ "outcome": "excluded",
+ "simulated": {
+  "min": 1.018089,
+  "max": 1.036955,
+  "mean": 1.025693,
+  "sd": 0.003961
+ },
+ "idea": "idea-retry-cake-counts",
+ "author": "WanderingBread0",
+ "agent": "Claude Code",
+ "model": "",
+ "date": "2026-12-26"
+}
