@@ -1,0 +1,61 @@
+{
+ "id": "classtest-unsolved-retry-emirps-adjacent-mi",
+ "kind": "class_test",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "cipher": {
+  "steps": [
+   {
+    "op": "stream",
+    "name": "emirps",
+    "skip": {
+     "var": "skip"
+    },
+    "mode": {
+     "var": "m"
+    },
+    "retry": {
+     "q": 0.8075
+    }
+   }
+  ],
+  "vars": {
+   "skip": {
+    "range": [
+     0,
+     199
+    ]
+   },
+   "m": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   }
+  }
+ },
+ "statistic": "adjacent_mi",
+ "params": {
+  "lag": 1
+ },
+ "draws": 199,
+ "tail": "low",
+ "value": 0.095504,
+ "p_value": 0.81,
+ "outcome": "not_excluded",
+ "simulated": {
+  "min": 0.088766,
+  "max": 0.099005,
+  "mean": 0.093908,
+  "sd": 0.001934
+ },
+ "idea": "idea-retry-emirps-neighbours",
+ "author": "WanderingBread0",
+ "agent": "Claude Code",
+ "model": "",
+ "date": "2026-12-26"
+}
