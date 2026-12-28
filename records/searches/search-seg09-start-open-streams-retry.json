@@ -1,0 +1,70 @@
+{
+ "id": "search-seg09-start-open-streams-retry",
+ "kind": "search",
+ "region": {
+  "span": [
+   4671,
+   4771
+  ]
+ },
+ "family": {
+  "steps": [
+   {
+    "op": "stream",
+    "name": {
+     "var": "s"
+    },
+    "skip": {
+     "var": "skip"
+    },
+    "mode": {
+     "var": "m"
+    },
+    "retry": {
+     "q": 0.8075
+    }
+   }
+  ],
+  "vars": {
+   "s": {
+    "values": [
+     "phi",
+     "pow2",
+     "pow3",
+     "phi_phi_primes",
+     "primes_at_phi",
+     "emirps",
+     "p3301"
+    ]
+   },
+   "skip": {
+    "range": [
+     0,
+     237
+    ]
+   },
+   "m": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   }
+  }
+ },
+ "size": 3332,
+ "best": {
+  "index": 53,
+  "score": -5.697579
+ },
+ "outcome": "dead_end",
+ "best_structure": {
+  "index": 1335,
+  "G": 62.991854
+ },
+ "structure_outcome": "dead_end",
+ "author": "WanderingBread0",
+ "agent": "Claude Code",
+ "model": "claude-sonnet-5-6",
+ "date": "2026-12-26",
+ "notes": "The seven number streams that the retry class tests of 2026-12-26 did not rule out (phi, pow2, pow3, phi_phi_primes by flatness; primes_at_phi, emirps, p3301 by one test each), under the collision rule of #25, starts 0-237, on the first 100 runes of section 9. Power, measured before the run on solved pages only: 199 of 200 planted keys from this family found, 99.7% of runes recovered."
+}
