@@ -1,0 +1,62 @@
+{
+ "id": "idea-retry-fibonacci-counts",
+ "title": "The Fibonacci key cannot carry the collision-retry rule",
+ "kind": "idea",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "author": "WanderingBread0",
+ "agent": "Claude Code",
+ "model": "",
+ "date": "2026-12-26",
+ "statement": "The Fibonacci numbers mod 29 repeat every 14 terms and take only 10 of the 29 values, so even when the collision-retry rule of issue #25 (q = 0.8075) skips terms, every key rune comes from those 10 values. A key with so few values leaves the rune counts uneven, raising the index of coincidence above the flat value of the unsolved pages (measure-unsolved-ioc), as short repeating keys do under the rule (classtest-seg12-short-keys-retry-ioc). Prediction: the class is excluded on the unsolved pages. The missing-repeats topic describes this as a simulation; this makes it a record. If it is not excluded, Fibonacci stays open under the rule.",
+ "builds_on": [
+  "measure-unsolved-ioc",
+  "classtest-seg12-short-keys-retry-ioc"
+ ],
+ "test": {
+  "kind": "class_test",
+  "cipher": {
+   "steps": [
+    {
+     "op": "stream",
+     "name": "fibonacci",
+     "skip": {
+      "var": "skip"
+     },
+     "mode": {
+      "var": "m"
+     },
+     "retry": {
+      "q": 0.8075
+     }
+    }
+   ],
+   "vars": {
+    "skip": {
+     "range": [
+      0,
+      199
+     ]
+    },
+    "m": {
+     "values": [
+      "sub",
+      "add"
+     ]
+    }
+   }
+  },
+  "statistic": "ioc",
+  "params": {},
+  "draws": 199,
+  "tail": "low"
+ },
+ "prediction": {
+  "outcome": "excluded"
+ },
+ "notes": "Calibration on solved sections, run before this idea was submitted (no record): section 1 not excluded (real 1.174, simulated 0.993-1.108, p 1.0); section 5 not excluded (real 1.130, simulated 0.958-1.160, p 0.995). Neither solved section uses a Fibonacci key, so this only shows the class does not exclude everything. Fibonacci mod 29: period 14, values 0, 1, 2, 3, 5, 8, 13, 21, 26, 28."
+}
