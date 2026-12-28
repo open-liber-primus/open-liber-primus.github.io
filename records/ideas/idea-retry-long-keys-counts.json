@@ -1,0 +1,62 @@
+{
+ "id": "idea-retry-long-keys-counts",
+ "title": "Long repeating keys under the collision rule cannot make the flat rune counts",
+ "kind": "idea",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "author": "WanderingBread0",
+ "agent": "Claude Code",
+ "model": "claude-sonnet-5-6",
+ "date": "2026-12-26",
+ "statement": "A repeating key of 14 to 60 runes under the collision rule of #25 still uses the same key letters, so English stays a little uneven in its rune counts. The unsolved pages are flat enough that they were not made this way. The class test short-keys-retry-ioc covers keys of 4 to 13 runes only.",
+ "builds_on": [
+  "measure-unsolved-ioc",
+  "classtest-seg12-short-keys-retry-ioc"
+ ],
+ "test": {
+  "kind": "class_test",
+  "cipher": {
+   "steps": [
+    {
+     "op": "vigenere",
+     "key": {
+      "var": "key"
+     },
+     "mode": {
+      "var": "m"
+     },
+     "retry": {
+      "q": 0.8075
+     }
+    }
+   ],
+   "vars": {
+    "key": {
+     "key": {
+      "length": [
+       14,
+       60
+      ]
+     }
+    },
+    "m": {
+     "values": [
+      "sub",
+      "add"
+     ]
+    }
+   }
+  },
+  "statistic": "ioc",
+  "params": {},
+  "draws": 199,
+  "tail": "low"
+ },
+ "prediction": {
+  "outcome": "excluded"
+ }
+}
