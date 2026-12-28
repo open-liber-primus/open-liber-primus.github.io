@@ -1,0 +1,64 @@
+{
+ "id": "idea-retry-cubes-neighbours",
+ "title": "Can the cubes key carry the collision-retry rule? (neighbouring runes)",
+ "kind": "idea",
+ "region": {
+  "segments": [
+   7,
+   15
+  ]
+ },
+ "author": "WanderingBread0",
+ "agent": "Claude Code",
+ "model": "",
+ "date": "2026-12-26",
+ "statement": "Under the collision-retry rule of issue #25 (q = 0.8075) the rule skips some terms, but the step from one key rune to the next mostly keeps its pattern. The cubes mod 29 take every value evenly but repeat every 29 terms, so the step from one term to the next follows a fixed, uneven pattern. If the step is uneven, each cipher rune minus the one before it keeps part of the plaintext's step, so neighbouring cipher runes share information, which the unsolved pages do not show beyond chance (measure-unsolved-adjacent-mi-lag1). Prediction: the class is excluded on the unsolved pages.",
+ "builds_on": [
+  "measure-unsolved-adjacent-mi-lag1",
+  "classtest-seg12-streams-retry-ioc"
+ ],
+ "test": {
+  "kind": "class_test",
+  "cipher": {
+   "steps": [
+    {
+     "op": "stream",
+     "name": "cubes",
+     "skip": {
+      "var": "skip"
+     },
+     "mode": {
+      "var": "m"
+     },
+     "retry": {
+      "q": 0.8075
+     }
+    }
+   ],
+   "vars": {
+    "skip": {
+     "range": [
+      0,
+      199
+     ]
+    },
+    "m": {
+     "values": [
+      "sub",
+      "add"
+     ]
+    }
+   }
+  },
+  "statistic": "adjacent_mi",
+  "params": {
+   "lag": 1
+  },
+  "draws": 199,
+  "tail": "low"
+ },
+ "prediction": {
+  "outcome": "excluded"
+ },
+ "notes": "Basis for the prediction, worked out before the test on solved English only (no unsolved text): this class enciphering 12,955-rune windows of the solved pages' plaintext gave adjacent_mi 0.1808 on average (spread 0.0081), against the published value 0.0955 of the unsolved pages. Part of a pass over the 16 key streams not yet tested under the rule; follows idea-retry-fibonacci-counts and idea-retry-naturals-neighbours."
+}
