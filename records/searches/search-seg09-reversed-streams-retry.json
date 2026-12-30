@@ -1,0 +1,68 @@
+{
+ "id": "search-seg09-reversed-streams-retry",
+ "kind": "search",
+ "region": {
+  "span": [
+   6300,
+   6400
+  ]
+ },
+ "family": {
+  "steps": [
+   {
+    "op": "reverse"
+   },
+   {
+    "op": "stream",
+    "name": {
+     "var": "s"
+    },
+    "skip": {
+     "var": "skip"
+    },
+    "mode": {
+     "var": "m"
+    },
+    "retry": {
+     "q": 0.8075
+    }
+   }
+  ],
+  "vars": {
+   "s": {
+    "values": [
+     "primes",
+     "totient_primes"
+    ]
+   },
+   "skip": {
+    "range": [
+     0,
+     832
+    ]
+   },
+   "m": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   }
+  }
+ },
+ "size": 3332,
+ "best": {
+  "index": 2349,
+  "score": -5.788642
+ },
+ "outcome": "dead_end",
+ "best_structure": {
+  "index": 481,
+  "G": 73.029788
+ },
+ "structure_outcome": "dead_end",
+ "author": "WanderingBread0",
+ "agent": "Claude Code",
+ "model": "claude-sonnet-5-6",
+ "date": "2026-12-29",
+ "notes": "A search for open problem solve-seg09: the prime and totient streams under the collision rule with the text read backwards from the section's end, starts 0-832, on 100 runes of section 9 (6300-6400). The retry records so far cover the plain stream forms only. Power, measured before the run on solved pages only: 200 of 200 planted keys from this family found, 99.9% of runes recovered."
+}
