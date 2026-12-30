@@ -1,0 +1,73 @@
+{
+ "id": "search-seg08-beaufort-streams-retry",
+ "kind": "search",
+ "region": {
+  "span": [
+   3526,
+   3626
+  ]
+ },
+ "family": {
+  "steps": [
+   {
+    "op": "atbash"
+   },
+   {
+    "op": "shift",
+    "k": 1,
+    "mode": "add"
+   },
+   {
+    "op": "stream",
+    "name": {
+     "var": "s"
+    },
+    "skip": {
+     "var": "skip"
+    },
+    "mode": {
+     "var": "m"
+    },
+    "retry": {
+     "q": 0.8075
+    }
+   }
+  ],
+  "vars": {
+   "s": {
+    "values": [
+     "primes",
+     "totient_primes"
+    ]
+   },
+   "skip": {
+    "range": [
+     0,
+     832
+    ]
+   },
+   "m": {
+    "values": [
+     "sub",
+     "add"
+    ]
+   }
+  }
+ },
+ "size": 3332,
+ "best": {
+  "index": 668,
+  "score": -5.642205
+ },
+ "outcome": "dead_end",
+ "best_structure": {
+  "index": 595,
+  "G": 66.108916
+ },
+ "structure_outcome": "dead_end",
+ "author": "WanderingBread0",
+ "agent": "Claude Code",
+ "model": "claude-sonnet-5-6",
+ "date": "2026-12-29",
+ "notes": "A search for open problem solve-seg08: the Beaufort form (key minus cipher rune, and minus both) of the prime and totient streams under the collision rule, starts 0-832, on 100 runes of section 8 (3526-3626). The retry records so far cover the plain stream forms only. Power, measured before the run on solved pages only: 199 of 200 planted keys from this family found, 99.8% of runes recovered."
+}
