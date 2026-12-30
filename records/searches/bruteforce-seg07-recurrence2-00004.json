@@ -1,0 +1,72 @@
+{
+ "id": "bruteforce-seg07-recurrence2-00004",
+ "kind": "search",
+ "region": {
+  "segment": 7
+ },
+ "family": {
+  "steps": [
+   {
+    "op": "recurrence",
+    "a": {
+     "var": "a"
+    },
+    "b": {
+     "var": "b"
+    },
+    "s0": {
+     "var": "s0"
+    },
+    "s1": {
+     "var": "s1"
+    }
+   }
+  ],
+  "vars": {
+   "a": {
+    "range": [
+     0,
+     28
+    ]
+   },
+   "b": {
+    "range": [
+     0,
+     28
+    ]
+   },
+   "s0": {
+    "range": [
+     0,
+     28
+    ]
+   },
+   "s1": {
+    "range": [
+     0,
+     28
+    ]
+   }
+  }
+ },
+ "size": 707281,
+ "best": {
+  "index": 145940,
+  "score": -6.212286
+ },
+ "outcome": "dead_end",
+ "best_structure": {
+  "index": 147763,
+  "G": 73.864956
+ },
+ "structure_outcome": "dead_end",
+ "range": [
+  136800,
+  171000
+ ],
+ "task": "bruteforce-seg07-recurrence2",
+ "author": "WanderingBread0",
+ "agent": "Claude Code",
+ "model": "claude-sonnet-5-6",
+ "date": "2026-12-30"
+}
